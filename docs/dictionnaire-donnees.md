@@ -678,7 +678,24 @@ remplacer par les éléments du PO. US-22 : taux de TSCA provisoires (`assurance
 | `nom_fichier` | texte(255) | oui |  |  |
 | `type_fichier` | texte(3) | oui |  |  |
 | `taille` | entier | oui |  |  |
-| `cle_stockage` | texte(40) | oui |  |  |
+| `cle_stockage` | texte(40) | oui |  | `base:justificatif_contenu/<id>` depuis IA-241 (avant : nom du fichier dans l'ancien dossier temporaire) |
+| `empreinte` *(IA-241)* | texte(64) |  |  | SHA-256 du fichier, vérifiée à chaque téléchargement |
+| `statut` *(IA-241)* | texte(20) | oui | 'DISPONIBLE' | DISPONIBLE ou FICHIER_PERDU (fichier disparu avant IA-241 : à déposer à nouveau) |
+
+### `justificatif_contenu` *(nouvelle, IA-241)*
+
+Le fichier d'un justificatif (US-04, US-13), conservé en base (5 Mo au plus) comme `document_contenu` (T-03) et
+`piece_jointe_contenu` (US-24). Les justificatifs déposés avant IA-241 sont repris au démarrage du backend : importés
+si leur fichier existe encore, sinon passés en `FICHIER_PERDU`.
+
+| Colonne | Type | Obligatoire | Défaut / calcul | Lien |
+|---|---|---|---|---|
+| `id` | entier | oui | clé (auto) |  |
+| `justificatif_id` | entier | oui |  | → justificatif (supprimé avec lui) |
+| `contenu` | binaire | oui |  |  |
+| `taille_octets` | entier | oui |  |  |
+| `date_creation` | horodatage UTC | oui | now() |  |
+| `date_modification` | horodatage UTC | oui | now() |  |
 
 ### `lien_reinitialisation`
 
@@ -988,6 +1005,10 @@ remplacer par les éléments du PO. US-22 : taux de TSCA provisoires (`assurance
 | `historique_statut_contrat` | `ck_historique_statut_auteur` | contrôle | Auteur du changement : CLIENT, SYSTEME ou GESTIONNAIRE. | `CHECK (((auteur) = ANY ((ARRAY['CLIENT', 'SYSTEME', 'GESTIONNAIRE']))))` |
 | `historique_statut_contrat` | `ck_historique_statut_avant` | contrôle | Ancien statut (vide à la création) : l'une des 10 valeurs de STATUT_CONTRAT. | `CHECK (((statut_avant) = ANY ((ARRAY['EN_ATTENTE_DE_SIGNATURE', 'EN_ATTENTE_EFFET', 'ACTIF', 'ACTIF_JUSTIFICATIFS_ATTENDUS', 'AVENANT_EN_ATTENTE', 'IMPAYE', 'SUSPENDU', 'RESILIATION_EN_COURS', 'RESILIE', 'RENONCE']))))` |
 | `justificatif` | `uk_justificatif_categorie` | unique | Pas de doublon sur : dossier_id, categorie. | `UNIQUE (dossier_id, categorie)` |
+| `justificatif` | `ck_justificatif_statut` | contrôle | Statut : DISPONIBLE ou FICHIER_PERDU (IA-241). | `CHECK (statut IN ('DISPONIBLE', 'FICHIER_PERDU'))` |
+| `justificatif_contenu` | `ck_justificatif_contenu_taille` | contrôle | Contenu entre 1 octet et 5 Mo (IA-241). | `CHECK (taille_octets BETWEEN 1 AND 5242880)` |
+| `justificatif_contenu` | `ck_justificatif_contenu_taille_reelle` | contrôle | La taille annoncée est la taille réelle. | `CHECK (taille_octets = OCTET_LENGTH(contenu))` |
+| `justificatif_contenu` | `uk_justificatif_contenu_justificatif` | unique | Un contenu par justificatif. | `UNIQUE (justificatif_id)` |
 | `lien_reinitialisation` | `uk_lien_reinitialisation_jeton` | unique | Pas de doublon sur : jeton_hash. | `UNIQUE (jeton_hash)` |
 | `mandat_sepa` | `ck_mandat_sepa_statut` | contrôle | Statut du mandat : ACTIF ou REVOQUE. | `CHECK (((statut) = ANY ((ARRAY['ACTIF', 'REVOQUE']))))` |
 | `mandat_sepa` | `uk_mandat_sepa_dossier` | unique | Pas de doublon sur : dossier_id. | `UNIQUE (dossier_id)` |

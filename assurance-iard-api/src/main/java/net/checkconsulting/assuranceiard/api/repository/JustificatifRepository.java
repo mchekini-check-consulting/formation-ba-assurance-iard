@@ -18,6 +18,13 @@ public interface JustificatifRepository extends JpaRepository<Justificatif, Long
     /** US-04 : documents d'un client. */
     List<Justificatif> findByDossierCompteOrderByIdDesc(Compte compte);
 
+    /** IA-241 : justificatifs encore disponibles dont le contenu n'est pas en base (déposés avant IA-241). */
+    @Query("""
+            SELECT j.id FROM Justificatif j WHERE j.statut = 'DISPONIBLE'
+            AND NOT EXISTS (SELECT 1 FROM JustificatifContenu c WHERE c.justificatifId = j.id)
+            ORDER BY j.id""")
+    List<Long> sansContenu();
+
     /** US-04 : compte propriétaire du document. */
     @Query("SELECT j.dossier.compte.id FROM Justificatif j WHERE j.id = :id")
     List<Long> proprietaires(@Param("id") Long id);

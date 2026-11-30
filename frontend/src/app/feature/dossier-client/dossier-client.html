@@ -40,7 +40,12 @@
     <ul class="mes-devis__liste">
       @for (document of d.documents; track document.id) {
         <li class="devis-ligne">
-          <p>{{ libelleCategorie(document.categorie) }} : {{ document.nomFichier }}</p>
+          <p>
+            {{ libelleCategorie(document.categorie) }} : {{ document.nomFichier }}
+            @if (estPerdu(document)) {
+              <strong> — fichier perdu, à fournir à nouveau par le client</strong>
+            }
+          </p>
         </li>
       }
     </ul>

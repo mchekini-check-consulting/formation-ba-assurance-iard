@@ -7,6 +7,21 @@ export interface DocumentClient {
   nomFichier: string;
   typeFichier: string;
   taille: number;
+  /** IA-241 : DISPONIBLE, ou FICHIER_PERDU (le fichier a disparu : le client doit le déposer à nouveau). */
+  statut?: string;
+}
+
+/** IA-241 : message affiché au client pour un justificatif perdu (jamais d'erreur technique). */
+export const MESSAGE_DOCUMENT_PERDU = "Ce document n'est plus disponible. Merci de le déposer à nouveau.";
+
+/** IA-241 : message si le nouveau dépôt n'a pas abouti sans explication du serveur. */
+export const MESSAGE_ERREUR_DEPOT = "Votre document n'a pas pu être déposé. Réessayez dans quelques instants.";
+
+/** Formats acceptés pour un justificatif (US-13, RG4). */
+export const FORMATS_JUSTIFICATIF = '.pdf,.jpg,.jpeg,.png';
+
+export function estPerdu(document: DocumentClient): boolean {
+  return document.statut === 'FICHIER_PERDU';
 }
 
 const LIBELLES_CATEGORIE: Record<string, string> = {

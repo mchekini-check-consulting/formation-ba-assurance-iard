@@ -83,6 +83,42 @@
   }
 }
 
+// IA-241 : justificatif perdu : message sous le nom du fichier, « Déposer à nouveau » à la place de « Ouvrir ».
+.document {
+  &__perdu,
+  &__erreur {
+    flex-basis: 100%;
+    font-size: 14px;
+  }
+
+  &__perdu {
+    color: var(--texte-discret);
+  }
+
+  &__erreur {
+    color: var(--rouge-fonce);
+  }
+
+  &__deposer {
+    position: relative;
+    cursor: pointer;
+
+    &:focus-within {
+      outline: 2px solid var(--rouge);
+      outline-offset: 2px;
+    }
+  }
+
+  // Le choix du fichier reste accessible au clavier et aux lecteurs d'écran, sans être affiché.
+  &__choix {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+  }
+}
+
 .documents + .documents {
   margin-top: 16px;
 }

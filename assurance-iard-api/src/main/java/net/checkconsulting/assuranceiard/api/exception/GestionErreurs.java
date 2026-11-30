@@ -245,6 +245,17 @@ public class GestionErreurs {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
     }
 
+    /** IA-241 : message lisible par le client, jamais d'erreur technique. */
+    @ExceptionHandler(JustificatifPerduException.class)
+    public ProblemDetail justificatifPerdu(JustificatifPerduException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.GONE, exception.getMessage());
+    }
+
+    @ExceptionHandler(JustificatifDisponibleException.class)
+    public ProblemDetail justificatifDisponible(JustificatifDisponibleException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
     @ExceptionHandler(DocumentAltereException.class)
     public ProblemDetail documentAltere(DocumentAltereException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, exception.getMessage());
