@@ -12,6 +12,11 @@ Thumbs.db
 
 # Journaux de démarrage locaux
 *.log
+logs-*.txt
+logs-*.txt.err
+
+# Scripts de lancement générés localement
+*.bat
 
 # Scripts temporaires de développement
 fix-spec.js

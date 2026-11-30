@@ -20,6 +20,7 @@ DECLARE
     v_document   BIGINT;
     v_avenant    BIGINT;
     v_actif      BIGINT;
+    v_devis_auto BIGINT;
     v_statut     TEXT;
     v_formule    TEXT;
     v_signe      BOOLEAN;
@@ -105,10 +106,29 @@ BEGIN
         VALUES (TRUE, DATE '1988-04-12', DATE '2007-05-20', 0.68, 15, 0, TRUE)
         RETURNING id INTO v_conducteur;
 
+        INSERT INTO devis_enregistre (compte_id, produit, statut_devis, date_creation,
+                                      date_fin_validite, date_dernier_contact)
+        VALUES (v_auto, 'AUTO', 'RECAP_VALIDE', NOW(), aujourd_hui + 30, NOW())
+        RETURNING id INTO v_devis;
+
+        INSERT INTO devis_auto (devis_id, vehicule_id, conducteur_id, assure_plus_un_an,
+                                date_effet_souhaitee, formule_choisie, prix_mensuel_ttc, prix_annuel_ttc,
+                                date_creation, date_modification)
+        VALUES (v_devis, v_vehicule, v_conducteur, FALSE,
+                CASE WHEN v_statut IN ('EN_ATTENTE_DE_SIGNATURE', 'EN_ATTENTE_EFFET') THEN aujourd_hui + 15
+                     ELSE aujourd_hui - 60 END,
+                v_formule, 30 + 5 * i, (30 + 5 * i) * 12,
+                CASE WHEN v_statut IN ('EN_ATTENTE_DE_SIGNATURE', 'EN_ATTENTE_EFFET') THEN NOW()
+                     ELSE (aujourd_hui - 70)::TIMESTAMP WITH TIME ZONE END,
+                CASE WHEN v_statut IN ('EN_ATTENTE_DE_SIGNATURE', 'EN_ATTENTE_EFFET') THEN NOW()
+                     ELSE (aujourd_hui - 70)::TIMESTAMP WITH TIME ZONE END)
+        RETURNING id INTO v_devis_auto;
+
         INSERT INTO contrat (numero, produit, compte_id, statut, formule, franchise, cotisation_mensuelle,
                              cotisation_annuelle, resiliation_hamon, date_effet, date_fin, motif_fin,
                              frequence_paiement, jour_prelevement, mandat_sepa_id, vehicule_id,
-                             conducteur_principal_id, signe_le, justificatifs_recus, date_creation)
+                             conducteur_principal_id, devis_auto_id, devis_id,
+                             signe_le, justificatifs_recus, date_creation)
         VALUES ('AE-RECETTE-A' || LPAD(i::TEXT, 2, '0'), 'AUTO', v_auto, v_statut, v_formule,
                 franchises[1 + (i - 1) % 3], 30 + 5 * i, (30 + 5 * i) * 12, v_statut = 'ACTIF',
                 CASE WHEN v_statut IN ('EN_ATTENTE_DE_SIGNATURE', 'EN_ATTENTE_EFFET') THEN aujourd_hui + 15
@@ -119,7 +139,7 @@ BEGIN
                 CASE v_statut WHEN 'RESILIATION_EN_COURS' THEN 'VENTE_VEHICULE'
                               WHEN 'RESILIE' THEN 'ECHEANCE'
                               WHEN 'RENONCE' THEN 'RENONCIATION' END,
-                'MENSUEL', 5, CASE WHEN v_signe THEN v_mandat END, v_vehicule, v_conducteur,
+                'MENSUEL', 5, v_mandat, v_vehicule, v_conducteur, v_devis_auto, v_devis,
                 CASE WHEN v_signe THEN NOW() END, v_statut <> 'ACTIF_JUSTIFICATIFS_ATTENDUS', NOW())
         RETURNING id INTO v_contrat;
 

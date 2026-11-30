@@ -67,6 +67,7 @@ public class PaiementAutoResource {
             paiementAutoService.envoyerEmailMandatSepa(
                     resultat.documentMandatSepaId(),
                     resultat.email(),
+                    resultat.civilite(),
                     resultat.prenom(),
                     resultat.nom(),
                     resultat.numero(),

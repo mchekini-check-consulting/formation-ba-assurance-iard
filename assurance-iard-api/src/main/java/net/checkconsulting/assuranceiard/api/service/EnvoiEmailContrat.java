@@ -11,11 +11,16 @@ public interface EnvoiEmailContrat {
     /**
      * US-31 étape 5, RG6 : remise sur support durable — envoie le mandat SEPA et l'échéancier en PDF.
      * L'e-mail ne contient jamais l'IBAN, même masqué.
+     * @param civilite civilité du souscripteur (« M. » / « Mme ») ou null
      */
-    void envoyerMandatSepa(String destinataire, String prenom, String nom, String numeroContrat,
-            LocalDate premierPrelevement, BigDecimal montantMensuel, byte[] pdfMandatSepa);
+    void envoyerMandatSepa(String destinataire, String civilite, String prenom, String nom,
+            String numeroContrat, LocalDate premierPrelevement, BigDecimal montantMensuel,
+            byte[] pdfMandatSepa);
 
-    /** US-33 : confirmation de signature — envoie les CP et le mémo véhicule en PJ. */
-    void envoyerConfirmationSignature(String destinataire, String prenom, String nom, String numeroContrat,
-            byte[] pdfConditionsParticulieres, byte[] pdfMemoVehicule);
+    /**
+     * US-33 : confirmation de signature — envoie les CP et le mémo véhicule en PJ.
+     * @param civilite civilité du souscripteur (« M. » / « Mme ») ou null
+     */
+    void envoyerConfirmationSignature(String destinataire, String civilite, String prenom, String nom,
+            String numeroContrat, byte[] pdfConditionsParticulieres, byte[] pdfMemoVehicule);
 }

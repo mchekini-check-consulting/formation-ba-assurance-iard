@@ -42,8 +42,9 @@ public class SmtpEnvoiEmailContrat implements EnvoiEmailContrat {
     }
 
     @Override
-    public void envoyerMandatSepa(String destinataire, String prenom, String nom, String numeroContrat,
-            LocalDate premierPrelevement, BigDecimal montantMensuel, byte[] pdfMandatSepa) {
+    public void envoyerMandatSepa(String destinataire, String civilite, String prenom, String nom,
+            String numeroContrat, LocalDate premierPrelevement, BigDecimal montantMensuel,
+            byte[] pdfMandatSepa) {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
@@ -53,7 +54,7 @@ public class SmtpEnvoiEmailContrat implements EnvoiEmailContrat {
 
             String montantFormate = String.format(Locale.FRANCE, "%.2f", montantMensuel);
             helper.setText(
-                    "Bonjour " + prenom + " " + nom + ",\n\n"
+                    formuleDappel(civilite, prenom, nom) + "\n\n"
                     + "Vous trouverez ci-joint votre mandat de prélèvement SEPA et\n"
                     + "l'échéancier de vos cotisations pour votre contrat auto n° " + numeroContrat + ".\n"
                     + "Le premier prélèvement aura lieu le " + premierPrelevement.format(FORMAT_DATE)
@@ -71,8 +72,8 @@ public class SmtpEnvoiEmailContrat implements EnvoiEmailContrat {
     }
 
     @Override
-    public void envoyerConfirmationSignature(String destinataire, String prenom, String nom, String numeroContrat,
-            byte[] pdfConditionsParticulieres, byte[] pdfMemoVehicule) {
+    public void envoyerConfirmationSignature(String destinataire, String civilite, String prenom, String nom,
+            String numeroContrat, byte[] pdfConditionsParticulieres, byte[] pdfMemoVehicule) {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
@@ -80,7 +81,7 @@ public class SmtpEnvoiEmailContrat implements EnvoiEmailContrat {
             helper.setTo(destinataire);
             helper.setSubject("Votre contrat auto est signé – Assur'Easy");
             helper.setText(
-                    "Bonjour " + prenom + " " + nom + ",\n\n"
+                    formuleDappel(civilite, prenom, nom) + "\n\n"
                     + "Félicitations ! Votre contrat auto n° " + numeroContrat + " est maintenant signé.\n\n"
                     + "Vous trouverez ci-joint :\n"
                     + "  • vos Conditions Particulières\n"
@@ -99,5 +100,27 @@ public class SmtpEnvoiEmailContrat implements EnvoiEmailContrat {
         } catch (MessagingException erreur) {
             throw new IllegalStateException("Erreur construction e-mail confirmation signature", erreur);
         }
+    }
+
+    /**
+     * Formule d'appel normalisée alimentée par le souscripteur du contrat.
+     * Résultat : « Bonjour Mme Camille Martin, » ou « Bonjour, » si une valeur manque.
+     */
+    private static String formuleDappel(String civilite, String prenom, String nom) {
+        if (civilite == null || civilite.isBlank()
+                || prenom == null || prenom.isBlank()
+                || nom == null || nom.isBlank()) {
+            return "Bonjour,";
+        }
+        String c = civilite.trim();
+        String civ = c.equalsIgnoreCase("mme") || c.equalsIgnoreCase("mme.") ? "Mme"
+                   : c.equalsIgnoreCase("m") || c.equalsIgnoreCase("m.") ? "M."
+                   : c;
+        return "Bonjour " + civ + " " + capitaliser(prenom) + " " + capitaliser(nom) + ",";
+    }
+
+    private static String capitaliser(String valeur) {
+        if (valeur == null || valeur.isBlank()) return valeur;
+        return Character.toUpperCase(valeur.charAt(0)) + valeur.substring(1);
     }
 }

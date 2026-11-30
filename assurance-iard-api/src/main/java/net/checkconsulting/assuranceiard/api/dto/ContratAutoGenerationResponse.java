@@ -9,6 +9,7 @@ public record ContratAutoGenerationResponse(
         String statut,
         Long documentMandatSepaId,
         String email,
+        String civilite,
         String prenom,
         String nom,
         LocalDate premierPrelevement,

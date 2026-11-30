@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -24,6 +25,7 @@ import net.checkconsulting.assuranceiard.api.exception.AccesNonAutoriseException
 import net.checkconsulting.assuranceiard.api.model.Compte;
 import net.checkconsulting.assuranceiard.api.model.Contrat;
 import net.checkconsulting.assuranceiard.api.model.Profil;
+import net.checkconsulting.assuranceiard.api.model.SouscripteurAuto;
 import net.checkconsulting.assuranceiard.api.repository.ContratRepository;
 import net.checkconsulting.assuranceiard.api.repository.DevisAutoRepository;
 import net.checkconsulting.assuranceiard.api.repository.DocumentContenuRepository;
@@ -31,6 +33,7 @@ import net.checkconsulting.assuranceiard.api.repository.DocumentRepository;
 import net.checkconsulting.assuranceiard.api.repository.DonneesContratRepository;
 import net.checkconsulting.assuranceiard.api.repository.HistoriqueStatutContratRepository;
 import net.checkconsulting.assuranceiard.api.repository.PreuveSignatureRepository;
+import net.checkconsulting.assuranceiard.api.repository.SouscripteurAutoRepository;
 import net.checkconsulting.assuranceiard.api.service.document.ConditionsParticulieresALaSignature;
 import net.checkconsulting.assuranceiard.api.service.document.GabaritPdf;
 import net.checkconsulting.assuranceiard.api.service.document.MemoVehiculeALaSignature;
@@ -50,6 +53,7 @@ class SignatureAutoServiceTest {
     private final SessionService sessionService = mock(SessionService.class);
     private final ContratRepository contratsRepo = mock(ContratRepository.class);
     private final DevisAutoRepository devisAutos = mock(DevisAutoRepository.class);
+    private final SouscripteurAutoRepository souscripteurs = mock(SouscripteurAutoRepository.class);
     private final DonneesContratRepository donneesContrats = mock(DonneesContratRepository.class);
     private final DocumentRepository documents = mock(DocumentRepository.class);
     private final DocumentContenuRepository documentContenus = mock(DocumentContenuRepository.class);
@@ -67,7 +71,7 @@ class SignatureAutoServiceTest {
     private final Clock horloge = Clock.fixed(MAINTENANT, ZoneId.of("Europe/Paris"));
 
     private final SignatureAutoService service = new SignatureAutoService(
-            sessionService, contratsRepo, devisAutos, donneesContrats, documents, documentContenus,
+            sessionService, contratsRepo, devisAutos, souscripteurs, donneesContrats, documents, documentContenus,
             preuves, historique, codeSignatureService, conditionsParticulieres, memoVehicule,
             modeleCpAuto, emailService, fvaService, hamonService, documentsProps, horloge);
 
@@ -91,6 +95,7 @@ class SignatureAutoServiceTest {
 
         when(sessionService.compteConnecte(JETON)).thenReturn(compte);
         when(contratsRepo.findByDevisAutoId(10L)).thenReturn(Optional.of(contrat));
+        when(souscripteurs.findByDevisAutoId(anyLong())).thenReturn(Optional.empty());
         when(contratsRepo.save(contrat)).thenReturn(contrat);
         when(modeleCpAuto.rediger(any())).thenReturn(
                 new net.checkconsulting.assuranceiard.api.service.document.ContenuDocument(
@@ -188,6 +193,47 @@ class SignatureAutoServiceTest {
         service.signer(10L, new SignatureContratRequest("123456"), "1.2.3.4", JETON);
 
         verify(hamonService, never()).resilier(any(Long.class), any(), any(), any());
+    }
+
+    @Test
+    void signerEnvoieEmailAvecCiviliteEtNomComplets() {
+        compte.setCivilite("M.");
+        compte.setPrenom("Jean");
+        compte.setNom("Dupont");
+
+        service.signer(10L, new SignatureContratRequest("123456"), "1.2.3.4", JETON);
+
+        verify(emailService).envoyerConfirmationSignature(
+                eq("jean@test.fr"), eq("M."), eq("Jean"), eq("Dupont"),
+                any(), any(), any());
+    }
+
+    @Test
+    void signerEmailNaJamaisNull() {
+        compte.setCivilite(null);
+        compte.setPrenom(null);
+        compte.setNom(null);
+
+        service.signer(10L, new SignatureContratRequest("123456"), "1.2.3.4", JETON);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(emailService).envoyerConfirmationSignature(
+                any(), captor.capture(), captor.capture(), captor.capture(), any(), any(), any());
+    }
+
+    @Test
+    void signerUtiliseDonneesSouscripteurAutoQuandPresent() {
+        SouscripteurAuto souscripteurAuto = new SouscripteurAuto();
+        souscripteurAuto.setCivilite("M.");
+        souscripteurAuto.setPrenom("Jean");
+        souscripteurAuto.setNom("Test");
+        when(souscripteurs.findByDevisAutoId(10L)).thenReturn(Optional.of(souscripteurAuto));
+
+        service.signer(10L, new SignatureContratRequest("123456"), "1.2.3.4", JETON);
+
+        verify(emailService).envoyerConfirmationSignature(
+                eq("jean@test.fr"), eq("M."), eq("Jean"), eq("Test"),
+                any(), any(), any());
     }
 
     // ---- helpers ----
