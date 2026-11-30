@@ -38,6 +38,26 @@ public class PiecesManquantes {
         }
     }
 
+    /** Correctif US-17 : vrai si la catégorie est une pièce attendue d'une souscription habitation. */
+    public static boolean estAttendue(String categorie) {
+        return PIECES_HABITATION.containsKey(categorie);
+    }
+
+    /**
+     * Correctif US-17 : catégories des pièces attendues jamais déposées pour ce contrat habitation (aucune ligne
+     * justificatif), dans l'ordre d'affichage. Une pièce perdue n'en fait pas partie : elle a sa ligne « Déposer à
+     * nouveau » (IA-241).
+     */
+    public List<String> jamaisDeposees(Contrat contrat) {
+        if (contrat.getDossier() == null) {
+            return List.of();
+        }
+        List<String> deposees = justificatifs.findByDossier(contrat.getDossier()).stream()
+                .map(Justificatif::getCategorie)
+                .toList();
+        return ORDRE.stream().filter(categorie -> !deposees.contains(categorie)).toList();
+    }
+
     public Etat pour(Contrat contrat) {
         if (contrat.getDossier() == null || contrat.getDateDepartRelances() == null) {
             return Etat.COMPLET;

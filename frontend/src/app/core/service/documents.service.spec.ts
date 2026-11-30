@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { DocumentClient, MESSAGE_ERREUR_DEPOT, estPerdu } from '../model/document';
+import { DocumentClient, MESSAGE_ERREUR_DEPOT, PieceAFournir, clePiece, estPerdu } from '../model/document';
 import { DocumentsService, ResultatDepot, ResultatOuverture } from './documents.service';
 
 /** IA-241 : ouverture d'un document perdu et nouveau dépôt d'un justificatif. */
@@ -62,6 +62,52 @@ describe('DocumentsService (IA-241)', () => {
   it('affiche un message général, jamais une erreur technique', () => {
     expect(deposerEnErreur({ detail: 'NullPointerException' }, 500)).toEqual({ erreur: MESSAGE_ERREUR_DEPOT });
     expect(deposerEnErreur({}, 422)).toEqual({ erreur: MESSAGE_ERREUR_DEPOT });
+  });
+
+  describe('Correctif US-17 : pièces jamais déposées', () => {
+    const piece: PieceAFournir = {
+      referenceDevis: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+      numeroContrat: 'AE-RECETTE-US17-J3',
+      categorie: 'domicile',
+    };
+    const URL_DEPOT = '/api/assurance-iard-api/documents/a-fournir/7c9e6679-7425-40de-944b-e07fc1f90ae7/domicile';
+
+    it('liste les pièces à fournir, et rien si la liste ne se charge pas', () => {
+      let pieces: PieceAFournir[] | undefined;
+      service.listerAFournir().subscribe((p) => (pieces = p));
+      http.expectOne('/api/assurance-iard-api/documents/a-fournir').flush([piece]);
+      expect(pieces).toEqual([piece]);
+
+      service.listerAFournir().subscribe((p) => (pieces = p));
+      http.expectOne('/api/assurance-iard-api/documents/a-fournir').flush({}, { status: 500, statusText: 'x' });
+      expect(pieces).toEqual([]);
+    });
+
+    it('dépose le fichier sur la souscription et la catégorie de la pièce', () => {
+      let resultat: ResultatDepot | undefined;
+      service.deposerPiece(piece, fichier).subscribe((r) => (resultat = r));
+      const requete = http.expectOne(URL_DEPOT);
+      expect(requete.request.method).toBe('POST');
+      expect(((requete.request.body as FormData).get('fichier') as File).name).toBe('quittance.pdf');
+      const depose = { id: 12, statut: 'DISPONIBLE' } as DocumentClient;
+      requete.flush(depose);
+      expect(resultat).toEqual({ document: depose });
+    });
+
+    it('reprend le message du serveur pour un fichier refusé, sinon un message général', () => {
+      let resultat: ResultatDepot | undefined;
+      service.deposerPiece(piece, fichier).subscribe((r) => (resultat = r));
+      http.expectOne(URL_DEPOT).flush({ detail: 'Ce fichier dépasse 5 Mo.' }, { status: 422, statusText: 'x' });
+      expect(resultat).toEqual({ erreur: 'Ce fichier dépasse 5 Mo.' });
+
+      service.deposerPiece(piece, fichier).subscribe((r) => (resultat = r));
+      http.expectOne(URL_DEPOT).flush({}, { status: 500, statusText: 'x' });
+      expect(resultat).toEqual({ erreur: MESSAGE_ERREUR_DEPOT });
+    });
+
+    it('identifie une pièce par sa souscription et sa catégorie', () => {
+      expect(clePiece(piece)).toBe('7c9e6679-7425-40de-944b-e07fc1f90ae7:domicile');
+    });
   });
 
   it('reconnaît un document perdu', () => {
