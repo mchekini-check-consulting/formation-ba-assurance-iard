@@ -30,12 +30,13 @@ public class BackOfficeService {
     private final ContratRepository contratRepository;
     private final MandatSepaRepository mandatRepository;
     private final JustificatifRepository justificatifRepository;
+    private final RelancesPiecesService relancesPieces;
 
     @Transactional(readOnly = true)
     public List<ClientResumeResponse> listerClients() {
         return compteRepository.findByProfilInOrderByNomAscPrenomAscEmailAsc(CLIENTS).stream()
                 .map(c -> new ClientResumeResponse(c.getId(), c.getPrenom(), c.getNom(), c.getEmail(),
-                        c.getProfil().name()))
+                        c.getProfil().name(), alerteJ30(c)))
                 .toList();
     }
 
@@ -53,6 +54,12 @@ public class BackOfficeService {
                 justificatifRepository.findByDossierCompteOrderByIdDesc(client).stream()
                         .map(DocumentService::versReponse)
                         .toList());
+    }
+
+    /** US-17, AC7 : un contrat habitation du client a encore des pièces à fournir après l'alerte J+30. */
+    private boolean alerteJ30(Compte client) {
+        return contratRepository.findByDossierCompteOrderByDateCreationDesc(client).stream()
+                .anyMatch(relancesPieces::alerteActive);
     }
 
     private ContratClientResponse versContrat(Contrat contrat) {

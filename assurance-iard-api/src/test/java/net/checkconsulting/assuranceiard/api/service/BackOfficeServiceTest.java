@@ -47,6 +47,9 @@ class BackOfficeServiceTest {
     @Mock
     private JustificatifRepository justificatifRepository;
 
+    @Mock
+    private RelancesPiecesService relancesPieces;
+
     @InjectMocks
     private BackOfficeService service;
 
@@ -67,7 +70,21 @@ class BackOfficeServiceTest {
         when(compteRepository.findByProfilInOrderByNomAscPrenomAscEmailAsc(any())).thenReturn(List.of(client));
 
         assertThat(service.listerClients())
-                .containsExactly(new ClientResumeResponse(1L, "Alice", "Martin", "alice@exemple.fr", "ASSURE"));
+                .containsExactly(new ClientResumeResponse(1L, "Alice", "Martin", "alice@exemple.fr", "ASSURE", false));
+    }
+
+    @Test
+    void us17Ac7SignaleUnClientDontLesPiecesManquentDepuisPlusDe30Jours() {
+        Contrat complet = new Contrat();
+        Contrat enAlerte = new Contrat();
+        when(compteRepository.findByProfilInOrderByNomAscPrenomAscEmailAsc(any())).thenReturn(List.of(client));
+        when(contratRepository.findByDossierCompteOrderByDateCreationDesc(client))
+                .thenReturn(List.of(complet, enAlerte));
+        when(relancesPieces.alerteActive(complet)).thenReturn(false);
+        when(relancesPieces.alerteActive(enAlerte)).thenReturn(true);
+
+        assertThat(service.listerClients())
+                .containsExactly(new ClientResumeResponse(1L, "Alice", "Martin", "alice@exemple.fr", "ASSURE", true));
     }
 
     @Test

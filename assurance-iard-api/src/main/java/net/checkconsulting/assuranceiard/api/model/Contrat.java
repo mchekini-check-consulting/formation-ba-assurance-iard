@@ -113,4 +113,11 @@ public class Contrat {
     /** US-33 : date et heure de la signature électronique. */
     @Column(name = "signe_le")
     private Instant signeLe;
+
+    /**
+     * US-17 : point de départ des relances de pièces manquantes (habitation), distinct de la date de signature : la
+     * signature pour un nouveau contrat, la mise en ligne d'US-17 pour un contrat signé avant. Vide : jamais relancé.
+     */
+    @Column(name = "date_depart_relances")
+    private Instant dateDepartRelances;
 }

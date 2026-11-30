@@ -7,6 +7,8 @@ export interface ClientResume {
   nom: string | null;
   email: string;
   profil: string;
+  /** US-17, AC7 : des pièces manquent encore 30 jours après le départ des relances. */
+  piecesManquantesDepuisPlusDe30Jours?: boolean;
 }
 
 /** AC4 : de l'IBAN, le serveur n'envoie que les 4 derniers caractères (ibanFin). */

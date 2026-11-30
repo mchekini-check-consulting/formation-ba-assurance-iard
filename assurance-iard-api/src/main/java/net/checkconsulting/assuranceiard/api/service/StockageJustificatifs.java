@@ -48,6 +48,7 @@ public class StockageJustificatifs {
         justificatif.setCleStockage(PREFIXE_CLE + justificatif.getId());
         justificatif.setEmpreinte(PiecesJointesSinistreService.empreinte(contenu));
         justificatif.setStatut(Justificatif.DISPONIBLE);
+        justificatif.setDatePerte(null);
     }
 
     /** Le fichier en base ; vide s'il n'y est pas. */

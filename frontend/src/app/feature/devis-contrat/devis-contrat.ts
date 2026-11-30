@@ -35,6 +35,20 @@ export class DevisContrat {
   protected readonly etatSignature = signal<EtatSignature>('avant-code');
   protected readonly emailMasque = signal<string | null>(null);
   protected readonly renonciationEtendue = signal(false);
+  /** US-17 : vrai une fois la signature validée dans cette page : la confirmation remplace la relecture. */
+  protected readonly confirme = signal(false);
+
+  /** US-17, AC2 : documents de la confirmation, dans l'ordre du ticket. */
+  protected readonly documentsConfirmation = computed(() => {
+    const d = this.contrat()?.documents;
+    return [
+      { libelle: 'Contrat signé (conditions particulières)', id: d?.conditionsParticulieres ?? null },
+      { libelle: 'Attestation d’assurance', id: d?.attestation ?? null },
+      { libelle: 'Conditions générales', id: d?.conditionsGenerales ?? null },
+      { libelle: 'Mandat de prélèvement SEPA', id: d?.mandatSepa ?? null },
+      { libelle: 'Fiche conseil', id: d?.ficheConseil ?? null },
+    ];
+  });
 
   protected readonly peutSigner = computed(
     () => this.etatSignature() === 'attente-code' && this.codeSignature().length === 6,
@@ -150,6 +164,8 @@ export class DevisContrat {
       if (resultat.statut === 'signe') {
         this.contrat.set(resultat.contrat);
         this.codeSignature.set('');
+        this.confirme.set(true);
+        this.chargerDocumentsConfirmation(ref);
       } else if (resultat.statut === 'code-incorrect') {
         this.etatSignature.set('attente-code');
         const msg =
@@ -190,6 +206,25 @@ export class DevisContrat {
 
   protected formaterDate(iso: string): string {
     return formaterDate(iso);
+  }
+
+  /** US-17, AC3 : « 19/11/2026 ». */
+  protected formaterDateCourte(iso: string | null | undefined): string {
+    if (!iso) return '';
+    const [annee, mois, jour] = iso.split('-');
+    return `${jour}/${mois}/${annee}`;
+  }
+
+  /**
+   * US-17, AC2 : les documents sont créés juste après l'enregistrement de la signature ; la relecture du contrat
+   * donne leurs identifiants. En cas d'échec, la confirmation reste affichée (liens vers « Mes contrats »).
+   */
+  private chargerDocumentsConfirmation(reference: string): void {
+    this.contrats.obtenir(reference).subscribe((resultat) => {
+      if (resultat.statut === 'obtenu') {
+        this.contrat.set(resultat.contrat);
+      }
+    });
   }
 
   protected formaterDateEffet(iso: string): string {

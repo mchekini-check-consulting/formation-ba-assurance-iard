@@ -30,7 +30,11 @@ import net.checkconsulting.assuranceiard.api.model.DossierSouscription;
 import net.checkconsulting.assuranceiard.api.model.MandatSepa;
 import net.checkconsulting.assuranceiard.api.model.Profil;
 import net.checkconsulting.assuranceiard.api.model.RecommandationDevis;
+import net.checkconsulting.assuranceiard.api.config.ConnexionProperties;
+import net.checkconsulting.assuranceiard.api.model.Document;
 import net.checkconsulting.assuranceiard.api.repository.ContratRepository;
+import net.checkconsulting.assuranceiard.api.repository.DocumentRepository;
+import org.mockito.ArgumentCaptor;
 import net.checkconsulting.assuranceiard.api.repository.DossierSouscriptionRepository;
 import net.checkconsulting.assuranceiard.api.repository.MandatSepaRepository;
 import net.checkconsulting.assuranceiard.api.repository.RecommandationDevisRepository;
@@ -57,9 +61,12 @@ class ContratServiceTest {
     private final CodeSignatureContratService codeSignatureService = mock(CodeSignatureContratService.class);
     private final ConditionsParticulieresALaSignature conditionsParticulieres =
             mock(ConditionsParticulieresALaSignature.class);
+    private final ConfirmationHabitationALaSignature confirmation = mock(ConfirmationHabitationALaSignature.class);
+    private final DocumentRepository documents = mock(DocumentRepository.class);
     private final ContratService service = new ContratService(
             sessionService, dossiers, contrats, mandats, recommandations, tarifDevis, tarifsRetenus,
-            codeSignatureService, conditionsParticulieres,
+            codeSignatureService, conditionsParticulieres, confirmation, documents,
+            new ConnexionProperties(false, "https://ecran.exemple"),
             Clock.fixed(MAINTENANT, ZoneOffset.UTC));
 
     private final Compte compte = new Compte();
@@ -205,6 +212,62 @@ class ContratServiceTest {
     }
 
     @Test
+    void us17LaSignatureEnregistreSaDateEtLeDepartDesRelancesPuisProgrammeLaConfirmation() {
+        Contrat existant = unContratExistant();
+        existant.setResiliationHamon(true);
+        when(contrats.findByDossier(dossier)).thenReturn(Optional.of(existant));
+
+        ContratResponse reponse = service.signer(JETON, REFERENCE, new SignatureContratRequest("123456"));
+
+        assertThat(existant.getSigneLe()).isEqualTo(MAINTENANT);
+        assertThat(existant.getDateDepartRelances()).as("US-17 : départ des relances = signature").isEqualTo(MAINTENANT);
+        assertThat(reponse.dateSignature()).isEqualTo(LocalDate.of(2026, 11, 5));
+        assertThat(reponse.dateLimiteRenonciation()).as("RG1 : 14 jours calendaires").isEqualTo(LocalDate.of(2026, 11, 19));
+        ArgumentCaptor<EnvoiConfirmationHabitation.Confirmation> envoi =
+                ArgumentCaptor.forClass(EnvoiConfirmationHabitation.Confirmation.class);
+        verify(confirmation).confirmerApresSignature(org.mockito.ArgumentMatchers.eq(42L), envoi.capture());
+        assertThat(envoi.getValue()).isEqualTo(new EnvoiConfirmationHabitation.Confirmation(
+                "jean.dupont@example.com", "Jean", "AE-2026-000001", LocalDate.of(2026, 12, 1),
+                LocalDate.of(2026, 11, 19), true, "https://ecran.exemple/espace-client/contrats/AE-2026-000001"));
+    }
+
+    @Test
+    void us17LaReponseDonneLesDocumentsDuContratEtLesConditionsGenerales() {
+        Contrat existant = unContratExistant();
+        existant.setStatut("ACTIF");
+        existant.setSigneLe(MAINTENANT);
+        when(contrats.findByDossier(dossier)).thenReturn(Optional.of(existant));
+        when(documents.enVigueurDuContrat(org.mockito.ArgumentMatchers.eq(42L), any()))
+                .thenReturn(List.of(document(1L, "CONDITIONS_PARTICULIERES"), document(2L, "ATTESTATION"),
+                        document(4L, "MANDAT_SEPA")));
+        when(documents.enVigueur(0L, "CONDITIONS_GENERALES", "HABITATION"))
+                .thenReturn(Optional.of(document(3L, "CONDITIONS_GENERALES")));
+
+        ContratResponse reponse = service.obtenir(JETON, REFERENCE);
+
+        assertThat(reponse.documents()).isEqualTo(new ContratResponse.Documents(1L, 2L, 3L, 4L, null));
+        assertThat(reponse.dateLimiteRenonciation()).isEqualTo(LocalDate.of(2026, 11, 19));
+    }
+
+    @Test
+    void us17UnContratPasEncoreSigneNaNiDateDeSignatureNiDateLimite() {
+        when(contrats.findByDossier(dossier)).thenReturn(Optional.of(unContratExistant()));
+
+        ContratResponse reponse = service.obtenir(JETON, REFERENCE);
+
+        assertThat(reponse.dateSignature()).isNull();
+        assertThat(reponse.dateLimiteRenonciation()).isNull();
+        verify(confirmation, never()).confirmerApresSignature(org.mockito.ArgumentMatchers.anyLong(), any());
+    }
+
+    private static Document document(long id, String type) {
+        Document document = new Document();
+        document.setId(id);
+        document.setType(type);
+        return document;
+    }
+
+    @Test
     void lanceCodeSignatureIncorrectSiCodeErrone() {
         Contrat existant = unContratExistant();
         when(contrats.findByDossier(dossier)).thenReturn(Optional.of(existant));
@@ -215,6 +278,9 @@ class ContratServiceTest {
                 .isInstanceOf(CodeSignatureIncorrectException.class);
         // US-21, AC4 : pas de conditions particulières sans signature validée.
         verify(conditionsParticulieres, never()).creerApresSignature(org.mockito.ArgumentMatchers.anyLong());
+        // US-17 : ni confirmation ni relance sans signature validée.
+        verify(confirmation, never()).confirmerApresSignature(org.mockito.ArgumentMatchers.anyLong(), any());
+        assertThat(existant.getDateDepartRelances()).isNull();
     }
 
     @Test

@@ -476,6 +476,7 @@ remplacer par les éléments du PO. US-22 : taux de TSCA provisoires (`assurance
 | `devis_id` | entier |  |  | → devis_enregistre |
 | `signe_le` | horodatage UTC |  |  |  |
 | `justificatifs_recus` | booléen | oui | false |  |
+| `date_depart_relances` *(US-17)* | horodatage UTC |  |  | Départ des relances de pièces manquantes (habitation) : signature, ou mise en ligne d'US-17 pour un contrat signé avant. Distinct de `signe_le` (date juridique de la renonciation) |
 | `date_modification` | horodatage UTC |  |  |  |
 
 ### `contrat_option` *(nouvelle, T-05)*
@@ -681,6 +682,7 @@ remplacer par les éléments du PO. US-22 : taux de TSCA provisoires (`assurance
 | `cle_stockage` | texte(40) | oui |  | `base:justificatif_contenu/<id>` depuis IA-241 (avant : nom du fichier dans l'ancien dossier temporaire) |
 | `empreinte` *(IA-241)* | texte(64) |  |  | SHA-256 du fichier, vérifiée à chaque téléchargement |
 | `statut` *(IA-241)* | texte(20) | oui | 'DISPONIBLE' | DISPONIBLE ou FICHIER_PERDU (fichier disparu avant IA-241 : à déposer à nouveau) |
+| `date_perte` *(US-17)* | horodatage UTC |  |  | Passage en FICHIER_PERDU : départ des relances de cette pièce ; vidée au nouveau dépôt |
 
 ### `justificatif_contenu` *(nouvelle, IA-241)*
 
@@ -855,6 +857,20 @@ si leur fichier existe encore, sinon passés en `FICHIER_PERDU`.
 | `valeur_neuve` | décimal(10,2) |  |  |  |
 | `date_creation` | horodatage UTC | oui | now() |  |
 | `date_modification` | horodatage UTC | oui | now() |  |
+
+### `relance_piece` *(nouvelle, US-17)*
+
+Relances de pièces manquantes déjà faites pour un contrat habitation : e-mail au client à J+3, J+10, J+20, alerte au
+gestionnaire (« Dossiers clients ») à J+30, comptés depuis le point de départ (signature, ou date de perte de la pièce).
+Unique par contrat, palier et point de départ : une même relance n'est jamais envoyée deux fois (RG5).
+
+| Colonne | Type | Obligatoire | Défaut / calcul | Lien |
+|---|---|---|---|---|
+| `id` | entier | oui | clé (auto) |  |
+| `contrat_id` | entier | oui |  | → contrat (supprimé avec lui) |
+| `palier` | texte(3) | oui |  | J3, J10, J20 ou J30 |
+| `date_depart` | horodatage UTC | oui |  | Point de départ du cycle de relances |
+| `date_traitement` | horodatage UTC | oui | now() |  |
 
 ### `resiliation_hamon` *(nouvelle, T-05)*
 

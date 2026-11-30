@@ -17,6 +17,9 @@
           <span class="badge">{{ client.profil === 'ASSURE' ? 'Assuré' : 'Prospect' }}</span>
         </div>
         <p>{{ client.email }}</p>
+        @if (client.piecesManquantesDepuisPlusDe30Jours) {
+          <p class="alerte-pieces" role="status">Pièces manquantes depuis plus de 30 jours</p>
+        }
         <div class="devis-ligne__actions">
           <a class="btn" [routerLink]="['/back-office/clients', client.id]">Ouvrir le dossier</a>
         </div>
