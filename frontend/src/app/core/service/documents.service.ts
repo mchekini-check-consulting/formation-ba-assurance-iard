@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of } from 'rxjs';
 import { apiBase } from '../config/api';
-import { DocumentClient, MESSAGE_ERREUR_DEPOT } from '../model/document';
+import { DocumentClient, MESSAGE_ERREUR_DEPOT, PieceAFournir } from '../model/document';
 
 /** IA-241 : résultat d'un nouveau dépôt : le document à jour, ou un message compréhensible pour le client. */
 export type ResultatDepot = { document: DocumentClient } | { erreur: string };
@@ -41,6 +41,22 @@ export class DocumentsService {
     const formulaire = new FormData();
     formulaire.append('fichier', fichier, fichier.name);
     return this.http.post<DocumentClient>(`${this.url}/${id}/fichier`, formulaire).pipe(
+      map((document): ResultatDepot => ({ document })),
+      catchError((erreur: HttpErrorResponse) => of<ResultatDepot>({ erreur: messageDepot(erreur) })),
+    );
+  }
+
+  /** Correctif US-17 : pièces attendues jamais déposées ; liste vide si elle n'a pas pu être chargée. */
+  listerAFournir(): Observable<PieceAFournir[]> {
+    return this.http.get<PieceAFournir[]>(`${this.url}/a-fournir`).pipe(catchError(() => of<PieceAFournir[]>([])));
+  }
+
+  /** Correctif US-17 : premier dépôt d'une pièce jamais déposée (PDF, JPG ou PNG, 5 Mo au plus). */
+  deposerPiece(piece: PieceAFournir, fichier: File): Observable<ResultatDepot> {
+    const formulaire = new FormData();
+    formulaire.append('fichier', fichier, fichier.name);
+    const adresse = `${this.url}/a-fournir/${piece.referenceDevis}/${encodeURIComponent(piece.categorie)}`;
+    return this.http.post<DocumentClient>(adresse, formulaire).pipe(
       map((document): ResultatDepot => ({ document })),
       catchError((erreur: HttpErrorResponse) => of<ResultatDepot>({ erreur: messageDepot(erreur) })),
     );

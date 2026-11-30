@@ -12,11 +12,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.List;
 import java.util.UUID;
 import net.checkconsulting.assuranceiard.api.dto.DocumentResponse;
+import net.checkconsulting.assuranceiard.api.dto.PieceAFournirResponse;
 import net.checkconsulting.assuranceiard.api.exception.DocumentInconnuException;
 import net.checkconsulting.assuranceiard.api.exception.GestionErreurs;
 import net.checkconsulting.assuranceiard.api.exception.JustificatifDisponibleException;
 import net.checkconsulting.assuranceiard.api.exception.JustificatifPerduException;
 import net.checkconsulting.assuranceiard.api.service.DocumentService;
+import net.checkconsulting.assuranceiard.api.service.PiecesAFournirService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -36,6 +38,9 @@ class DocumentResourceTest {
 
     @MockitoBean
     private DocumentService documentService;
+
+    @MockitoBean
+    private PiecesAFournirService piecesAFournir;
 
     @Test
     void listeMesDocuments() throws Exception {
@@ -96,6 +101,48 @@ class DocumentResourceTest {
 
         mockMvc.perform(multipart("/documents/5/fichier")
                         .file(new MockMultipartFile("fichier", "quittance.png", null, new byte[] {1})))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void correctifUs17ListeLesPiecesAFournir() throws Exception {
+        UUID reference = UUID.fromString("7c9e6679-7425-40de-944b-e07fc1f90ae7");
+        when(piecesAFournir.lister("Bearer jeton"))
+                .thenReturn(List.of(new PieceAFournirResponse(reference, "AE-RECETTE-US17-J3", "domicile")));
+
+        mockMvc.perform(get("/documents/a-fournir").header(HttpHeaders.AUTHORIZATION, "Bearer jeton"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].referenceDevis").value(reference.toString()))
+                .andExpect(jsonPath("$[0].numeroContrat").value("AE-RECETTE-US17-J3"))
+                .andExpect(jsonPath("$[0].categorie").value("domicile"));
+    }
+
+    @Test
+    void correctifUs17DeposeUnePieceJamaisDeposee() throws Exception {
+        UUID reference = UUID.fromString("7c9e6679-7425-40de-944b-e07fc1f90ae7");
+        when(piecesAFournir.deposer(org.mockito.ArgumentMatchers.eq("Bearer jeton"),
+                org.mockito.ArgumentMatchers.eq(reference), org.mockito.ArgumentMatchers.eq("domicile"),
+                org.mockito.ArgumentMatchers.any()))
+                .thenReturn(new DocumentResponse(
+                        12L, reference, "domicile", "espace-client", "facture.pdf", "pdf", 8, "DISPONIBLE"));
+
+        mockMvc.perform(multipart("/documents/a-fournir/{reference}/domicile", reference)
+                        .file(new MockMultipartFile("fichier", "facture.pdf", null, new byte[] {1}))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer jeton"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(12))
+                .andExpect(jsonPath("$.statut").value("DISPONIBLE"));
+    }
+
+    @Test
+    void correctifUs17UnePieceDejaDeposeeRepond409() throws Exception {
+        UUID reference = UUID.fromString("7c9e6679-7425-40de-944b-e07fc1f90ae7");
+        when(piecesAFournir.deposer(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenThrow(new JustificatifDisponibleException());
+
+        mockMvc.perform(multipart("/documents/a-fournir/{reference}/domicile", reference)
+                        .file(new MockMultipartFile("fichier", "facture.pdf", null, new byte[] {1})))
                 .andExpect(status().isConflict());
     }
 

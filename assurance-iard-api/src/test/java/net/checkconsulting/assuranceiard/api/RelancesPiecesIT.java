@@ -7,6 +7,10 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -30,11 +34,16 @@ import net.checkconsulting.assuranceiard.api.repository.RecommandationDevisRepos
 import net.checkconsulting.assuranceiard.api.service.BackOfficeService;
 import net.checkconsulting.assuranceiard.api.service.EnvoiRelancePieces;
 import net.checkconsulting.assuranceiard.api.service.RelancesPiecesService;
+import net.checkconsulting.assuranceiard.api.service.SessionService;
 import net.checkconsulting.assuranceiard.api.service.StockageJustificatifs;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -45,6 +54,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
+@AutoConfigureMockMvc
 class RelancesPiecesIT {
 
     private static final byte[] PDF = "%PDF-1.4 recette".getBytes(StandardCharsets.US_ASCII);
@@ -81,6 +91,12 @@ class RelancesPiecesIT {
 
     @MockitoBean
     private EnvoiRelancePieces envoi;
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private SessionService sessions;
 
     private Compte nouveauClient() {
         Compte compte = new Compte();
@@ -203,6 +219,68 @@ class RelancesPiecesIT {
 
         assertThat(relancesDe(contrat, "J30")).isEqualTo(1);
         assertThat(enAlerte(client)).as("AC7").isTrue();
+    }
+
+    @Test
+    void correctifUs17LaPieceJamaisDeposeeSeDeposeDepuisMesDocumentsEtLesRelancesSArretent() throws Exception {
+        Compte client = nouveauClient();
+        String jeton = "Bearer " + sessions.ouvrir(client).jeton();
+        DossierSouscription dossier = nouveauDossier(client);
+        deposer(dossier, "identite");
+        Contrat contrat = nouveauContrat(dossier, 3);
+        relances.executer();
+        verify(envoi).envoyer(eq(client.getEmail()), eq(contrat.getNumero()), eq(List.of("Justificatif de domicile")),
+                anyString());
+
+        // « Mes documents » : la pièce jamais déposée apparaît « à fournir ».
+        mockMvc.perform(get("/documents/a-fournir").header(HttpHeaders.AUTHORIZATION, jeton))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].numeroContrat").value(contrat.getNumero()))
+                .andExpect(jsonPath("$[0].categorie").value("domicile"));
+
+        // Format refusé (mêmes contrôles qu'IA-241), puis dépôt accepté.
+        mockMvc.perform(multipart("/documents/a-fournir/{reference}/domicile", dossier.getReferenceDevis())
+                        .file(new MockMultipartFile("fichier", "note.txt", null,
+                                "texte".getBytes(StandardCharsets.US_ASCII)))
+                        .header(HttpHeaders.AUTHORIZATION, jeton))
+                .andExpect(status().isUnprocessableEntity());
+        String reponse = mockMvc.perform(multipart("/documents/a-fournir/{reference}/domicile",
+                                dossier.getReferenceDevis())
+                        .file(new MockMultipartFile("fichier", "facture.pdf", null, PDF))
+                        .header(HttpHeaders.AUTHORIZATION, jeton))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.statut").value("DISPONIBLE"))
+                .andReturn().getResponse().getContentAsString();
+        String id = reponse.replaceAll(".*\"id\":(\\d+).*", "$1");
+
+        // La ligne passe à « Ouvrir » : plus rien à fournir, le fichier s'ouvre (contenu en base).
+        mockMvc.perform(get("/documents/a-fournir").header(HttpHeaders.AUTHORIZATION, jeton))
+                .andExpect(jsonPath("$.length()").value(0));
+        mockMvc.perform(get("/documents/{id}", id).header(HttpHeaders.AUTHORIZATION, jeton))
+                .andExpect(status().isOk());
+
+        // Plus aucune relance pour ce contrat, même au palier suivant.
+        clearInvocations(envoi);
+        jdbc.update("UPDATE contrat SET date_depart_relances = date_depart_relances - INTERVAL '7 days' WHERE id = ?",
+                contrat.getId());
+        relances.executer();
+        verify(envoi, never()).envoyer(eq(client.getEmail()), anyString(), anyList(), anyString());
+        assertThat(relancesDe(contrat, "J10")).isZero();
+    }
+
+    @Test
+    void correctifUs17OnNeDeposeQueSurSaPropreSouscription() throws Exception {
+        Compte proprietaire = nouveauClient();
+        DossierSouscription dossier = nouveauDossier(proprietaire);
+        nouveauContrat(dossier, 3);
+        String autreClient = "Bearer " + sessions.ouvrir(nouveauClient()).jeton();
+
+        mockMvc.perform(multipart("/documents/a-fournir/{reference}/domicile", dossier.getReferenceDevis())
+                        .file(new MockMultipartFile("fichier", "facture.pdf", null, PDF))
+                        .header(HttpHeaders.AUTHORIZATION, autreClient))
+                .andExpect(status().isForbidden());
+        assertThat(justificatifs.findByDossier(dossier)).isEmpty();
     }
 
     @Test

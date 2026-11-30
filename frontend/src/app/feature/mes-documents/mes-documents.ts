@@ -6,7 +6,10 @@ import { ContratResume } from '../../core/model/contrat';
 import {
   DocumentClient,
   FORMATS_JUSTIFICATIF,
+  MESSAGE_DOCUMENT_A_FOURNIR,
   MESSAGE_DOCUMENT_PERDU,
+  PieceAFournir,
+  clePiece,
   estPerdu,
   libelleCategorie,
 } from '../../core/model/document';
@@ -32,6 +35,8 @@ interface GroupeDocuments {
   /** « Contrat AE-… » si la souscription a donné un contrat, sinon « Souscription en cours ». */
   titre: string;
   documents: DocumentClient[];
+  /** Correctif US-17 : pièces attendues jamais déposées (« Document à fournir »). */
+  aFournir: PieceAFournir[];
 }
 
 export const TITRE_SOUSCRIPTION_EN_COURS = 'Souscription en cours';
@@ -68,25 +73,40 @@ export class MesDocuments {
   protected readonly depotEnCours = signal<number | null>(null);
   protected readonly messagesDepot = signal<Record<number, string>>({});
   private readonly documents = inject(DocumentsService);
+  /** Correctif US-17 : pièces attendues jamais déposées, à déposer depuis leur ligne (« Déposer »). */
+  protected readonly aFournir = signal<PieceAFournir[]>([]);
+  protected readonly messageAFournir = MESSAGE_DOCUMENT_A_FOURNIR;
+  protected readonly clePiece = clePiece;
+  protected readonly depotPieceEnCours = signal<string | null>(null);
+  protected readonly messagesPiece = signal<Record<string, string>>({});
 
-  /** Groupes dans l'ordre du serveur (premier document de chaque souscription). */
+  /** Groupes dans l'ordre du serveur (premier document de chaque souscription), puis les pièces à fournir. */
   protected readonly groupes = computed<GroupeDocuments[]>(() => {
     const contrats = this.contratsParDevis();
     const groupes = new Map<string, GroupeDocuments>();
-    for (const document of this.liste() ?? []) {
-      const reference = document.referenceDevis ?? '';
+    const groupe = (reference: string, numeroConnu?: string): GroupeDocuments => {
       if (!groupes.has(reference)) {
-        const numero = contrats.get(reference);
+        const numero = contrats.get(reference) ?? numeroConnu;
         groupes.set(reference, {
           referenceDevis: reference,
           titre: numero ? `Contrat ${numero}` : TITRE_SOUSCRIPTION_EN_COURS,
           documents: [],
+          aFournir: [],
         });
       }
-      groupes.get(reference)!.documents.push(document);
+      return groupes.get(reference)!;
+    };
+    for (const document of this.liste() ?? []) {
+      groupe(document.referenceDevis ?? '').documents.push(document);
+    }
+    for (const piece of this.aFournir()) {
+      groupe(piece.referenceDevis, piece.numeroContrat).aFournir.push(piece);
     }
     return [...groupes.values()];
   });
+
+  /** Aucun document déposé ni à fournir. */
+  protected readonly aucunDocument = computed(() => this.liste()?.length === 0 && this.aFournir().length === 0);
 
   constructor() {
     // Les contrats ne sont lus qu'avec le droit de les consulter (sinon le serveur refuserait l'accès, US-04).
@@ -94,7 +114,9 @@ export class MesDocuments {
     forkJoin({
       documents: this.documents.lister(),
       contrats: peutLireContrats ? inject(ContratService).lister() : of<ContratResume[] | null>([]),
-    }).subscribe(({ documents, contrats }) => {
+      aFournir: this.documents.listerAFournir(),
+    }).subscribe(({ documents, contrats, aFournir }) => {
+      this.aFournir.set(documents === null ? [] : aFournir);
       this.contratsParDevis.set(
         new Map((contrats ?? []).filter((c) => c.referenceDevis).map((c) => [c.referenceDevis!, c.numero])),
       );
@@ -123,6 +145,29 @@ export class MesDocuments {
         return;
       }
       this.messagesDepot.update((messages) => ({ ...messages, [document.id]: resultat.erreur }));
+    });
+  }
+
+  /**
+   * Correctif US-17 : premier dépôt d'une pièce jamais déposée. Après le dépôt, la pièce devient un document
+   * déposé : sa ligne affiche « Ouvrir ».
+   */
+  protected deposerPiece(piece: PieceAFournir, evenement: Event): void {
+    const choix = evenement.target as HTMLInputElement;
+    const fichier = choix.files?.[0];
+    if (!fichier) return;
+    const cle = clePiece(piece);
+    this.depotPieceEnCours.set(cle);
+    this.messagesPiece.update((messages) => ({ ...messages, [cle]: '' }));
+    this.documents.deposerPiece(piece, fichier).subscribe((resultat) => {
+      this.depotPieceEnCours.set(null);
+      choix.value = '';
+      if ('document' in resultat) {
+        this.aFournir.update((pieces) => pieces.filter((p) => clePiece(p) !== cle));
+        this.liste.update((liste) => [...(liste ?? []), resultat.document]);
+        return;
+      }
+      this.messagesPiece.update((messages) => ({ ...messages, [cle]: resultat.erreur }));
     });
   }
 

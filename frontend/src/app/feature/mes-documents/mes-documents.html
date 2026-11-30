@@ -5,7 +5,7 @@
     <p>Chargement de vos documents…</p>
   } @else if (liste() === null) {
     <p class="mes-devis__erreur" role="alert">Vos documents n'ont pas pu être chargés. Réessayez dans quelques instants.</p>
-  } @else if (liste()?.length === 0) {
+  } @else if (aucunDocument()) {
     <p>Vous n'avez pas encore déposé de document.</p>
   } @else {
     <!-- US-18 : un seul bloc, une ligne par document, regroupée par souscription -->
@@ -58,6 +58,38 @@
                     >Ouvrir</a
                   >
                 }
+              </li>
+            }
+            <!-- Correctif US-17 : pièce attendue jamais déposée, à déposer depuis sa ligne -->
+            @for (piece of groupe.aFournir; track clePiece(piece)) {
+              <li class="document document--a-fournir">
+                <svg class="document__icone" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+                  <path
+                    d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm7 1.5V9h5.5M8 13h8M8 17h6"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                <div class="document__texte">
+                  <span class="document__type">{{ libelleCategorie(piece.categorie) }}</span>
+                  <span class="document__perdu document__a-fournir" role="status">{{ messageAFournir }}</span>
+                  @if (messagesPiece()[clePiece(piece)]; as message) {
+                    <span class="document__erreur" role="alert">{{ message }}</span>
+                  }
+                </div>
+                <label class="document__ouvrir document__deposer">
+                  {{ depotPieceEnCours() === clePiece(piece) ? 'Envoi…' : 'Déposer' }}
+                  <input
+                    class="document__choix"
+                    type="file"
+                    [accept]="formats"
+                    [disabled]="depotPieceEnCours() === clePiece(piece)"
+                    [attr.aria-label]="'Déposer : ' + libelleCategorie(piece.categorie)"
+                    (change)="deposerPiece(piece, $event)"
+                  />
+                </label>
               </li>
             }
           </ul>

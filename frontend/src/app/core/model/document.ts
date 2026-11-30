@@ -32,3 +32,18 @@ const LIBELLES_CATEGORIE: Record<string, string> = {
 export function libelleCategorie(categorie: string): string {
   return LIBELLES_CATEGORIE[categorie] ?? categorie;
 }
+
+/** Correctif US-17 : pièce attendue d'un contrat habitation, jamais déposée (« Document à fournir »). */
+export interface PieceAFournir {
+  referenceDevis: string;
+  numeroContrat: string;
+  categorie: string;
+}
+
+/** Correctif US-17 : mention d'une pièce jamais déposée dans « Mes documents ». */
+export const MESSAGE_DOCUMENT_A_FOURNIR = 'Document à fournir';
+
+/** Correctif US-17 : clé d'une pièce à fournir (souscription + catégorie). */
+export function clePiece(piece: PieceAFournir): string {
+  return `${piece.referenceDevis}:${piece.categorie}`;
+}
