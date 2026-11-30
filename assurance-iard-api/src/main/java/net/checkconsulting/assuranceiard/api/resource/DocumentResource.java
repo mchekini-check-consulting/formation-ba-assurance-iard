@@ -2,14 +2,17 @@ package net.checkconsulting.assuranceiard.api.resource;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import net.checkconsulting.assuranceiard.api.dto.DocumentResponse;
+import net.checkconsulting.assuranceiard.api.dto.PieceAFournirResponse;
 import net.checkconsulting.assuranceiard.api.logging.LogMetier;
 import net.checkconsulting.assuranceiard.api.model.Droit;
 import net.checkconsulting.assuranceiard.api.model.Rubrique;
 import net.checkconsulting.assuranceiard.api.securite.Acces;
 import net.checkconsulting.assuranceiard.api.securite.TypeRessource;
 import net.checkconsulting.assuranceiard.api.service.DocumentService;
+import net.checkconsulting.assuranceiard.api.service.PiecesAFournirService;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -28,6 +31,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class DocumentResource {
 
     private final DocumentService documentService;
+    private final PiecesAFournirService piecesAFournir;
 
     @GetMapping("/documents")
     @Acces(rubrique = Rubrique.DOCUMENTS, droit = Droit.CONSULTER)
@@ -57,6 +61,27 @@ public class DocumentResource {
     public DocumentResponse redeposer(
             @PathVariable Long id, @RequestPart(DocumentService.CHAMP_FICHIER) MultipartFile fichier) {
         return documentService.redeposer(id, fichier);
+    }
+
+    /** Correctif US-17 : pièces attendues des contrats habitation jamais déposées (« Document à fournir »). */
+    @GetMapping("/documents/a-fournir")
+    @Acces(rubrique = Rubrique.DOCUMENTS, droit = Droit.CONSULTER)
+    @LogMetier(champs = {"resultat.taille"})
+    public List<PieceAFournirResponse> aFournir(
+            @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        return piecesAFournir.lister(authorization);
+    }
+
+    /** Correctif US-17 : premier dépôt d'une pièce jamais déposée, sur une souscription du client seulement. */
+    @PostMapping(path = "/documents/a-fournir/{reference}/{categorie}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Acces(rubrique = Rubrique.DOCUMENTS, droit = Droit.CREER, ressource = TypeRessource.SOUSCRIPTION,
+            identifiant = "reference")
+    @LogMetier(champs = {"resultat.statut"})
+    public DocumentResponse deposer(
+            @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+            @PathVariable UUID reference, @PathVariable String categorie,
+            @RequestPart(DocumentService.CHAMP_FICHIER) MultipartFile fichier) {
+        return piecesAFournir.deposer(authorization, reference, categorie, fichier);
     }
 
     static MediaType typeMedia(String type) {

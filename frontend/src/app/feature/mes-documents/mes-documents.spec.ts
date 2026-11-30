@@ -21,8 +21,10 @@ describe('MesDocuments (US-04, AC1)', () => {
 
   afterEach(() => http.verify());
 
-  const repondre = (corps: object, status = 200): void => {
+  const repondre = (corps: object, status = 200, aFournir: object[] = []): void => {
     http.expectOne('/api/assurance-iard-api/documents').flush(corps, { status, statusText: 'x' });
+    // Correctif US-17 : la page demande aussi les pièces à fournir.
+    http.expectOne('/api/assurance-iard-api/documents/a-fournir').flush(aFournir);
     fixture.detectChanges();
   };
 
@@ -74,6 +76,7 @@ describe('MesDocuments (US-04, AC1)', () => {
         doc(2, REF_B, 'domicile', 'facture-edf.pdf'),
         doc(3, REF_A, 'domicile', 'quittance.pdf'),
       ]);
+      http.expectOne('/api/assurance-iard-api/documents/a-fournir').flush([]);
       const requete = http.expectOne('/api/assurance-iard-api/contrats');
       if (contrats === null) {
         requete.flush({}, { status: 500, statusText: 'x' });
@@ -207,6 +210,91 @@ describe('MesDocuments (US-04, AC1)', () => {
       choix.dispatchEvent(new Event('change'));
       http.expectNone('/api/assurance-iard-api/documents/7/fichier');
     });
+  });
+
+  describe('Correctif US-17 : pièce attendue jamais déposée', () => {
+    const piece = { referenceDevis: REF_A, numeroContrat: 'AE-RECETTE-US17-J3', categorie: 'domicile' };
+    const ligneAFournir = (): HTMLElement => page.querySelector('.document--a-fournir')!;
+    const choisir = (nom: string): void => {
+      const choix = ligneAFournir().querySelector<HTMLInputElement>('input[type="file"]')!;
+      Object.defineProperty(choix, 'files', { value: [new File(['%PDF-1'], nom)], configurable: true });
+      choix.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+    const URL_DEPOT = `/api/assurance-iard-api/documents/a-fournir/${REF_A}/domicile`;
+
+    beforeEach(() => repondre([doc(1, REF_A, 'identite', 'cni.pdf')], 200, [piece]));
+
+    it('affiche « Document à fournir » et un bouton « Déposer » dans le groupe du contrat', () => {
+      const groupes = Array.from(page.querySelectorAll('.documents__groupe'));
+      expect(groupes).toHaveLength(1);
+      expect(ligneAFournir().querySelector('.document__type')?.textContent).toBe('Justificatif de domicile');
+      expect(ligneAFournir().querySelector('[role="status"]')?.textContent).toBe('Document à fournir');
+      expect(ligneAFournir().querySelector('label')?.textContent?.trim()).toBe('Déposer');
+      expect(ligneAFournir().querySelector('a')).toBeNull();
+      const choix = ligneAFournir().querySelector<HTMLInputElement>('input[type="file"]')!;
+      expect(choix.accept).toBe('.pdf,.jpg,.jpeg,.png');
+      expect(choix.getAttribute('aria-label')).toBe('Déposer : Justificatif de domicile');
+    });
+
+    it('dépose le fichier : la ligne passe à « Ouvrir »', () => {
+      choisir('facture.pdf');
+      expect(ligneAFournir().querySelector('label')?.textContent?.trim()).toBe('Envoi…');
+
+      const requete = http.expectOne(URL_DEPOT);
+      expect(requete.request.method).toBe('POST');
+      expect((requete.request.body as FormData).get('fichier')).toBeInstanceOf(File);
+      requete.flush({ ...doc(12, REF_A, 'domicile', 'facture.pdf'), statut: 'DISPONIBLE' });
+      fixture.detectChanges();
+
+      expect(page.querySelector('.document--a-fournir')).toBeNull();
+      const lignes = Array.from(page.querySelectorAll('.document'));
+      const deposee = lignes.find((l) => l.querySelector('.document__fichier')?.textContent === 'facture.pdf')!;
+      expect(deposee.querySelector('a')?.textContent?.trim()).toBe('Ouvrir');
+      expect(deposee.querySelector('a')?.getAttribute('href')).toBe('/espace-client/documents/12');
+    });
+
+    it('un fichier refusé affiche le message du serveur et la pièce reste à fournir', () => {
+      choisir('note.txt');
+      http
+        .expectOne(URL_DEPOT)
+        .flush({ detail: "Ce format n'est pas accepté. Déposez un fichier PDF, JPG ou PNG de 5 Mo maximum." }, {
+          status: 422,
+          statusText: 'x',
+        });
+      fixture.detectChanges();
+
+      expect(ligneAFournir().querySelector('[role="alert"]')?.textContent).toContain('PDF, JPG ou PNG de 5 Mo maximum');
+      expect(ligneAFournir().querySelector('label')?.textContent?.trim()).toBe('Déposer');
+    });
+
+    it('une erreur sans message affiche le message général', () => {
+      choisir('facture.pdf');
+      http.expectOne(URL_DEPOT).flush({}, { status: 500, statusText: 'x' });
+      fixture.detectChanges();
+
+      expect(ligneAFournir().querySelector('[role="alert"]')?.textContent).toBe(
+        "Votre document n'a pas pu être déposé. Réessayez dans quelques instants.",
+      );
+    });
+
+    it('sans fichier choisi, rien n’est envoyé', () => {
+      ligneAFournir().querySelector<HTMLInputElement>('input[type="file"]')!.dispatchEvent(new Event('change'));
+      http.expectNone(URL_DEPOT);
+    });
+  });
+
+  it('Correctif US-17 : une pièce à fournir sans aucun document déposé, titrée par son contrat', () => {
+    repondre([], 200, [{ referenceDevis: REF_B, numeroContrat: 'AE-RECETTE-US17-J20', categorie: 'domicile' }]);
+
+    expect(page.textContent).not.toContain("Vous n'avez pas encore déposé de document.");
+    expect(page.querySelector('.documents__groupe h2')?.textContent?.trim()).toBe('Contrat AE-RECETTE-US17-J20');
+    expect(page.querySelector('.document--a-fournir')).not.toBeNull();
+  });
+
+  it('Correctif US-17 : si la liste des documents ne se charge pas, aucune pièce à fournir n’est affichée', () => {
+    repondre({}, 500, [{ referenceDevis: REF_B, numeroContrat: 'AE-1', categorie: 'domicile' }]);
+    expect(page.querySelector('.document--a-fournir')).toBeNull();
   });
 
   it("dit quand il n'y a aucun document", () => {
