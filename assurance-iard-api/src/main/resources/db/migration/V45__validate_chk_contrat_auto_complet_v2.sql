@@ -1,5 +1,6 @@
 -- Répare les contrats AUTO créés avant V44 (sans devis_auto_id), puis valide la contrainte.
 
+-- Étape 1 : contrats sans devis_auto_id — créer devis_enregistre + devis_auto et lier.
 DO $$
 DECLARE
     v_contrat    RECORD;
@@ -27,7 +28,29 @@ BEGIN
     END LOOP;
 END $$;
 
--- Renseigner devis_id sur les contrats auto qui ont devis_auto_id mais pas devis_id.
+-- Étape 2 : devis_auto sans devis_id (créés avant que le lien soit obligatoire) — créer devis_enregistre.
+DO $$
+DECLARE
+    v_da       RECORD;
+    v_devis_id BIGINT;
+BEGIN
+    FOR v_da IN
+        SELECT DISTINCT da.id, c.compte_id
+        FROM devis_auto da
+        JOIN contrat c ON c.devis_auto_id = da.id
+        WHERE da.devis_id IS NULL
+          AND c.produit = 'AUTO'
+    LOOP
+        INSERT INTO devis_enregistre (compte_id, produit, statut_devis, date_creation,
+                                      date_fin_validite, date_dernier_contact)
+        VALUES (v_da.compte_id, 'AUTO', 'RECAP_VALIDE', NOW(), CURRENT_DATE + 30, NOW())
+        RETURNING id INTO v_devis_id;
+
+        UPDATE devis_auto SET devis_id = v_devis_id WHERE id = v_da.id;
+    END LOOP;
+END $$;
+
+-- Étape 3 : renseigner contrat.devis_id depuis devis_auto.devis_id (maintenant toujours renseigné).
 UPDATE contrat c
 SET devis_id = da.devis_id
 FROM devis_auto da

@@ -184,7 +184,7 @@ public class PaiementAutoService {
                     ? c.getMandatSepa().getDatePremierPrelevement() : null;
             log.info("layer=service Contrat auto déjà existant : contrat={}", c.getNumero());
             return new ContratAutoGenerationResponse(c.getNumero(), c.getStatut(), docId,
-                    compte.getEmail(), compte.getCivilite(), souscripteur.getPrenom(),
+                    compte.getEmail(), souscripteur.getCivilite(), souscripteur.getPrenom(),
                     souscripteur.getNom(), premPrel, c.getCotisationMensuelle());
         }
 
@@ -243,7 +243,7 @@ public class PaiementAutoService {
         log.info("layer=service Contrat auto généré : contrat={}, mandat={}, doc={}",
                 numeroContrat, mandat.getId(), doc.getId());
         return new ContratAutoGenerationResponse(numeroContrat, STATUT_EN_ATTENTE, doc.getId(),
-                compte.getEmail(), compte.getCivilite(), souscripteur.getPrenom(),
+                compte.getEmail(), souscripteur.getCivilite(), souscripteur.getPrenom(),
                 souscripteur.getNom(), premierPrelevementDate,
                 devis.getPrixMensuelTtc().setScale(2, RoundingMode.HALF_UP));
     }

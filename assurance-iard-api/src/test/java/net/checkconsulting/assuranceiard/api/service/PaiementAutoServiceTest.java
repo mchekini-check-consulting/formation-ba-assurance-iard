@@ -207,6 +207,25 @@ class PaiementAutoServiceTest {
     // ---- genererContrat : idempotence ----
 
     @Test
+    void idempotenceRenvoieLaCiviliteDuSouscripteur() {
+        souscripteur.setCivilite("Mme");
+        compte.setCivilite("M.");  // différent du souscripteur — le mail doit utiliser le souscripteur
+
+        Contrat existant = new Contrat();
+        existant.setId(99L);
+        existant.setNumero("AE-2026-000001");
+        existant.setStatut("EN_ATTENTE_DE_SIGNATURE");
+        existant.setCotisationMensuelle(new BigDecimal("55.00"));
+        when(contratsRepo.findByDevisAutoId(10L)).thenReturn(Optional.of(existant));
+        when(jdbc.queryForList(anyString(), eq(Long.class), eq(99L))).thenReturn(java.util.List.of());
+
+        ContratAutoGenerationResponse rep = service.genererContrat(10L,
+                demande(AUJOURD_HUI.plusDays(10), 10), JETON);
+
+        assertThat(rep.civilite()).isEqualTo("Mme");
+    }
+
+    @Test
     void retourneLeMemeNumeroSiLContratExisteDeja() {
         Contrat existant = new Contrat();
         existant.setId(99L);
