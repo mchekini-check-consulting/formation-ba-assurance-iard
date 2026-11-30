@@ -99,9 +99,10 @@ class ContratAutoIT {
 
         jdbc.update("""
                 INSERT INTO souscripteur_auto (devis_auto_id, compte_id, civilite, prenom, nom,
-                                               date_naissance, telephone, adresse, code_postal, ville)
+                                               date_naissance, telephone, adresse, code_postal, ville,
+                                               date_creation, date_modification)
                 VALUES (?, ?, 'M.', 'Jean', 'Test', '1990-01-15', '0601020304',
-                        '1 rue de la Paix', '75001', 'Paris')""",
+                        '1 rue de la Paix', '75001', 'Paris', NOW(), NOW())""",
                 devisAutoId, compte.getId());
 
         long mandatId = jdbc.queryForObject("""

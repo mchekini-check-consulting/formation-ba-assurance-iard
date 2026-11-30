@@ -112,11 +112,16 @@ BEGIN
         RETURNING id INTO v_devis;
 
         INSERT INTO devis_auto (devis_id, vehicule_id, conducteur_id, assure_plus_un_an,
-                                date_effet_souhaitee, formule_choisie, prix_mensuel_ttc, prix_annuel_ttc)
+                                date_effet_souhaitee, formule_choisie, prix_mensuel_ttc, prix_annuel_ttc,
+                                date_creation, date_modification)
         VALUES (v_devis, v_vehicule, v_conducteur, FALSE,
                 CASE WHEN v_statut IN ('EN_ATTENTE_DE_SIGNATURE', 'EN_ATTENTE_EFFET') THEN aujourd_hui + 15
                      ELSE aujourd_hui - 60 END,
-                v_formule, 30 + 5 * i, (30 + 5 * i) * 12)
+                v_formule, 30 + 5 * i, (30 + 5 * i) * 12,
+                CASE WHEN v_statut IN ('EN_ATTENTE_DE_SIGNATURE', 'EN_ATTENTE_EFFET') THEN NOW()
+                     ELSE (aujourd_hui - 70)::TIMESTAMP WITH TIME ZONE END,
+                CASE WHEN v_statut IN ('EN_ATTENTE_DE_SIGNATURE', 'EN_ATTENTE_EFFET') THEN NOW()
+                     ELSE (aujourd_hui - 70)::TIMESTAMP WITH TIME ZONE END)
         RETURNING id INTO v_devis_auto;
 
         INSERT INTO contrat (numero, produit, compte_id, statut, formule, franchise, cotisation_mensuelle,
