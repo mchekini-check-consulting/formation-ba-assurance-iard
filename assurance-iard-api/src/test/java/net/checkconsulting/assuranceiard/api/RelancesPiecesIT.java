@@ -166,7 +166,8 @@ class RelancesPiecesIT {
         relances.executer();
         relances.executer();
 
-        verify(envoi).envoyer(eq(client.getEmail()), eq(List.of("Justificatif de domicile")), anyString());
+        verify(envoi).envoyer(eq(client.getEmail()), eq(contrat.getNumero()), eq(List.of("Justificatif de domicile")),
+                anyString());
         assertThat(relancesDe(contrat, "J3")).isEqualTo(1);
 
         clearInvocations(envoi);
@@ -175,7 +176,7 @@ class RelancesPiecesIT {
                 contrat.getId());
         relances.executer();
 
-        verify(envoi, never()).envoyer(eq(client.getEmail()), anyList(), anyString());
+        verify(envoi, never()).envoyer(eq(client.getEmail()), anyString(), anyList(), anyString());
         assertThat(relancesDe(contrat, "J10")).isZero();
     }
 
@@ -191,7 +192,8 @@ class RelancesPiecesIT {
 
         relances.executer();
 
-        verify(envoi).envoyer(eq(client.getEmail()), eq(List.of("Justificatif de domicile")), anyString());
+        verify(envoi).envoyer(eq(client.getEmail()), eq(contrat.getNumero()), eq(List.of("Justificatif de domicile")),
+                anyString());
         assertThat(relancesDe(contrat, "J10")).isEqualTo(1);
         assertThat(enAlerte(client)).isFalse();
 
@@ -216,6 +218,6 @@ class RelancesPiecesIT {
 
         relances.executer();
 
-        verify(envoi, never()).envoyer(eq(client.getEmail()), anyList(), anyString());
+        verify(envoi, never()).envoyer(eq(client.getEmail()), anyString(), anyList(), anyString());
     }
 }

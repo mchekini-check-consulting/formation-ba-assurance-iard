@@ -6,11 +6,13 @@ import java.util.List;
 public interface EnvoiRelancePieces {
 
     /**
-     * RG6 : l'e-mail ne cite que le nom des pièces, sans autre donnée personnelle (ni nom, ni numéro de contrat).
+     * RG6 (précisée par la PO) : l'e-mail cite le numéro du contrat concerné (objet et texte) et le nom des pièces,
+     * sans autre donnée personnelle (ni nom, ni adresse).
      *
      * @param email destinataire (le client propriétaire du contrat)
+     * @param numeroContrat numéro du contrat concerné
      * @param pieces noms des pièces à fournir
      * @param lien adresse de « Mes documents »
      */
-    void envoyer(String email, List<String> pieces, String lien);
+    void envoyer(String email, String numeroContrat, List<String> pieces, String lien);
 }

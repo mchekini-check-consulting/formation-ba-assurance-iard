@@ -52,6 +52,7 @@ class RelancesPiecesServiceTest {
         dossier.setCompte(client);
         Contrat contrat = new Contrat();
         contrat.setId(id);
+        contrat.setNumero("AE-2026-00000" + id);
         contrat.setDossier(dossier);
         when(contrats.findById(id)).thenReturn(Optional.of(contrat));
         when(piecesManquantes.pour(contrat))
@@ -72,7 +73,7 @@ class RelancesPiecesServiceTest {
         RelancesPiecesService.Bilan bilan = service.executer();
 
         assertThat(bilan).isEqualTo(new RelancesPiecesService.Bilan(1, 1, 0, 0));
-        verify(envoi).envoyer("client1@exemple.fr", PIECES, LIEN);
+        verify(envoi).envoyer("client1@exemple.fr", "AE-2026-000001", PIECES, LIEN);
         ArgumentCaptor<RelancePiece> relance = ArgumentCaptor.forClass(RelancePiece.class);
         verify(relances).saveAndFlush(relance.capture());
         assertThat(relance.getValue().getContratId()).isEqualTo(1L);
@@ -87,7 +88,7 @@ class RelancesPiecesServiceTest {
         when(contrats.aRelancer()).thenReturn(List.of(1L));
 
         assertThat(service.executer()).isEqualTo(new RelancesPiecesService.Bilan(1, 0, 0, 0));
-        verify(envoi, never()).envoyer(anyString(), anyList(), anyString());
+        verify(envoi, never()).envoyer(anyString(), anyString(), anyList(), anyString());
         verify(relances, never()).saveAndFlush(any());
     }
 
@@ -98,7 +99,7 @@ class RelancesPiecesServiceTest {
         when(relances.existsByContratIdAndPalierAndDateDepart(1L, "J3", depart(3))).thenReturn(true);
 
         assertThat(service.executer()).isEqualTo(new RelancesPiecesService.Bilan(1, 0, 0, 0));
-        verify(envoi, never()).envoyer(anyString(), anyList(), anyString());
+        verify(envoi, never()).envoyer(anyString(), anyString(), anyList(), anyString());
         verify(relances, never()).saveAndFlush(any());
     }
 
@@ -109,7 +110,7 @@ class RelancesPiecesServiceTest {
         when(contrats.aRelancer()).thenReturn(List.of(1L));
 
         assertThat(service.executer()).isEqualTo(new RelancesPiecesService.Bilan(1, 0, 0, 0));
-        verify(envoi, never()).envoyer(anyString(), anyList(), anyString());
+        verify(envoi, never()).envoyer(anyString(), anyString(), anyList(), anyString());
     }
 
     @Test
@@ -118,7 +119,7 @@ class RelancesPiecesServiceTest {
         when(contrats.aRelancer()).thenReturn(List.of(1L));
 
         assertThat(service.executer()).isEqualTo(new RelancesPiecesService.Bilan(1, 0, 1, 0));
-        verify(envoi, never()).envoyer(anyString(), anyList(), anyString());
+        verify(envoi, never()).envoyer(anyString(), anyString(), anyList(), anyString());
         ArgumentCaptor<RelancePiece> relance = ArgumentCaptor.forClass(RelancePiece.class);
         verify(relances).saveAndFlush(relance.capture());
         assertThat(relance.getValue().getPalier()).isEqualTo("J30");
@@ -131,10 +132,10 @@ class RelancesPiecesServiceTest {
         when(contrats.aRelancer()).thenReturn(List.of(1L, 2L, 3L));
         when(contrats.findById(3L)).thenReturn(Optional.empty());
         doThrow(new IllegalStateException("SMTP indisponible"))
-                .when(envoi).envoyer(eq("client1@exemple.fr"), anyList(), anyString());
+                .when(envoi).envoyer(eq("client1@exemple.fr"), anyString(), anyList(), anyString());
 
         assertThat(service.executer()).isEqualTo(new RelancesPiecesService.Bilan(3, 1, 0, 1));
-        verify(envoi).envoyer("client2@exemple.fr", PIECES, LIEN);
+        verify(envoi).envoyer("client2@exemple.fr", "AE-2026-000002", PIECES, LIEN);
     }
 
     @Test
