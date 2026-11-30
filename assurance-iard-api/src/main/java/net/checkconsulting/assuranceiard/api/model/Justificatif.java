@@ -13,13 +13,21 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** US-13 : description d'un fichier déposé ; le fichier lui-même est rangé sous cleStockage. */
+/**
+ * US-13 : description d'un fichier déposé. IA-241 : le fichier lui-même est en base (justificatif_contenu), sous
+ * cleStockage ; son empreinte SHA-256 est vérifiée à chaque lecture.
+ */
 @Entity
 @Table(name = "justificatif")
 @Getter
 @Setter
 @NoArgsConstructor
 public class Justificatif {
+
+    /** IA-241 : le fichier est en base. */
+    public static final String DISPONIBLE = "DISPONIBLE";
+    /** IA-241 : le fichier a disparu avec l'ancien dossier temporaire ; le client doit le déposer à nouveau. */
+    public static final String FICHIER_PERDU = "FICHIER_PERDU";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -46,4 +54,14 @@ public class Justificatif {
 
     @Column(name = "cle_stockage", nullable = false, length = 40)
     private String cleStockage;
+
+    @Column(name = "empreinte", length = 64)
+    private String empreinte;
+
+    @Column(name = "statut", nullable = false, length = 20)
+    private String statut = DISPONIBLE;
+
+    public boolean estPerdu() {
+        return FICHIER_PERDU.equals(statut);
+    }
 }

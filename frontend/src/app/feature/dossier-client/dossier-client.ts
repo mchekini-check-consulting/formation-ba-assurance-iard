@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DossierClient as Dossier, nomComplet } from '../../core/model/back-office';
 import { formaterDate } from '../../core/model/devis-enregistre';
-import { libelleCategorie } from '../../core/model/document';
+import { estPerdu, libelleCategorie } from '../../core/model/document';
 import { ibanMasqueDepuisFin } from '../../core/model/iban';
 import { formaterPrix } from '../../core/model/recommandation';
 import { BackOfficeService } from '../../core/service/back-office.service';
@@ -21,6 +21,8 @@ export class DossierClient {
   protected readonly formaterDate = formaterDate;
   protected readonly formaterPrix = formaterPrix;
   protected readonly libelleCategorie = libelleCategorie;
+  /** IA-241 : un justificatif perdu est signalé au gestionnaire (pièce à fournir par le client). */
+  protected readonly estPerdu = estPerdu;
   protected readonly iban = ibanMasqueDepuisFin;
 
   constructor() {

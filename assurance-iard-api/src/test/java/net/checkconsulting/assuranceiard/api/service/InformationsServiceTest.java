@@ -74,7 +74,7 @@ class InformationsServiceTest {
         when(dossiers.save(any())).thenAnswer(appel -> appel.getArgument(0));
         when(justificatifs.findByDossierAndCategorie(any(), anyString())).thenReturn(Optional.empty());
         when(justificatifs.findByDossier(any())).thenReturn(List.of());
-        when(stockage.stocker(any(), anyString())).thenReturn("cle-1", "cle-2");
+        when(justificatifs.saveAndFlush(any())).thenAnswer(appel -> appel.getArgument(0));
     }
 
     private InformationsRequest demande(LocalDate naissance) {
@@ -127,43 +127,39 @@ class InformationsServiceTest {
                         && REFERENCE.equals(dossier.getReferenceDevis())
                         && dossier.getColocataires().equals(List.of("Paul Martin"))
                         && MAINTENANT.equals(dossier.getDateCreation())));
-        verify(stockage).stocker(PDF, "pdf");
-        verify(stockage).stocker(JPG, "jpg");
-        verify(justificatifs).save(org.mockito.ArgumentMatchers.argThat((Justificatif j) ->
+        // IA-241 : le justificatif est enregistré (pour avoir son identifiant), puis son fichier rangé en base.
+        verify(justificatifs).saveAndFlush(org.mockito.ArgumentMatchers.argThat((Justificatif j) ->
                 "identite".equals(j.getCategorie())
                         && "passeport".equals(j.getTypeDocument())
                         && "carte.pdf".equals(j.getNomFichier())
                         && "pdf".equals(j.getTypeFichier())
                         && j.getTaille() == PDF.length
-                        && "cle-1".equals(j.getCleStockage())));
-        verify(justificatifs).save(org.mockito.ArgumentMatchers.argThat((Justificatif j) ->
-                "domicile".equals(j.getCategorie()) && "cle-2".equals(j.getCleStockage())));
+                        && StockageJustificatifs.PREFIXE_CLE.equals(j.getCleStockage())));
+        verify(stockage).stocker(org.mockito.ArgumentMatchers.argThat(j -> "identite".equals(j.getCategorie())),
+                eq(PDF));
+        verify(stockage).stocker(org.mockito.ArgumentMatchers.argThat(j -> "domicile".equals(j.getCategorie())),
+                eq(JPG));
     }
 
     @Test
-    void unNouveauDepotRemplaceLesFichiersPrecedents() {
+    void unNouveauDepotRemplaceLeFichierDuMemeJustificatif() {
         Justificatif ancien = new Justificatif();
-        ancien.setCleStockage("ancienne-cle");
-        when(justificatifs.findByDossier(any())).thenReturn(List.of(ancien));
+        ancien.setCleStockage("base:justificatif_contenu/7");
         when(justificatifs.findByDossierAndCategorie(any(), eq("identite"))).thenReturn(Optional.of(ancien));
 
         enregistrerAvecIdentite(fichier("carte.pdf", PDF));
 
-        assertThat(ancien.getCleStockage()).isEqualTo("cle-1");
-        verify(stockage).supprimer("ancienne-cle");
-        verify(stockage, never()).supprimer("cle-1");
+        verify(stockage).stocker(ancien, PDF);
+        assertThat(ancien.getCleStockage()).isEqualTo("base:justificatif_contenu/7");
+        assertThat(ancien.getNomFichier()).isEqualTo("carte.pdf");
     }
 
     @Test
-    void neLaissePasDeFichierDerriereUnEchecDeStockage() {
-        when(stockage.stocker(any(), anyString()))
-                .thenReturn("cle-1")
-                .thenThrow(new UncheckedIOException(new IOException("disque plein")));
+    void garde255CaracteresDuNomDuFichier() {
+        enregistrerAvecIdentite(fichier("a".repeat(300) + ".pdf", PDF));
 
-        assertThatThrownBy(() -> enregistrerAvecIdentite(fichier("carte.pdf", PDF)))
-                .isInstanceOf(UncheckedIOException.class);
-
-        verify(stockage).supprimer("cle-1");
+        verify(justificatifs).saveAndFlush(org.mockito.ArgumentMatchers.argThat((Justificatif j) ->
+                "identite".equals(j.getCategorie()) && j.getNomFichier().length() == 255));
     }
 
     @ParameterizedTest
@@ -223,7 +219,7 @@ class InformationsServiceTest {
         assertThatThrownBy(() -> enregistrer(naissance, bon, mauvais))
                 .isInstanceOfSatisfying(InformationRefuseeException.class, erreur ->
                         assertThat(erreur.getChamp()).isEqualTo(InformationsService.CHAMP_JUSTIFICATIF_DOMICILE));
-        verify(stockage, never()).stocker(any(), anyString());
+        verify(stockage, never()).stocker(any(), any());
     }
 
     @Test

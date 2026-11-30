@@ -21,6 +21,7 @@ import net.checkconsulting.assuranceiard.api.model.Justificatif;
 import net.checkconsulting.assuranceiard.api.model.RecommandationDevis;
 import net.checkconsulting.assuranceiard.api.repository.CompteRepository;
 import net.checkconsulting.assuranceiard.api.repository.DossierSouscriptionRepository;
+import net.checkconsulting.assuranceiard.api.repository.JustificatifContenuRepository;
 import net.checkconsulting.assuranceiard.api.repository.JustificatifRepository;
 import net.checkconsulting.assuranceiard.api.repository.RecommandationDevisRepository;
 import net.checkconsulting.assuranceiard.api.service.SessionService;
@@ -35,7 +36,10 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** US-13 sur une vraie base : migration V5, identité dans le compte, dossier, justificatifs et remplacement. */
+/**
+ * US-13 sur une vraie base : migration V5, identité dans le compte, dossier, justificatifs et remplacement. IA-241 : les
+ * fichiers sont en base (justificatif_contenu), jamais dans le dossier.
+ */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest(properties = "assurance.justificatifs.dossier=" + InformationsIT.DOSSIER)
 @AutoConfigureMockMvc
@@ -60,6 +64,9 @@ class InformationsIT {
 
     @Autowired
     private JustificatifRepository justificatifs;
+
+    @Autowired
+    private JustificatifContenuRepository contenus;
 
     @Autowired
     private SessionService sessionService;
@@ -111,10 +118,18 @@ class InformationsIT {
         return justificatifs.findByDossier(dossier);
     }
 
-    private long nombreDeFichiers(List<Justificatif> depots) throws IOException {
+    private long nombreDeFichiers(List<Justificatif> depots) {
+        return depots.stream()
+                .filter(depot -> contenus.findByJustificatifId(depot.getId()).isPresent())
+                .count();
+    }
+
+    private static long fichiersDansLeDossier() throws IOException {
+        if (!Files.isDirectory(Path.of(DOSSIER))) {
+            return 0;
+        }
         try (Stream<Path> fichiers = Files.list(Path.of(DOSSIER))) {
-            List<String> presents = fichiers.map(chemin -> chemin.getFileName().toString()).toList();
-            return depots.stream().map(Justificatif::getCleStockage).filter(presents::contains).count();
+            return fichiers.count();
         }
     }
 
@@ -124,6 +139,7 @@ class InformationsIT {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nom").doesNotExist());
 
+        long fichiersAvant = fichiersDansLeDossier();
         deposer("Durand", PNG);
 
         mockMvc.perform(get("/devis/informations").header(HttpHeaders.AUTHORIZATION, jeton))
@@ -142,18 +158,20 @@ class InformationsIT {
                         org.assertj.core.groups.Tuple.tuple("identite", "passeport", "pdf"),
                         org.assertj.core.groups.Tuple.tuple("domicile", "quittance-loyer", "png"));
         assertThat(nombreDeFichiers(depotsDuDossier())).isEqualTo(2);
+        // IA-241 : plus rien n'est écrit dans le dossier, vidé à chaque redémarrage en ligne.
+        assertThat(fichiersDansLeDossier()).isEqualTo(fichiersAvant);
     }
 
     @Test
     void unNouveauDepotRemplaceLePrecedentSansRienLaisserTrainer() throws Exception {
         deposer("Durand", PNG);
-        List<String> premieresCles = depotsDuDossier().stream().map(Justificatif::getCleStockage).toList();
+        List<Long> premiersIds = depotsDuDossier().stream().map(Justificatif::getId).toList();
 
         deposer("Dupont", PNG);
 
-        assertThat(depotsDuDossier()).hasSize(2);
+        // Les mêmes justificatifs sont mis à jour, fichier compris : rien ne traîne en base.
+        assertThat(depotsDuDossier()).extracting(Justificatif::getId).containsExactlyInAnyOrderElementsOf(premiersIds);
         assertThat(nombreDeFichiers(depotsDuDossier())).isEqualTo(2);
-        premieresCles.forEach(cle -> assertThat(Path.of(DOSSIER, cle)).doesNotExist());
         assertThat(comptes.findById(compte.getId()).orElseThrow().getNom()).isEqualTo("Dupont");
     }
 

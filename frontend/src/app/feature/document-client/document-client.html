@@ -6,6 +6,11 @@
     <div class="devis-ligne__actions">
       <a class="btn" [href]="lien" target="_blank" rel="noopener">Ouvrir le document</a>
     </div>
+  } @else if (perdu()) {
+    <p class="mes-devis__erreur" role="status">{{ messagePerdu }}</p>
+    <div class="devis-ligne__actions">
+      <a class="btn" routerLink="/espace-client/documents">Déposer à nouveau depuis Mes documents</a>
+    </div>
   } @else if (erreur()) {
     <p class="mes-devis__erreur" role="alert">Ce document n'a pas pu être ouvert. Réessayez dans quelques instants.</p>
   } @else {

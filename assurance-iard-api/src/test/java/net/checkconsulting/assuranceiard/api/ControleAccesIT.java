@@ -3,12 +3,14 @@ package net.checkconsulting.assuranceiard.api;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 import net.checkconsulting.assuranceiard.api.model.AccesRefuse;
@@ -32,6 +34,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -119,11 +122,38 @@ class ControleAccesIT {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].numero").value("AE-RECETTE-1"));
+        // IA-241 : sa pièce d'identité et son justificatif de domicile « perdu » (données de recette IA-241).
         lire(assureA, "/documents")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1));
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[?(@.categorie == 'domicile')].statut")
+                        .value(Matchers.hasItem("FICHIER_PERDU")))
+                .andExpect(jsonPath("$[?(@.categorie == 'identite')].statut")
+                        .value(Matchers.hasItem("DISPONIBLE")));
         lire(assureB, "/contrats")
                 .andExpect(jsonPath("$[0].numero").value("AE-RECETTE-2"));
+    }
+
+    @Test
+    void ia241LeJustificatifPerduDAliceAfficheLeMessageEtSeulAliceLeDeposeANouveau() throws Exception {
+        long perdu = transaction.execute(etat -> justificatifs
+                .findByDossierCompteOrderByIdDesc(comptes.findById(idA).orElseThrow()).stream()
+                .filter(Justificatif::estPerdu)
+                .findFirst().orElseThrow().getId());
+
+        lire(assureA, "/documents/{id}", perdu)
+                .andExpect(status().isGone())
+                .andExpect(jsonPath("$.detail")
+                        .value("Ce document n'est plus disponible. Merci de le déposer à nouveau."));
+
+        int avant = refusDe(idB).size();
+        mockMvc.perform(multipart("/documents/{id}/fichier", perdu)
+                        .file(new MockMultipartFile("fichier", "domicile.pdf", null,
+                                "%PDF-1.4".getBytes(StandardCharsets.US_ASCII)))
+                        .header(HttpHeaders.AUTHORIZATION, assureB))
+                .andExpect(status().isForbidden());
+        assertThat(refusDe(idB)).hasSize(avant + 1);
+        assertThat(justificatifs.findById(perdu)).get().extracting(Justificatif::getStatut).isEqualTo("FICHIER_PERDU");
     }
 
     @Test

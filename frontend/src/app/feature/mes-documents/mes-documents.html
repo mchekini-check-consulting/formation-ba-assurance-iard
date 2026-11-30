@@ -17,7 +17,7 @@
           </h2>
           <ul class="documents__liste">
             @for (document of groupe.documents; track document.id) {
-              <li class="document">
+              <li class="document" [class.document--perdu]="estPerdu(document)">
                 <svg class="document__icone" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
                   <path
                     d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm7 1.5V9h5.5M8 13h8M8 17h6"
@@ -30,13 +30,34 @@
                 <div class="document__texte">
                   <span class="document__type">{{ libelleCategorie(document.categorie) }}</span>
                   <span class="document__fichier">{{ document.nomFichier }}</span>
+                  <!-- IA-241 : fichier perdu, à déposer à nouveau (jamais d'erreur technique) -->
+                  @if (estPerdu(document)) {
+                    <span class="document__perdu" role="status">{{ messagePerdu }}</span>
+                  }
+                  @if (messagesDepot()[document.id]; as message) {
+                    <span class="document__erreur" role="alert">{{ message }}</span>
+                  }
                 </div>
-                <a
-                  class="document__ouvrir"
-                  [routerLink]="['/espace-client/documents', document.id]"
-                  [attr.aria-label]="'Ouvrir : ' + libelleCategorie(document.categorie) + ', ' + document.nomFichier"
-                  >Ouvrir</a
-                >
+                @if (estPerdu(document)) {
+                  <label class="document__ouvrir document__deposer">
+                    {{ depotEnCours() === document.id ? 'Envoi…' : 'Déposer à nouveau' }}
+                    <input
+                      class="document__choix"
+                      type="file"
+                      [accept]="formats"
+                      [disabled]="depotEnCours() === document.id"
+                      [attr.aria-label]="'Déposer à nouveau : ' + libelleCategorie(document.categorie)"
+                      (change)="redeposer(document, $event)"
+                    />
+                  </label>
+                } @else {
+                  <a
+                    class="document__ouvrir"
+                    [routerLink]="['/espace-client/documents', document.id]"
+                    [attr.aria-label]="'Ouvrir : ' + libelleCategorie(document.categorie) + ', ' + document.nomFichier"
+                    >Ouvrir</a
+                  >
+                }
               </li>
             }
           </ul>
