@@ -1,4 +1,5 @@
--- Répare les contrats AUTO créés avant V44 (sans devis_auto_id), puis valide la contrainte.
+-- Répare les contrats AUTO créés avant V44 (sans devis_auto_id ni souscripteur_auto),
+-- puis valide la contrainte.
 
 -- Étape 1 : contrats sans devis_auto_id — créer devis_enregistre + devis_auto et lier.
 DO $$
@@ -8,7 +9,7 @@ DECLARE
     v_devis_auto BIGINT;
 BEGIN
     FOR v_contrat IN
-        SELECT c.id, c.compte_id, c.vehicule_id, c.conducteur_principal_id, c.date_effet
+        SELECT c.id, c.compte_id, c.vehicule_id, c.conducteur_principal_id, c.date_effet, c.date_creation
         FROM contrat c
         WHERE c.produit = 'AUTO' AND c.devis_auto_id IS NULL
     LOOP
@@ -25,6 +26,42 @@ BEGIN
 
         UPDATE contrat SET devis_auto_id = v_devis_auto, devis_id = v_devis_id
         WHERE id = v_contrat.id;
+    END LOOP;
+END $$;
+
+-- Étape 1b : souscripteur_auto manquant pour tout devis_auto lié à un contrat AUTO.
+DO $$
+DECLARE
+    v_rec RECORD;
+BEGIN
+    FOR v_rec IN
+        SELECT da.id              AS devis_auto_id,
+               c.compte_id,
+               c.date_creation    AS date_contrat,
+               cp.civilite,
+               cp.prenom,
+               cp.nom,
+               cp.date_naissance,
+               cp.telephone
+        FROM devis_auto da
+        JOIN contrat c  ON c.devis_auto_id = da.id
+        JOIN compte  cp ON cp.id = c.compte_id
+        WHERE c.produit = 'AUTO'
+          AND NOT EXISTS (SELECT 1 FROM souscripteur_auto sa WHERE sa.devis_auto_id = da.id)
+    LOOP
+        INSERT INTO souscripteur_auto (devis_auto_id, compte_id, civilite, prenom, nom,
+                                       date_naissance, telephone, adresse, code_postal, ville,
+                                       date_creation, date_modification)
+        VALUES (v_rec.devis_auto_id,
+                v_rec.compte_id,
+                COALESCE(v_rec.civilite,      'M.'),
+                COALESCE(v_rec.prenom,         'Recette'),
+                COALESCE(v_rec.nom,            'Recette'),
+                COALESCE(v_rec.date_naissance, '1990-01-01'::DATE),
+                COALESCE(v_rec.telephone,      '0100000000'),
+                '1 rue de la Recette', '75001', 'Paris',
+                COALESCE(v_rec.date_contrat - INTERVAL '30 days', NOW()),
+                COALESCE(v_rec.date_contrat - INTERVAL '30 days', NOW()));
     END LOOP;
 END $$;
 
