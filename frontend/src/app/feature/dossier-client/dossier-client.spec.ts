@@ -65,6 +65,26 @@ describe('DossierClient (US-04, AC4)', () => {
     expect(page.textContent).toContain('Justificatif de domicile : facture.pdf');
   });
 
+  it('IA-241 : signale au gestionnaire un justificatif perdu, à fournir à nouveau', () => {
+    repondre({
+      id: 1,
+      prenom: 'Alice',
+      nom: 'Martin',
+      email: 'a@exemple.fr',
+      telephone: null,
+      profil: 'ASSURE',
+      contrats: [],
+      documents: [
+        { id: 5, categorie: 'domicile', nomFichier: 'facture.pdf', statut: 'FICHIER_PERDU' },
+        { id: 6, categorie: 'identite', nomFichier: 'cni.pdf', statut: 'DISPONIBLE' },
+      ],
+    });
+
+    const lignes = Array.from(page.querySelectorAll('.devis-ligne')).map((l) => l.textContent?.replace(/\s+/g, ' ').trim());
+    expect(lignes).toContain('Justificatif de domicile : facture.pdf — fichier perdu, à fournir à nouveau par le client');
+    expect(lignes).toContain("Pièce d'identité : cni.pdf");
+  });
+
   it('dit quand le client n’a ni contrat ni document', () => {
     repondre({ id: 1, prenom: null, nom: null, email: 'p@exemple.fr', telephone: null, profil: 'PROSPECT', contrats: [], documents: [] });
 

@@ -3,6 +3,7 @@ package net.checkconsulting.assuranceiard.api.resource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -13,6 +14,8 @@ import java.util.UUID;
 import net.checkconsulting.assuranceiard.api.dto.DocumentResponse;
 import net.checkconsulting.assuranceiard.api.exception.DocumentInconnuException;
 import net.checkconsulting.assuranceiard.api.exception.GestionErreurs;
+import net.checkconsulting.assuranceiard.api.exception.JustificatifDisponibleException;
+import net.checkconsulting.assuranceiard.api.exception.JustificatifPerduException;
 import net.checkconsulting.assuranceiard.api.service.DocumentService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +23,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -36,12 +40,13 @@ class DocumentResourceTest {
     @Test
     void listeMesDocuments() throws Exception {
         when(documentService.lister("Bearer jeton")).thenReturn(List.of(new DocumentResponse(
-                5L, UUID.randomUUID(), "identite", "passeport", "passeport.pdf", "pdf", 3)));
+                5L, UUID.randomUUID(), "identite", "passeport", "passeport.pdf", "pdf", 3, "FICHIER_PERDU")));
 
         mockMvc.perform(get("/documents").header(HttpHeaders.AUTHORIZATION, "Bearer jeton"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(5))
-                .andExpect(jsonPath("$[0].nomFichier").value("passeport.pdf"));
+                .andExpect(jsonPath("$[0].nomFichier").value("passeport.pdf"))
+                .andExpect(jsonPath("$[0].statut").value("FICHIER_PERDU"));
     }
 
     @Test
@@ -61,6 +66,37 @@ class DocumentResourceTest {
         when(documentService.ouvrir(9L)).thenThrow(new DocumentInconnuException());
 
         mockMvc.perform(get("/documents/9")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void ia241UnDocumentPerduRepond410AvecLeMessagePourLeClient() throws Exception {
+        when(documentService.ouvrir(5L)).thenThrow(new JustificatifPerduException());
+
+        mockMvc.perform(get("/documents/5"))
+                .andExpect(status().isGone())
+                .andExpect(jsonPath("$.detail").value(JustificatifPerduException.MESSAGE));
+    }
+
+    @Test
+    void ia241DeposeANouveauUnDocumentPerdu() throws Exception {
+        when(documentService.redeposer(org.mockito.ArgumentMatchers.eq(5L), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(new DocumentResponse(
+                        5L, UUID.randomUUID(), "domicile", "quittance", "quittance.png", "png", 8, "DISPONIBLE"));
+
+        mockMvc.perform(multipart("/documents/5/fichier")
+                        .file(new MockMultipartFile("fichier", "quittance.png", null, new byte[] {1})))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.statut").value("DISPONIBLE"));
+    }
+
+    @Test
+    void ia241UnDocumentDejaDisponibleRepond409() throws Exception {
+        when(documentService.redeposer(org.mockito.ArgumentMatchers.eq(5L), org.mockito.ArgumentMatchers.any()))
+                .thenThrow(new JustificatifDisponibleException());
+
+        mockMvc.perform(multipart("/documents/5/fichier")
+                        .file(new MockMultipartFile("fichier", "quittance.png", null, new byte[] {1})))
+                .andExpect(status().isConflict());
     }
 
     @Test

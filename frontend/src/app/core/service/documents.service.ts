@@ -1,8 +1,14 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, of } from 'rxjs';
+import { Observable, catchError, map, of } from 'rxjs';
 import { apiBase } from '../config/api';
-import { DocumentClient } from '../model/document';
+import { DocumentClient, MESSAGE_ERREUR_DEPOT } from '../model/document';
+
+/** IA-241 : résultat d'un nouveau dépôt : le document à jour, ou un message compréhensible pour le client. */
+export type ResultatDepot = { document: DocumentClient } | { erreur: string };
+
+/** IA-241 : résultat de l'ouverture d'un document. */
+export type ResultatOuverture = { contenu: Blob } | { erreur: 'perdu' | 'indisponible' };
 
 /** US-04 : « Mes documents ». Un refus (403) est affiché par la page « Accès non autorisé ». */
 @Injectable({ providedIn: 'root' })
@@ -17,6 +23,35 @@ export class DocumentsService {
 
   /** Contenu du document ; null s'il n'a pas pu être ouvert. */
   ouvrir(id: string): Observable<Blob | null> {
-    return this.http.get(`${this.url}/${id}`, { responseType: 'blob' }).pipe(catchError(() => of(null)));
+    return this.ouvrirDocument(id).pipe(map((resultat) => ('contenu' in resultat ? resultat.contenu : null)));
   }
+
+  /** IA-241 : contenu du document, en distinguant un fichier perdu (410) des autres échecs. */
+  ouvrirDocument(id: string): Observable<ResultatOuverture> {
+    return this.http.get(`${this.url}/${id}`, { responseType: 'blob' }).pipe(
+      map((contenu): ResultatOuverture => ({ contenu })),
+      catchError((erreur: HttpErrorResponse) =>
+        of<ResultatOuverture>({ erreur: erreur.status === 410 ? 'perdu' : 'indisponible' }),
+      ),
+    );
+  }
+
+  /** IA-241 : dépose à nouveau le fichier d'un justificatif perdu (PDF, JPG ou PNG, 5 Mo au plus). */
+  redeposer(id: number, fichier: File): Observable<ResultatDepot> {
+    const formulaire = new FormData();
+    formulaire.append('fichier', fichier, fichier.name);
+    return this.http.post<DocumentClient>(`${this.url}/${id}/fichier`, formulaire).pipe(
+      map((document): ResultatDepot => ({ document })),
+      catchError((erreur: HttpErrorResponse) => of<ResultatDepot>({ erreur: messageDepot(erreur) })),
+    );
+  }
+}
+
+/** Le message du serveur s'il est destiné au client (fichier refusé, déjà disponible), sinon un message général. */
+function messageDepot(erreur: HttpErrorResponse): string {
+  const detail: unknown = erreur.error?.detail;
+  if ((erreur.status === 422 || erreur.status === 409) && typeof detail === 'string' && detail) {
+    return detail;
+  }
+  return MESSAGE_ERREUR_DEPOT;
 }

@@ -36,8 +36,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * US-04, RG5 : comptes de recette créés au démarrage si DONNEES_TEST_ACTIVES=true (local, dev, qualif ; jamais en
- * preprod ni en prod). Rien n'est recréé si le compte existe déjà ; un document effacé (dossier temporaire vidé au
- * redémarrage) est simplement redéposé.
+ * preprod ni en prod). Rien n'est recréé si le compte existe déjà. IA-241 : la pièce d'identité de recette est rangée
+ * en base ; si elle a été perdue avant IA-241 (ancien dossier temporaire), elle est simplement redéposée.
  */
 @Slf4j
 @Component
@@ -55,6 +55,7 @@ public class DonneesRecette implements ApplicationRunner {
     static final String ADMINISTRATEUR = "recette.admin@assureasy.fr";
 
     private static final String TYPE_PDF = "pdf";
+    static final String NOM_PIECE_IDENTITE = "piece-identite-recette.pdf";
     private static final String FORMULE = "confort";
     private static final String TYPE_LOGEMENT = "appartement";
     private static final BigDecimal COTISATION = new BigDecimal("18.50");
@@ -113,7 +114,7 @@ public class DonneesRecette implements ApplicationRunner {
         RecommandationDevis recommandation = recommandations.save(recommandation());
         devis.save(devisEnregistre(compte, recommandation, assure));
         DossierSouscription dossier = dossiers.save(dossier(compte, recommandation.getReference()));
-        justificatifs.save(justificatif(dossier));
+        stockage.stocker(justificatifs.saveAndFlush(justificatif(dossier)), PDF);
         MandatSepa mandat = mandats.save(mandat(dossier, assure));
         contrats.save(contrat(dossier, mandat, assure));
     }
@@ -178,10 +179,10 @@ public class DonneesRecette implements ApplicationRunner {
         justificatif.setDossier(dossier);
         justificatif.setCategorie("identite");
         justificatif.setTypeDocument("carte-identite");
-        justificatif.setNomFichier("piece-identite-recette.pdf");
+        justificatif.setNomFichier(NOM_PIECE_IDENTITE);
         justificatif.setTypeFichier(TYPE_PDF);
         justificatif.setTaille(PDF.length);
-        justificatif.setCleStockage(stockage.stocker(PDF, TYPE_PDF));
+        justificatif.setCleStockage(StockageJustificatifs.PREFIXE_CLE);
         return justificatif;
     }
 
@@ -225,8 +226,9 @@ public class DonneesRecette implements ApplicationRunner {
         for (String email : List.of(ASSURE_1, ASSURE_2)) {
             comptes.findByEmail(email).ifPresent(compte ->
                     justificatifs.findByDossierCompteOrderByIdDesc(compte).stream()
-                            .filter(justificatif -> stockage.lire(justificatif.getCleStockage()).isEmpty())
-                            .forEach(justificatif -> justificatif.setCleStockage(stockage.stocker(PDF, TYPE_PDF))));
+                            .filter(justificatif -> NOM_PIECE_IDENTITE.equals(justificatif.getNomFichier()))
+                            .filter(justificatif -> stockage.lire(justificatif).isEmpty())
+                            .forEach(justificatif -> stockage.stocker(justificatif, PDF)));
         }
     }
 }

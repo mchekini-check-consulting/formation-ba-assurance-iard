@@ -51,7 +51,7 @@ class DonneesRecetteTest {
     @BeforeEach
     void preparer() {
         when(encodeur.encode("Recette2026")).thenReturn("hash");
-        when(stockage.stocker(any(), anyString())).thenReturn("cle.pdf");
+        when(justificatifs.saveAndFlush(any())).thenAnswer(appel -> appel.getArgument(0));
         when(comptes.save(any())).thenAnswer(appel -> appel.getArgument(0));
         when(recommandations.save(any())).thenAnswer(appel -> appel.getArgument(0));
         when(dossiers.save(any())).thenAnswer(appel -> appel.getArgument(0));
@@ -72,7 +72,8 @@ class DonneesRecetteTest {
         assertThat(crees.getAllValues()).extracting(Compte::getMotDePasseHash).containsOnly("hash");
 
         verify(devis, times(2)).save(any());
-        verify(justificatifs, times(2)).save(any(Justificatif.class));
+        verify(justificatifs, times(2)).saveAndFlush(any(Justificatif.class));
+        verify(stockage, times(2)).stocker(any(), any());
         ArgumentCaptor<MandatSepa> mandat = ArgumentCaptor.forClass(MandatSepa.class);
         verify(mandats, times(2)).save(mandat.capture());
         assertThat(mandat.getAllValues()).extracting(MandatSepa::getIbanFin).containsExactly("0189", "4321");
@@ -85,20 +86,28 @@ class DonneesRecetteTest {
     void neRecreeRienSiLesComptesExistentEtRedeposeUnDocumentEfface() {
         when(comptes.existsByEmail(anyString())).thenReturn(true);
         Compte assure = new Compte();
-        Justificatif efface = new Justificatif();
-        efface.setCleStockage("ancienne.pdf");
-        Justificatif present = new Justificatif();
-        present.setCleStockage("presente.pdf");
+        Justificatif efface = justificatif(DonneesRecette.NOM_PIECE_IDENTITE);
+        Justificatif present = justificatif(DonneesRecette.NOM_PIECE_IDENTITE);
+        // IA-241 : le justificatif « perdu » de recette reste perdu, pour tester le nouveau dépôt.
+        Justificatif perduDeRecette = justificatif("justificatif-domicile-recette-perdu.pdf");
         when(comptes.findByEmail(DonneesRecette.ASSURE_1)).thenReturn(Optional.of(assure));
         when(comptes.findByEmail(DonneesRecette.ASSURE_2)).thenReturn(Optional.empty());
-        when(justificatifs.findByDossierCompteOrderByIdDesc(assure)).thenReturn(List.of(efface, present));
-        when(stockage.lire("ancienne.pdf")).thenReturn(Optional.empty());
-        when(stockage.lire("presente.pdf")).thenReturn(Optional.of(new byte[] {1}));
+        when(justificatifs.findByDossierCompteOrderByIdDesc(assure))
+                .thenReturn(List.of(efface, present, perduDeRecette));
+        when(stockage.lire(efface)).thenReturn(Optional.empty());
+        when(stockage.lire(present)).thenReturn(Optional.of(new byte[] {1}));
 
         donnees.run(null);
 
         verify(comptes, never()).save(any());
-        assertThat(efface.getCleStockage()).isEqualTo("cle.pdf");
-        assertThat(present.getCleStockage()).isEqualTo("presente.pdf");
+        verify(stockage).stocker(org.mockito.ArgumentMatchers.same(efface), any());
+        verify(stockage, never()).stocker(org.mockito.ArgumentMatchers.same(present), any());
+        verify(stockage, never()).stocker(org.mockito.ArgumentMatchers.same(perduDeRecette), any());
+    }
+
+    private static Justificatif justificatif(String nom) {
+        Justificatif justificatif = new Justificatif();
+        justificatif.setNomFichier(nom);
+        return justificatif;
     }
 }

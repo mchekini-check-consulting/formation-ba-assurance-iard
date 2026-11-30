@@ -153,6 +153,62 @@ describe('MesDocuments (US-04, AC1)', () => {
     expect(page.querySelector('.documents__groupe h2')?.textContent?.trim()).toBe('Souscription en cours');
   });
 
+  describe('IA-241 : justificatif perdu', () => {
+    const perdu = { ...doc(7, REF_A, 'domicile', 'quittance.pdf'), statut: 'FICHIER_PERDU' };
+    const ligne = (): HTMLElement => page.querySelector('.document')!;
+    const choisir = (nom: string): void => {
+      const choix = ligne().querySelector<HTMLInputElement>('input[type="file"]')!;
+      Object.defineProperty(choix, 'files', { value: [new File(['%PDF-1'], nom)], configurable: true });
+      choix.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+
+    beforeEach(() => repondre([perdu]));
+
+    it('affiche le message au client et « Déposer à nouveau » à la place de « Ouvrir »', () => {
+      expect(ligne().querySelector('[role="status"]')?.textContent).toBe(
+        "Ce document n'est plus disponible. Merci de le déposer à nouveau.",
+      );
+      expect(ligne().querySelector('a')).toBeNull();
+      expect(ligne().querySelector('label')?.textContent?.trim()).toBe('Déposer à nouveau');
+      const choix = ligne().querySelector<HTMLInputElement>('input[type="file"]')!;
+      expect(choix.accept).toBe('.pdf,.jpg,.jpeg,.png');
+      expect(choix.getAttribute('aria-label')).toBe('Déposer à nouveau : Justificatif de domicile');
+      expect(page.querySelector('[role="alert"]')).toBeNull();
+    });
+
+    it('dépose le fichier choisi puis la ligne redevient un document à ouvrir', () => {
+      choisir('nouvelle-quittance.pdf');
+      expect(ligne().querySelector('label')?.textContent?.trim()).toBe('Envoi…');
+
+      const requete = http.expectOne('/api/assurance-iard-api/documents/7/fichier');
+      expect(requete.request.method).toBe('POST');
+      requete.flush({ ...perdu, nomFichier: 'nouvelle-quittance.pdf', statut: 'DISPONIBLE' });
+      fixture.detectChanges();
+
+      expect(ligne().querySelector('.document__fichier')?.textContent).toBe('nouvelle-quittance.pdf');
+      expect(ligne().querySelector('[role="status"]')).toBeNull();
+      expect(ligne().querySelector('a')?.getAttribute('href')).toBe('/espace-client/documents/7');
+    });
+
+    it('un fichier refusé affiche le message du serveur et la pièce reste à fournir', () => {
+      choisir('virus.exe');
+      http
+        .expectOne('/api/assurance-iard-api/documents/7/fichier')
+        .flush({ detail: "Ce format n'est pas accepté." }, { status: 422, statusText: 'x' });
+      fixture.detectChanges();
+
+      expect(ligne().querySelector('[role="alert"]')?.textContent).toBe("Ce format n'est pas accepté.");
+      expect(ligne().querySelector('label')?.textContent?.trim()).toBe('Déposer à nouveau');
+    });
+
+    it('sans fichier choisi, rien n’est envoyé', () => {
+      const choix = ligne().querySelector<HTMLInputElement>('input[type="file"]')!;
+      choix.dispatchEvent(new Event('change'));
+      http.expectNone('/api/assurance-iard-api/documents/7/fichier');
+    });
+  });
+
   it("dit quand il n'y a aucun document", () => {
     repondre([]);
     expect(page.textContent).toContain("Vous n'avez pas encore déposé de document.");

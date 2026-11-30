@@ -3,7 +3,13 @@ import { RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { Avenant, dateJjMmAaaa } from '../../core/model/avenant';
 import { ContratResume } from '../../core/model/contrat';
-import { DocumentClient, libelleCategorie } from '../../core/model/document';
+import {
+  DocumentClient,
+  FORMATS_JUSTIFICATIF,
+  MESSAGE_DOCUMENT_PERDU,
+  estPerdu,
+  libelleCategorie,
+} from '../../core/model/document';
 import { ConnexionService } from '../../core/service/connexion.service';
 import { ContratService } from '../../core/service/contrat.service';
 import {
@@ -35,6 +41,8 @@ export const TITRE_SOUSCRIPTION_EN_COURS = 'Souscription en cours';
  * US-18 (recette) : liste compacte, une ligne par document, regroupée par souscription. Le titre d'un groupe est le
  * numéro du contrat issu de la souscription (liste « Mes contrats », route existante) ; aucune référence technique
  * n'est affichée au client.
+ * IA-241 : un justificatif perdu affiche « Ce document n'est plus disponible. Merci de le déposer à nouveau. » et se
+ * dépose à nouveau sur sa ligne (bouton « Déposer à nouveau »).
  */
 @Component({
   selector: 'iard-mes-documents',
@@ -53,6 +61,13 @@ export class MesDocuments {
   protected readonly avenants = signal<AvenantDuContrat[]>([]);
   protected readonly messagesAvenants = signal<Record<number, string>>({});
   protected readonly dateJjMmAaaa = dateJjMmAaaa;
+  /** IA-241 : justificatifs perdus, à déposer à nouveau. */
+  protected readonly estPerdu = estPerdu;
+  protected readonly messagePerdu = MESSAGE_DOCUMENT_PERDU;
+  protected readonly formats = FORMATS_JUSTIFICATIF;
+  protected readonly depotEnCours = signal<number | null>(null);
+  protected readonly messagesDepot = signal<Record<number, string>>({});
+  private readonly documents = inject(DocumentsService);
 
   /** Groupes dans l'ordre du serveur (premier document de chaque souscription). */
   protected readonly groupes = computed<GroupeDocuments[]>(() => {
@@ -77,7 +92,7 @@ export class MesDocuments {
     // Les contrats ne sont lus qu'avec le droit de les consulter (sinon le serveur refuserait l'accès, US-04).
     const peutLireContrats = inject(ConnexionService).aLeDroit('CONTRATS', 'CONSULTER');
     forkJoin({
-      documents: inject(DocumentsService).lister(),
+      documents: this.documents.lister(),
       contrats: peutLireContrats ? inject(ContratService).lister() : of<ContratResume[] | null>([]),
     }).subscribe(({ documents, contrats }) => {
       this.contratsParDevis.set(
@@ -90,6 +105,24 @@ export class MesDocuments {
       );
       this.chargement.set(false);
       this.liste.set(documents);
+    });
+  }
+
+  /** IA-241 : dépose à nouveau le fichier choisi pour un justificatif perdu ; la ligne est mise à jour. */
+  protected redeposer(document: DocumentClient, evenement: Event): void {
+    const choix = evenement.target as HTMLInputElement;
+    const fichier = choix.files?.[0];
+    if (!fichier) return;
+    this.depotEnCours.set(document.id);
+    this.messagesDepot.update((messages) => ({ ...messages, [document.id]: '' }));
+    this.documents.redeposer(document.id, fichier).subscribe((resultat) => {
+      this.depotEnCours.set(null);
+      choix.value = '';
+      if ('document' in resultat) {
+        this.liste.update((liste) => liste?.map((d) => (d.id === document.id ? resultat.document : d)) ?? liste);
+        return;
+      }
+      this.messagesDepot.update((messages) => ({ ...messages, [document.id]: resultat.erreur }));
     });
   }
 

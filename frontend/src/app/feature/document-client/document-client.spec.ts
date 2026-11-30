@@ -57,4 +57,15 @@ describe('DocumentClientPage (US-04)', () => {
     fixture.destroy();
     expect(URL.revokeObjectURL).not.toHaveBeenCalled();
   });
+
+  it('IA-241 : un document perdu affiche le message prévu et renvoie vers Mes documents', () => {
+    http.expectOne('/api/assurance-iard-api/documents/5').flush(new Blob(), { status: 410, statusText: 'Gone' });
+    fixture.detectChanges();
+
+    expect(page.querySelector('[role="status"]')?.textContent).toBe(
+      "Ce document n'est plus disponible. Merci de le déposer à nouveau.",
+    );
+    expect(page.querySelector('[role="alert"]')).toBeNull();
+    expect(page.querySelector('section .btn')?.getAttribute('href')).toBe('/espace-client/documents');
+  });
 });

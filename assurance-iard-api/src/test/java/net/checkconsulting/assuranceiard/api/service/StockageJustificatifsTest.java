@@ -1,70 +1,111 @@
 package net.checkconsulting.assuranceiard.api.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Optional;
 import net.checkconsulting.assuranceiard.api.config.JustificatifsProperties;
+import net.checkconsulting.assuranceiard.api.model.Justificatif;
+import net.checkconsulting.assuranceiard.api.model.JustificatifContenu;
+import net.checkconsulting.assuranceiard.api.repository.JustificatifContenuRepository;
+import net.checkconsulting.assuranceiard.api.service.sinistre.PiecesJointesSinistreService;
+import net.checkconsulting.assuranceiard.api.utils.TypesFichier;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.ArgumentCaptor;
 
+/** IA-241 : le fichier d'un justificatif est rangé en base ; l'ancien dossier n'est plus que lu, pour la reprise. */
 class StockageJustificatifsTest {
+
+    private static final byte[] PDF = {'%', 'P', 'D', 'F', '-', '1'};
 
     @TempDir
     private Path dossier;
 
-    private StockageJustificatifs stockage(Path chemin) {
-        return new StockageJustificatifs(new JustificatifsProperties(chemin.toString()));
+    private final JustificatifContenuRepository contenus = mock(JustificatifContenuRepository.class);
+    private StockageJustificatifs stockage;
+    private Justificatif justificatif;
+
+    @BeforeEach
+    void preparer() {
+        stockage = new StockageJustificatifs(contenus, new JustificatifsProperties(dossier.toString()));
+        justificatif = new Justificatif();
+        justificatif.setId(12L);
+        justificatif.setCleStockage("ancienne.pdf");
+        justificatif.setStatut(Justificatif.FICHIER_PERDU);
     }
 
     @Test
-    void creeLeDossierEtRangeLeFichierSousUnNomGenere() throws IOException {
-        Path sousDossier = dossier.resolve("justificatifs");
+    void rangeLeFichierEnBaseAvecSonEmpreinteEtLeRendDisponible() {
+        when(contenus.findByJustificatifId(12L)).thenReturn(Optional.empty());
 
-        String cle = stockage(sousDossier).stocker(new byte[] {1, 2, 3}, "png");
+        stockage.stocker(justificatif, PDF);
 
-        assertThat(cle).matches("[0-9a-f-]{36}\\.png");
-        assertThat(Files.readAllBytes(sousDossier.resolve(cle))).containsExactly(1, 2, 3);
+        ArgumentCaptor<JustificatifContenu> ligne = ArgumentCaptor.forClass(JustificatifContenu.class);
+        verify(contenus).save(ligne.capture());
+        assertThat(ligne.getValue().getJustificatifId()).isEqualTo(12L);
+        assertThat(ligne.getValue().getContenu()).isEqualTo(PDF);
+        assertThat(ligne.getValue().getTailleOctets()).isEqualTo(PDF.length);
+        assertThat(justificatif.getCleStockage()).isEqualTo("base:justificatif_contenu/12");
+        assertThat(justificatif.getEmpreinte()).isEqualTo(PiecesJointesSinistreService.empreinte(PDF));
+        assertThat(justificatif.getStatut()).isEqualTo(Justificatif.DISPONIBLE);
     }
 
     @Test
-    void supprimeUnFichierEtIgnoreUnFichierDejaAbsent() {
-        StockageJustificatifs stockage = stockage(dossier);
-        String cle = stockage.stocker(new byte[] {1}, "pdf");
+    void unNouveauDepotRemplaceLeContenuExistant() {
+        JustificatifContenu existant = new JustificatifContenu();
+        existant.setJustificatifId(12L);
+        existant.setContenu(new byte[] {9});
+        when(contenus.findByJustificatifId(12L)).thenReturn(Optional.of(existant));
 
-        stockage.supprimer(cle);
-        stockage.supprimer(cle);
+        stockage.stocker(justificatif, PDF);
 
-        assertThat(dossier.resolve(cle)).doesNotExist();
+        verify(contenus).save(existant);
+        assertThat(existant.getContenu()).isEqualTo(PDF);
     }
 
     @Test
-    void signaleUnDossierImpossibleACreer() throws IOException {
-        Path fichier = Files.createFile(dossier.resolve("pas-un-dossier"));
+    void litLeFichierEnBase() {
+        JustificatifContenu ligne = new JustificatifContenu();
+        ligne.setContenu(PDF);
+        when(contenus.findByJustificatifId(12L)).thenReturn(Optional.of(ligne));
 
-        assertThatThrownBy(() -> stockage(fichier).stocker(new byte[] {1}, "pdf"))
-                .isInstanceOf(UncheckedIOException.class);
+        assertThat(stockage.lire(justificatif)).contains(PDF);
+        when(contenus.findByJustificatifId(any())).thenReturn(Optional.empty());
+        assertThat(stockage.lire(justificatif)).isEmpty();
     }
 
     @Test
-    void us04RelitUnFichierEtSignaleUnFichierEfface() {
-        StockageJustificatifs stockage = stockage(dossier);
-        String cle = stockage.stocker(new byte[] {4, 5}, "pdf");
+    void litUnAncienFichierEncorePresent() throws IOException {
+        Files.write(dossier.resolve("ancienne.pdf"), PDF);
 
-        assertThat(stockage.lire(cle)).hasValueSatisfying(contenu -> assertThat(contenu).containsExactly(4, 5));
-        stockage.supprimer(cle);
-        assertThat(stockage.lire(cle)).isEmpty();
+        assertThat(stockage.lireAncienFichier("ancienne.pdf")).contains(PDF);
     }
 
     @Test
-    void signaleUneSuppressionImpossible() throws IOException {
-        Path sousDossier = Files.createDirectory(dossier.resolve("occupe"));
-        Files.createFile(sousDossier.resolve("contenu"));
-
-        assertThatThrownBy(() -> stockage(dossier).supprimer("occupe"))
-                .isInstanceOf(UncheckedIOException.class);
+    void neLitJamaisUnFichierAbsentVideTropGrosOuHorsDuDossier() throws IOException {
+        Files.write(dossier.resolve("vide.pdf"), new byte[0]);
+        Files.write(dossier.resolve("trop-gros.pdf"), new byte[(int) TypesFichier.TAILLE_MAX + 1]);
+        Files.createDirectory(dossier.resolve("sous-dossier"));
+        Path dehors = Files.write(dossier.getParent().resolve("dehors-ia241.pdf"), PDF);
+        try {
+            assertThat(stockage.lireAncienFichier("absente.pdf")).isEmpty();
+            assertThat(stockage.lireAncienFichier("vide.pdf")).isEmpty();
+            assertThat(stockage.lireAncienFichier("trop-gros.pdf")).isEmpty();
+            assertThat(stockage.lireAncienFichier("sous-dossier")).isEmpty();
+            assertThat(stockage.lireAncienFichier("../dehors-ia241.pdf")).isEmpty();
+            assertThat(stockage.lireAncienFichier("base:justificatif_contenu/12")).isEmpty();
+            assertThat(stockage.lireAncienFichier(null)).isEmpty();
+            assertThat(stockage.lireAncienFichier(" ")).isEmpty();
+        } finally {
+            Files.deleteIfExists(dehors);
+        }
     }
 }
