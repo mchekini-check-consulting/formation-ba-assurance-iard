@@ -389,3 +389,75 @@
     margin: 0;
   }
 }
+
+/* ── US-17 : confirmation après signature ── */
+
+.confirmation {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 32px 16px;
+  max-width: 640px;
+  margin: 0 auto;
+  text-align: center;
+
+  &__icone {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: #22a84a;
+    color: #fff;
+    font-size: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__titre {
+    margin: 0;
+    font-size: 1.5rem;
+  }
+
+  &__texte {
+    margin: 0;
+    line-height: 1.6;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+  }
+}
+
+.encadre {
+  width: 100%;
+  background: white;
+  border: 1px solid var(--bordure-claire);
+  border-radius: 8px;
+  padding: 20px 24px;
+  text-align: left;
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: 16px;
+  }
+
+  p {
+    margin: 0 0 8px;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  &__liste {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 14px;
+  }
+
+  &--renonciation {
+    background: #fff8e6;
+  }
+}

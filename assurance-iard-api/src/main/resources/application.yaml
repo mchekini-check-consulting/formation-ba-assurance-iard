@@ -79,6 +79,10 @@ assurance:
     dossier: ${JUSTIFICATIFS_DOSSIER:justificatifs}
   mail:
     from: ${MAIL_FROM:noreply@assureasy.fr}
+  # US-17 : relances des pièces manquantes, chaque jour à 7 h (heure de Paris). Pour la recette en local :
+  # RELANCES_PIECES_CRON="0 * * * * *" (chaque minute ; idempotent, une relance n'est jamais envoyée deux fois).
+  relances-pieces:
+    cron: ${RELANCES_PIECES_CRON:0 0 7 * * *}
   # T-03 : documents PDF générés. PROVISOIRE, À VALIDER PAR LE PO : mentions de l'assureur fictif, garanties
   # par formule et exclusions (valeurs fictives, modifiables ici sans toucher au code).
   documents:

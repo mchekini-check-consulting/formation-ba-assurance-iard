@@ -9,6 +9,9 @@ import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import net.checkconsulting.assuranceiard.api.model.Justificatif;
@@ -20,11 +23,13 @@ import org.springframework.transaction.support.TransactionOperations;
 class RepriseJustificatifsTest {
 
     private static final byte[] PDF = {'%', 'P', 'D', 'F', '-', '1'};
+    private static final Instant MAINTENANT = Instant.parse("2026-12-01T08:00:00Z");
 
     private final JustificatifRepository justificatifs = mock(JustificatifRepository.class);
     private final StockageJustificatifs stockage = mock(StockageJustificatifs.class);
     private final RepriseJustificatifs reprise =
-            new RepriseJustificatifs(justificatifs, stockage, TransactionOperations.withoutTransaction());
+            new RepriseJustificatifs(justificatifs, stockage, TransactionOperations.withoutTransaction(),
+                    Clock.fixed(MAINTENANT, ZoneOffset.UTC));
 
     private Justificatif justificatif(long id, String cle) {
         Justificatif justificatif = new Justificatif();
@@ -49,6 +54,8 @@ class RepriseJustificatifsTest {
         verify(stockage).stocker(present, PDF);
         verify(stockage, never()).stocker(perdu, PDF);
         assertThat(perdu.getStatut()).isEqualTo(Justificatif.FICHIER_PERDU);
+        assertThat(perdu.getDatePerte()).isEqualTo(MAINTENANT);
+        assertThat(present.getDatePerte()).isNull();
     }
 
     @Test
@@ -79,6 +86,8 @@ class RepriseJustificatifsTest {
 
         assertThat(illisible.getStatut()).isEqualTo(Justificatif.DISPONIBLE);
         assertThat(perdu.getStatut()).isEqualTo(Justificatif.FICHIER_PERDU);
+        assertThat(perdu.getDatePerte()).isEqualTo(MAINTENANT);
+        assertThat(illisible.getDatePerte()).isNull();
     }
 
     @Test

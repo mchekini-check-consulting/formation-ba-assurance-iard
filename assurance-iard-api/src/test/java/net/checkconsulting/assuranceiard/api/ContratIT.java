@@ -25,7 +25,9 @@ import net.checkconsulting.assuranceiard.api.repository.DocumentRepository;
 import net.checkconsulting.assuranceiard.api.repository.DossierSouscriptionRepository;
 import net.checkconsulting.assuranceiard.api.repository.MandatSepaRepository;
 import net.checkconsulting.assuranceiard.api.repository.RecommandationDevisRepository;
+import net.checkconsulting.assuranceiard.api.service.EnvoiConfirmationHabitation;
 import net.checkconsulting.assuranceiard.api.service.EnvoiEmailContrat;
+import net.checkconsulting.assuranceiard.api.service.GabaritCourriel;
 import net.checkconsulting.assuranceiard.api.service.SessionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -81,6 +83,9 @@ class ContratIT {
 
     @MockitoBean
     private EnvoiEmailContrat envoiEmail;
+
+    @MockitoBean
+    private EnvoiConfirmationHabitation envoiConfirmation;
 
     private String jeton;
     private UUID reference;
@@ -176,6 +181,36 @@ class ContratIT {
                     assertThat(v1.getMotif()).isEqualTo("SIGNATURE");
                     assertThat(v1.getStocke()).isTrue();
                 });
+
+        // US-17, AC2 : attestation, mandat SEPA et fiche conseil créés et stockés à la signature ; e-mail de
+        // confirmation avec les 5 documents (contrat signé, attestation, CG, mandat SEPA, fiche conseil).
+        for (String type : List.of("ATTESTATION", "MANDAT_SEPA", "FICHE_CONSEIL")) {
+            assertThat(documents.enVigueur(contratId, type, ""))
+                    .as(type).hasValueSatisfying(document -> assertThat(document.getStocke()).isTrue());
+        }
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<GabaritCourriel.PieceJointe>> pieces = ArgumentCaptor.forClass(List.class);
+        ArgumentCaptor<EnvoiConfirmationHabitation.Confirmation> confirmation =
+                ArgumentCaptor.forClass(EnvoiConfirmationHabitation.Confirmation.class);
+        verify(envoiConfirmation).envoyer(confirmation.capture(), pieces.capture());
+        assertThat(pieces.getValue()).hasSize(5);
+        LocalDate signature = LocalDate.now(ZoneId.of("Europe/Paris"));
+        assertThat(confirmation.getValue().dateLimiteRenonciation()).isEqualTo(signature.plusDays(14));
+
+        // US-17, AC1 à AC3 : la relecture du contrat signé donne la date limite et les documents.
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/devis/contrat/{ref}", reference)
+                        .header(HttpHeaders.AUTHORIZATION, jeton))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dateSignature").value(signature.toString()))
+                .andExpect(jsonPath("$.dateLimiteRenonciation").value(signature.plusDays(14).toString()))
+                .andExpect(jsonPath("$.documents.attestation").isNumber())
+                .andExpect(jsonPath("$.documents.conditionsGenerales").isNumber())
+                .andExpect(jsonPath("$.documents.ficheConseil").isNumber());
+        assertThat(contratRepository.findById(contratId)).hasValueSatisfying(contrat -> {
+            assertThat(contrat.getSigneLe()).isNotNull();
+            assertThat(contrat.getDateDepartRelances()).isEqualTo(contrat.getSigneLe());
+        });
     }
 
     @Test

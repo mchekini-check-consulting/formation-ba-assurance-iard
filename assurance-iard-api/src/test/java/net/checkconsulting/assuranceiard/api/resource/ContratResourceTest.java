@@ -236,12 +236,15 @@ class ContratResourceTest {
                 new BigDecimal("18.50"), new BigDecimal("222.00"), 10,
                 "7890", "AE-2026-ABCDEF12",
                 LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 1),
-                false, LocalDate.of(2026, 11, 5));
+                false, LocalDate.of(2026, 11, 5), LocalDate.of(2026, 11, 5), LocalDate.of(2026, 11, 19),
+                new ContratResponse.Documents(11L, 12L, 13L, 14L, 15L));
         when(contratService.signer(eq(JETON), eq(REFERENCE), any())).thenReturn(signee);
 
         signer(REFERENCE, "{\"code\":\"123456\"}")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.statut").value("ACTIF"));
+                .andExpect(jsonPath("$.statut").value("ACTIF"))
+                .andExpect(jsonPath("$.dateLimiteRenonciation").value("2026-11-19"))
+                .andExpect(jsonPath("$.documents.attestation").value(12));
     }
 
     @Test
@@ -382,6 +385,9 @@ class ContratResourceTest {
                 LocalDate.of(2026, 12, 10),
                 LocalDate.of(2026, 12, 1),
                 false,
-                LocalDate.of(2026, 11, 5));
+                LocalDate.of(2026, 11, 5),
+                null,
+                null,
+                new ContratResponse.Documents(null, null, null, null, null));
     }
 }
