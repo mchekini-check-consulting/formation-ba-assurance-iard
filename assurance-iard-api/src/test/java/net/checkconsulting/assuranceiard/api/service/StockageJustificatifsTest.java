@@ -40,6 +40,7 @@ class StockageJustificatifsTest {
         justificatif.setId(12L);
         justificatif.setCleStockage("ancienne.pdf");
         justificatif.setStatut(Justificatif.FICHIER_PERDU);
+        justificatif.setDatePerte(java.time.Instant.parse("2026-11-20T10:00:00Z"));
     }
 
     @Test
@@ -56,6 +57,7 @@ class StockageJustificatifsTest {
         assertThat(justificatif.getCleStockage()).isEqualTo("base:justificatif_contenu/12");
         assertThat(justificatif.getEmpreinte()).isEqualTo(PiecesJointesSinistreService.empreinte(PDF));
         assertThat(justificatif.getStatut()).isEqualTo(Justificatif.DISPONIBLE);
+        assertThat(justificatif.getDatePerte()).as("US-17 : plus de relance après un nouveau dépôt").isNull();
     }
 
     @Test

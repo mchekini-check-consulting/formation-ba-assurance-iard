@@ -36,7 +36,61 @@
     </div>
   }
 
-  @if (etat() === 'affiche' && contrat(); as c) {
+  <!-- US-17 : confirmation après la signature (AC1 à AC4) -->
+  @if (etat() === 'affiche' && confirme() && contrat(); as c) {
+    <section class="confirmation" aria-live="polite" aria-labelledby="titre-confirme">
+      <div class="confirmation__icone" aria-hidden="true">✓</div>
+      <h1 id="titre-confirme" class="confirmation__titre serif">Votre logement est assuré&#160;!</h1>
+      <p class="confirmation__texte">
+        Contrat n° <strong>{{ c.numero }}</strong>, qui prend effet le <strong>{{ formaterDateEffet(c.dateEffet) }}</strong>.
+      </p>
+
+      <div class="confirmation__actions">
+        <a routerLink="/espace-client" class="btn btn--large">Accéder à mon espace</a>
+        <a class="btn btn--large btn--contour"
+          [routerLink]="c.documents?.attestation ? ['/espace-client/documents', c.documents?.attestation] : ['/espace-client/documents']">
+          Mon attestation
+        </a>
+      </div>
+
+      <section class="encadre" aria-labelledby="titre-documents">
+        <h2 id="titre-documents">Vos documents</h2>
+        <p>
+          Ils vous ont été envoyés par e-mail et sont disponibles dans
+          <a [routerLink]="['/espace-client/contrats', c.numero]">Mes contrats</a>.
+        </p>
+        <ul class="encadre__liste">
+          @for (document of documentsConfirmation(); track document.libelle) {
+            <li>
+              @if (document.id) {
+                <a [routerLink]="['/espace-client/documents', document.id]">{{ document.libelle }}</a>
+              } @else {
+                {{ document.libelle }}
+              }
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="encadre encadre--renonciation" aria-labelledby="titre-renonciation">
+        <h2 id="titre-renonciation">Vous pouvez encore changer d'avis</h2>
+        <p>
+          Vous pouvez renoncer à votre contrat jusqu'au <strong>{{ formaterDateCourte(c.dateLimiteRenonciation) }}</strong>
+          inclus, sans frais ni pénalité (article L112-2-1 du Code des assurances).
+        </p>
+        <a [routerLink]="['/espace-client/contrats', c.numero]">Renoncer à mon contrat</a>
+      </section>
+
+      @if (c.resiliationHamon) {
+        <section class="encadre" aria-labelledby="titre-ancien-contrat">
+          <h2 id="titre-ancien-contrat">Votre ancien contrat</h2>
+          <p>Assur'Easy s'en charge : nous résilions votre ancien contrat en votre nom. Vous serez informé de sa date de fin.</p>
+        </section>
+      }
+    </section>
+  }
+
+  @if (etat() === 'affiche' && !confirme() && contrat(); as c) {
     <div class="page-entete">
       <h1 class="serif">Relisez votre contrat</h1>
       <p class="page-entete__sous-titre">Il a été généré à partir de vos réponses. Vérifiez-le avant de signer.</p>

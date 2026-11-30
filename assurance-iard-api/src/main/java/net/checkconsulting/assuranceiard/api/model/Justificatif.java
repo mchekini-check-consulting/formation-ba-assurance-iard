@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -60,6 +61,10 @@ public class Justificatif {
 
     @Column(name = "statut", nullable = false, length = 20)
     private String statut = DISPONIBLE;
+
+    /** US-17 : passage au statut FICHIER_PERDU, point de départ des relances de cette pièce ; vide sinon. */
+    @Column(name = "date_perte")
+    private Instant datePerte;
 
     public boolean estPerdu() {
         return FICHIER_PERDU.equals(statut);

@@ -1,0 +1,11 @@
+// US-17, AC7 : dossier dont des pièces manquent depuis plus de 30 jours.
+.alerte-pieces {
+  display: inline-block;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fdecea;
+  color: #a82b27;
+  font-size: 13px;
+  font-weight: 700;
+}

@@ -159,7 +159,92 @@ describe('DevisContrat', () => {
       .flush({ ...UN_CONTRAT, statut: 'ACTIF' });
     fixture.detectChanges();
 
-    expect(page.textContent).toContain('actif');
+    // US-17 : la confirmation remplace la relecture ; le contrat est relu pour obtenir ses documents.
+    http.expectOne((req) => req.method === 'GET' && req.url.endsWith('/devis/contrat/7c9e6679-7425-40de-944b-e07fc1f90ae7'))
+      .flush({ ...UN_CONTRAT, statut: 'ACTIF' });
+    fixture.detectChanges();
+    expect(page.textContent).toContain('Votre logement est assuré');
+  });
+
+  const signer = (reponse: object, relecture: object | null): void => {
+    genererContrat(fixture, http);
+    cocherAcceptation(page, fixture);
+    page.querySelector<HTMLButtonElement>('button.btn')!.click();
+    http.expectOne((req) => req.url.includes('/signature/code')).flush({ emailMasque: 'j***@example.com' });
+    fixture.detectChanges();
+    const codeInput = page.querySelector<HTMLInputElement>('#code-signature')!;
+    codeInput.value = '123456';
+    codeInput.dispatchEvent(new InputEvent('input'));
+    fixture.detectChanges();
+    page.querySelector<HTMLButtonElement>('button.btn')!.click();
+    http.expectOne((req) => req.method === 'POST' && req.url.endsWith('/signature')).flush(reponse);
+    fixture.detectChanges();
+    const get = http.expectOne((req) => req.method === 'GET');
+    if (relecture) {
+      get.flush(relecture);
+    } else {
+      get.flush('erreur', { status: 500, statusText: 'Erreur' });
+    }
+    fixture.detectChanges();
+  };
+
+  const SIGNE = {
+    ...UN_CONTRAT,
+    statut: 'ACTIF',
+    dateSignature: '2026-11-05',
+    dateLimiteRenonciation: '2026-11-19',
+    documents: { conditionsParticulieres: 1, attestation: 2, conditionsGenerales: 3, mandatSepa: 4, ficheConseil: null },
+  };
+
+  it('US-17 AC1 : numéro, date d’effet, Accéder à mon espace et Mon attestation', () => {
+    signer({ ...UN_CONTRAT, statut: 'ACTIF' }, SIGNE);
+
+    expect(page.textContent).toContain('AE-2026-000001');
+    expect(page.textContent).toContain('01/12/2026');
+    const liens = Array.from(page.querySelectorAll<HTMLAnchorElement>('.confirmation__actions a'));
+    expect(liens.map((lien) => lien.textContent?.trim())).toEqual(['Accéder à mon espace', 'Mon attestation']);
+    expect(liens[0].getAttribute('href')).toBe('/espace-client');
+    expect(liens[1].getAttribute('href')).toBe('/espace-client/documents/2');
+  });
+
+  it('US-17 AC2 : les cinq documents, avec un lien quand ils existent', () => {
+    signer({ ...UN_CONTRAT, statut: 'ACTIF' }, SIGNE);
+
+    const items = Array.from(page.querySelectorAll('.encadre__liste li'));
+    expect(items.map((item) => item.textContent?.trim())).toEqual([
+      'Contrat signé (conditions particulières)',
+      'Attestation d’assurance',
+      'Conditions générales',
+      'Mandat de prélèvement SEPA',
+      'Fiche conseil',
+    ]);
+    expect(items[2].querySelector('a')?.getAttribute('href')).toBe('/espace-client/documents/3');
+    expect(items[4].querySelector('a')).toBeNull();
+    expect(page.textContent).toContain('envoyés par e-mail');
+  });
+
+  it('US-17 AC3 : encadré de renonciation avec la date limite et le lien', () => {
+    signer({ ...UN_CONTRAT, statut: 'ACTIF' }, SIGNE);
+
+    const encadre = page.querySelector('.encadre--renonciation')!;
+    expect(encadre.textContent).toContain('Vous pouvez encore changer d\'avis');
+    expect(encadre.textContent).toContain('19/11/2026');
+    expect(encadre.querySelector('a')?.textContent).toContain('Renoncer à mon contrat');
+  });
+
+  it('US-17 AC4 : section ancien contrat seulement si la résiliation a été demandée', () => {
+    signer({ ...UN_CONTRAT, statut: 'ACTIF' }, { ...SIGNE, resiliationHamon: true });
+    expect(page.textContent).toContain('Votre ancien contrat');
+    expect(page.textContent).toContain('Assur\'Easy s\'en charge');
+  });
+
+  it('US-17 : sans ancien contrat ni documents relus, la confirmation reste affichée', () => {
+    signer({ ...UN_CONTRAT, statut: 'ACTIF' }, null);
+
+    expect(page.textContent).toContain('Votre logement est assuré');
+    expect(page.textContent).not.toContain('Votre ancien contrat');
+    const attestation = Array.from(page.querySelectorAll<HTMLAnchorElement>('.confirmation__actions a'))[1];
+    expect(attestation.getAttribute('href')).toBe('/espace-client/documents');
   });
 
   it('AC4 : affiche les essais restants si le code est incorrect', () => {

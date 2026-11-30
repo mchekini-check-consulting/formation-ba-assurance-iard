@@ -92,7 +92,9 @@ class ControleAccesIT {
             idB = b.getId();
             Contrat contrat = contrats.findByDossierCompteOrderByDateCreationDesc(b).get(0);
             devisB = contrat.getDossier().getReferenceDevis();
-            Justificatif document = justificatifs.findByDossierCompteOrderByIdDesc(b).get(0);
+            // US-17 : le dernier justificatif disponible (les données de recette ajoutent des pièces perdues).
+            Justificatif document = justificatifs.findByDossierCompteOrderByIdDesc(b).stream()
+                    .filter(justificatif -> !justificatif.estPerdu()).findFirst().orElseThrow();
             documentB = document.getId();
         });
     }

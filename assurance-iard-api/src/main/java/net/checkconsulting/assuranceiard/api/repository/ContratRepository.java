@@ -52,6 +52,17 @@ public interface ContratRepository extends JpaRepository<Contrat, Long> {
     @Query("SELECT c FROM Contrat c WHERE c.statut = 'EN_ATTENTE_EFFET' AND c.dateEffet <= :date")
     List<Contrat> enAttenteEffetAvant(@Param("date") LocalDate date);
 
+    /**
+     * US-17 : contrats habitation signés et en cours, à examiner par le traitement des relances de pièces manquantes
+     * (résiliés, renoncés ou en attente de signature exclus).
+     */
+    @Query("""
+            SELECT c.id FROM Contrat c WHERE c.dossier IS NOT NULL AND c.dateDepartRelances IS NOT NULL
+            AND c.statut IN ('EN_ATTENTE_EFFET', 'ACTIF', 'ACTIF_JUSTIFICATIFS_ATTENDUS', 'AVENANT_EN_ATTENTE',
+                             'IMPAYE', 'SUSPENDU')
+            ORDER BY c.id""")
+    List<Long> aRelancer();
+
     /** RG1 : prochain numéro de séquence pour l'année donnée. */
     @LogMetier
     @Query(value = """

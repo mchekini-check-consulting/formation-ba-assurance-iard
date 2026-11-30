@@ -5,6 +5,7 @@ import jakarta.mail.internet.MimeMessage;
 import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.mail.MailPreparationException;
@@ -29,7 +30,19 @@ public final class GabaritCourriel {
     public record Courriel(String email, String objet, String texte, String html, String nomFichier, byte[] pdf) {
     }
 
+    /** US-17 : un PDF joint, quand l'e-mail en a plusieurs. */
+    public record PieceJointe(String nomFichier, byte[] pdf) {
+    }
+
     public static void envoyer(JavaMailSender mailSender, String expediteur, Courriel courriel) {
+        // US-24 : l'accusé de réception d'un sinistre n'a aucune pièce jointe.
+        envoyer(mailSender, expediteur, courriel, courriel.pdf() == null ? List.of()
+                : List.of(new PieceJointe(courriel.nomFichier(), courriel.pdf())));
+    }
+
+    /** US-17 : le même e-mail, avec plusieurs PDF joints (le PDF de {@code courriel} est ignoré). */
+    public static void envoyer(JavaMailSender mailSender, String expediteur, Courriel courriel,
+            List<PieceJointe> piecesJointes) {
         MimeMessage message = mailSender.createMimeMessage();
         try {
             MimeMessageHelper contenu = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
@@ -37,9 +50,8 @@ public final class GabaritCourriel {
             contenu.setTo(courriel.email());
             contenu.setSubject(courriel.objet());
             contenu.setText(courriel.texte(), courriel.html());
-            // US-24 : l'accusé de réception d'un sinistre n'a aucune pièce jointe.
-            if (courriel.pdf() != null) {
-                contenu.addAttachment(courriel.nomFichier(), new ByteArrayResource(courriel.pdf()), "application/pdf");
+            for (PieceJointe piece : piecesJointes) {
+                contenu.addAttachment(piece.nomFichier(), new ByteArrayResource(piece.pdf()), "application/pdf");
             }
         } catch (MessagingException | UnsupportedEncodingException exception) {
             throw new MailPreparationException("Préparation de l'e-mail impossible : " + courriel.objet(), exception);

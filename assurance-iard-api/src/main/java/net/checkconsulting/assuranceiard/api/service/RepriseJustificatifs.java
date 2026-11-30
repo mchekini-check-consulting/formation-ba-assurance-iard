@@ -1,6 +1,7 @@
 package net.checkconsulting.assuranceiard.api.service;
 
 import java.io.UncheckedIOException;
+import java.time.Clock;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,6 +42,7 @@ public class RepriseJustificatifs implements ApplicationRunner {
     private final JustificatifRepository justificatifs;
     private final StockageJustificatifs stockage;
     private final TransactionOperations transaction;
+    private final Clock horloge;
 
     @Override
     public void run(ApplicationArguments arguments) {
@@ -89,6 +91,8 @@ public class RepriseJustificatifs implements ApplicationRunner {
                 })
                 .orElseGet(() -> {
                     justificatif.setStatut(Justificatif.FICHIER_PERDU);
+                    // US-17 : point de départ des relances de cette pièce.
+                    justificatif.setDatePerte(horloge.instant());
                     return Resultat.PERDU;
                 });
     }

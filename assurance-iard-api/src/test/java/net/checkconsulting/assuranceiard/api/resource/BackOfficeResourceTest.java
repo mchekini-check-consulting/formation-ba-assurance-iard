@@ -37,7 +37,7 @@ class BackOfficeResourceTest {
     @Test
     void listeLesClients() throws Exception {
         when(backOfficeService.listerClients())
-                .thenReturn(List.of(new ClientResumeResponse(1L, "Alice", "Martin", "alice@exemple.fr", "ASSURE")));
+                .thenReturn(List.of(new ClientResumeResponse(1L, "Alice", "Martin", "alice@exemple.fr", "ASSURE", false)));
 
         mockMvc.perform(get("/back-office/clients"))
                 .andExpect(status().isOk())

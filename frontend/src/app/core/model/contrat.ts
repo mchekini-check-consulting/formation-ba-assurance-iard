@@ -51,6 +51,21 @@ export interface Contrat {
   dateEffet: string;
   resiliationHamon: boolean;
   dateCreation: string;
+  /** US-17 : jour de la signature (AAAA-MM-JJ) ; null avant la signature. */
+  dateSignature?: string | null;
+  /** US-17, AC3 (RG1) : signature + 14 jours calendaires ; null avant la signature. */
+  dateLimiteRenonciation?: string | null;
+  /** US-17, AC2 : identifiants des documents du contrat (null tant qu'un document n'est pas créé). */
+  documents?: DocumentsContrat;
+}
+
+/** US-17, AC2 : documents de la confirmation, ouverts par /espace-client/documents/{id}. */
+export interface DocumentsContrat {
+  conditionsParticulieres: number | null;
+  attestation: number | null;
+  conditionsGenerales: number | null;
+  mandatSepa: number | null;
+  ficheConseil: number | null;
 }
 
 /** US-04 / US-18 : un contrat habitation ou auto dans « Mes contrats » et sur le tableau de bord. */
