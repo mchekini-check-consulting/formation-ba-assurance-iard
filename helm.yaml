@@ -13,7 +13,7 @@ applications:
     # remplace tout jusqu'à la fin de la ligne.
     tag:
       dev: d8749c1
-      qualif: 1d35989
+      qualif: d8749c1
       preprod: ""
       prod: ""
     containerPort: 8080
@@ -106,7 +106,7 @@ applications:
     # remplace tout jusqu'à la fin de la ligne.
     tag:
       dev: 6070ebf
-      qualif: 1d35989
+      qualif: 6070ebf
       preprod: ""
       prod: ""
     containerPort: 8080
