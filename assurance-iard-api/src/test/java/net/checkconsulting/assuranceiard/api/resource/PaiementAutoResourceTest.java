@@ -132,7 +132,7 @@ class PaiementAutoResourceTest {
     void genererContratRetourne201AvecLeNumero() throws Exception {
         ContratAutoGenerationResponse rep = new ContratAutoGenerationResponse(
                 "AE-2026-000001", "EN_ATTENTE_DE_SIGNATURE", 7L,
-                "marie@test.fr", "Marie", "Durand",
+                "marie@test.fr", "Mme", "Marie", "Durand",
                 LocalDate.of(2026, 12, 15), new BigDecimal("55.00"));
         when(paiementAutoService.genererContrat(eq(DEVIS_ID), any(), eq(JETON))).thenReturn(rep);
 
@@ -146,14 +146,14 @@ class PaiementAutoResourceTest {
     void genererContratEnvoieLEmailApresCreeLeContrat() throws Exception {
         ContratAutoGenerationResponse rep = new ContratAutoGenerationResponse(
                 "AE-2026-000001", "EN_ATTENTE_DE_SIGNATURE", 7L,
-                "marie@test.fr", "Marie", "Durand",
+                "marie@test.fr", "Mme", "Marie", "Durand",
                 LocalDate.of(2026, 12, 15), new BigDecimal("55.00"));
         when(paiementAutoService.genererContrat(eq(DEVIS_ID), any(), eq(JETON))).thenReturn(rep);
 
         genererContrat(CORPS_CONTRAT).andExpect(status().isCreated());
 
         verify(paiementAutoService).envoyerEmailMandatSepa(
-                eq(7L), eq("marie@test.fr"), eq("Marie"), eq("Durand"),
+                eq(7L), eq("marie@test.fr"), eq("Mme"), eq("Marie"), eq("Durand"),
                 eq("AE-2026-000001"), eq(LocalDate.of(2026, 12, 15)),
                 any());
     }
@@ -162,7 +162,7 @@ class PaiementAutoResourceTest {
     void genererContratAccepteSansBicNiBanque() throws Exception {
         ContratAutoGenerationResponse rep = new ContratAutoGenerationResponse(
                 "AE-2026-000002", "EN_ATTENTE_DE_SIGNATURE", 8L,
-                "marie@test.fr", "Marie", "Durand",
+                "marie@test.fr", "Mme", "Marie", "Durand",
                 LocalDate.of(2026, 12, 15), new BigDecimal("55.00"));
         when(paiementAutoService.genererContrat(eq(DEVIS_ID), any(), eq(JETON))).thenReturn(rep);
 

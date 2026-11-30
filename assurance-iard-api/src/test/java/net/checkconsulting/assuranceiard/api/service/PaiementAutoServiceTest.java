@@ -27,6 +27,8 @@ import net.checkconsulting.assuranceiard.api.model.MandatSepa;
 import net.checkconsulting.assuranceiard.api.model.SouscripteurAuto;
 import net.checkconsulting.assuranceiard.api.model.Vehicule;
 import net.checkconsulting.assuranceiard.api.repository.ConducteurRepository;
+import net.checkconsulting.assuranceiard.api.repository.CompteRepository;
+import net.checkconsulting.assuranceiard.api.repository.ContratOptionRepository;
 import net.checkconsulting.assuranceiard.api.repository.ContratRepository;
 import net.checkconsulting.assuranceiard.api.repository.DevisAutoRepository;
 import net.checkconsulting.assuranceiard.api.repository.DocumentContenuRepository;
@@ -54,7 +56,9 @@ class PaiementAutoServiceTest {
     private final VehiculeRepository vehicules = mock(VehiculeRepository.class);
     private final ConducteurRepository conducteurs = mock(ConducteurRepository.class);
     private final SouscripteurAutoRepository souscripteurs = mock(SouscripteurAutoRepository.class);
+    private final CompteRepository comptes = mock(CompteRepository.class);
     private final ContratRepository contratsRepo = mock(ContratRepository.class);
+    private final ContratOptionRepository contratOptions = mock(ContratOptionRepository.class);
     private final MandatSepaRepository mandats = mock(MandatSepaRepository.class);
     private final EcheanceRepository echeances = mock(EcheanceRepository.class);
     private final DocumentsGeneresService documentsService = mock(DocumentsGeneresService.class);
@@ -65,9 +69,10 @@ class PaiementAutoServiceTest {
 
     private final PaiementAutoService service = new PaiementAutoService(
             sessionService, devisAutos, vehicules, conducteurs, souscripteurs,
-            contratsRepo, mandats, echeances, documentsService, documentContenus,
-            emailService, new IbanService(), new IbanBouchon(), new PremierPrelevementService(),
-            formuleAutoService, jdbc, Clock.fixed(MAINTENANT, ZoneId.of("Europe/Paris")));
+            comptes, contratsRepo, contratOptions, mandats, echeances, documentsService,
+            documentContenus, emailService, new IbanService(), new IbanBouchon(),
+            new PremierPrelevementService(), formuleAutoService, jdbc,
+            Clock.fixed(MAINTENANT, ZoneId.of("Europe/Paris")));
 
     private final Compte compte = new Compte();
     private final DevisAuto devis = new DevisAuto();
@@ -78,6 +83,9 @@ class PaiementAutoServiceTest {
     void setUp() {
         compte.setId(1L);
         compte.setEmail("marie@test.fr");
+        compte.setCivilite("Mme");
+        compte.setPrenom("Marie");
+        compte.setNom("Durand");
         devis.setId(10L);
         devis.setVehiculeId(5L);
         devis.setConducteurId(3L);
@@ -85,6 +93,7 @@ class PaiementAutoServiceTest {
         devis.setPrixMensuelTtc(new BigDecimal("55.00"));
         devis.setPrixAnnuelTtc(new BigDecimal("660.00"));
         vehicule.setId(5L);
+        souscripteur.setCivilite("Mme");
         souscripteur.setPrenom("Marie");
         souscripteur.setNom("Durand");
 
@@ -118,6 +127,38 @@ class PaiementAutoServiceTest {
         IbanVerificationResponse rep = service.verifierIban(
                 new IbanVerificationRequest("fr76 3000 6000 0112 3456 7890 189"));
         assertThat(rep.valide()).isTrue();
+    }
+
+    // ---- genererContrat : validation des données obligatoires ----
+
+    @Test
+    void creationAutoSansVehiculeRefusee() {
+        devis.setVehiculeId(null);
+
+        assertThatThrownBy(() -> service.genererContrat(10L,
+                demande(AUJOURD_HUI.plusDays(10), 10), JETON))
+                .isInstanceOfSatisfying(InformationRefuseeException.class,
+                        e -> assertThat(e.getChamp()).isEqualTo("vehicule"));
+    }
+
+    @Test
+    void creationAutoSansConducteurRefusee() {
+        devis.setConducteurId(null);
+
+        assertThatThrownBy(() -> service.genererContrat(10L,
+                demande(AUJOURD_HUI.plusDays(10), 10), JETON))
+                .isInstanceOfSatisfying(InformationRefuseeException.class,
+                        e -> assertThat(e.getChamp()).isEqualTo("conducteur"));
+    }
+
+    @Test
+    void creationAutoSansFormuleRefusee() {
+        devis.setFormuleChoisie(null);
+
+        assertThatThrownBy(() -> service.genererContrat(10L,
+                demande(AUJOURD_HUI.plusDays(10), 10), JETON))
+                .isInstanceOfSatisfying(InformationRefuseeException.class,
+                        e -> assertThat(e.getChamp()).isEqualTo("formule"));
     }
 
     // ---- genererContrat : validation de la date ----

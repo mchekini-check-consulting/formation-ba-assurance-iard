@@ -8,6 +8,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -33,7 +34,10 @@ import net.checkconsulting.assuranceiard.api.model.SouscripteurAuto;
 import net.checkconsulting.assuranceiard.api.model.TypeDocument;
 import net.checkconsulting.assuranceiard.api.model.Vehicule;
 import net.checkconsulting.assuranceiard.api.model.Document;
+import net.checkconsulting.assuranceiard.api.model.ContratOption;
 import net.checkconsulting.assuranceiard.api.repository.ConducteurRepository;
+import net.checkconsulting.assuranceiard.api.repository.CompteRepository;
+import net.checkconsulting.assuranceiard.api.repository.ContratOptionRepository;
 import net.checkconsulting.assuranceiard.api.repository.ContratRepository;
 import net.checkconsulting.assuranceiard.api.repository.DevisAutoRepository;
 import net.checkconsulting.assuranceiard.api.repository.DocumentContenuRepository;
@@ -69,7 +73,9 @@ public class PaiementAutoService {
     private final VehiculeRepository vehicules;
     private final ConducteurRepository conducteurs;
     private final SouscripteurAutoRepository souscripteurs;
+    private final CompteRepository comptes;
     private final ContratRepository contratsRepo;
+    private final ContratOptionRepository contratOptions;
     private final MandatSepaRepository mandats;
     private final EcheanceRepository echeances;
     private final DocumentsGeneresService documentsService;
@@ -148,11 +154,26 @@ public class PaiementAutoService {
             String authorization) {
         Compte compte = sessionService.compteConnecte(authorization);
         DevisAuto devis = chargerDevis(devisAutoId);
-        vehicules.findById(devis.getVehiculeId())
+
+        // Refus si données obligatoires absentes du devis
+        if (devis.getVehiculeId() == null) {
+            throw new InformationRefuseeException("vehicule", "Le véhicule est obligatoire pour un contrat auto.");
+        }
+        if (devis.getConducteurId() == null) {
+            throw new InformationRefuseeException("conducteur", "Le conducteur est obligatoire pour un contrat auto.");
+        }
+        if (devis.getFormuleChoisie() == null || devis.getFormuleChoisie().isBlank()) {
+            throw new InformationRefuseeException("formule", "La formule est obligatoire pour un contrat auto.");
+        }
+
+        Vehicule vehicule = vehicules.findById(devis.getVehiculeId())
                 .orElseThrow(() -> new VehiculeIntrouvableException("Véhicule introuvable"));
 
         SouscripteurAuto souscripteur = souscripteurs.findByDevisAutoId(devisAutoId)
                 .orElseThrow(() -> new VehiculeIntrouvableException("Souscripteur auto introuvable"));
+
+        // Synchroniser civilite/prenom/nom sur le compte si absents (source pour les mails)
+        syncIdentiteCompte(compte, souscripteur);
 
         // Idempotence : un seul contrat par devis auto (double-clic ou retour sur l'étape)
         Optional<Contrat> existant = contratsRepo.findByDevisAutoId(devisAutoId);
@@ -163,8 +184,8 @@ public class PaiementAutoService {
                     ? c.getMandatSepa().getDatePremierPrelevement() : null;
             log.info("layer=service Contrat auto déjà existant : contrat={}", c.getNumero());
             return new ContratAutoGenerationResponse(c.getNumero(), c.getStatut(), docId,
-                    compte.getEmail(), souscripteur.getPrenom(), souscripteur.getNom(),
-                    premPrel, c.getCotisationMensuelle());
+                    compte.getEmail(), compte.getCivilite(), souscripteur.getPrenom(),
+                    souscripteur.getNom(), premPrel, c.getCotisationMensuelle());
         }
 
         LocalDate aujourd_hui = LocalDate.ofInstant(horloge.instant(), FRANCE);
@@ -206,7 +227,10 @@ public class PaiementAutoService {
                 devis.getPrixAnnuelTtc().setScale(2, RoundingMode.HALF_UP),
                 hamonApplicable, demande.dateDebut(),
                 devis.getVehiculeId(), devis.getConducteurId(),
-                mandat.getId(), demande.jourPrelevement(), devisAutoId);
+                mandat.getId(), demande.jourPrelevement(), devisAutoId, devis.getDevisId());
+
+        // Copier les options du devis dans contrat_option
+        insererOptionsContrat(contratId, devis, vehicule, demande.dateDebut());
 
         // Créer les 12 échéances
         creerEcheances(contratId, devis.getPrixMensuelTtc().setScale(2, RoundingMode.HALF_UP),
@@ -219,16 +243,18 @@ public class PaiementAutoService {
         log.info("layer=service Contrat auto généré : contrat={}, mandat={}, doc={}",
                 numeroContrat, mandat.getId(), doc.getId());
         return new ContratAutoGenerationResponse(numeroContrat, STATUT_EN_ATTENTE, doc.getId(),
-                compte.getEmail(), souscripteur.getPrenom(), souscripteur.getNom(),
-                premierPrelevementDate, devis.getPrixMensuelTtc().setScale(2, RoundingMode.HALF_UP));
+                compte.getEmail(), compte.getCivilite(), souscripteur.getPrenom(),
+                souscripteur.getNom(), premierPrelevementDate,
+                devis.getPrixMensuelTtc().setScale(2, RoundingMode.HALF_UP));
     }
 
     // -------------------------------------------------------------------------
     // D. Envoi de l'e-mail (hors transaction — appelé depuis la resource)
     // -------------------------------------------------------------------------
 
-    public void envoyerEmailMandatSepa(Long documentId, String destinataire, String prenom, String nom,
-            String numeroContrat, LocalDate premierPrelevementDate, BigDecimal montantMensuel) {
+    public void envoyerEmailMandatSepa(Long documentId, String destinataire, String civilite,
+            String prenom, String nom, String numeroContrat, LocalDate premierPrelevementDate,
+            BigDecimal montantMensuel) {
         try {
             byte[] pdf = documentContenus.findByDocumentId(documentId)
                     .map(DocumentContenu::getContenu).orElse(null);
@@ -238,7 +264,7 @@ public class PaiementAutoService {
             }
             // e-mail sans l'IBAN (RG6 : ne contient jamais l'IBAN)
             log.info("layer=service Envoi e-mail mandat SEPA : contrat={}", numeroContrat);
-            emailService.envoyerMandatSepa(destinataire, prenom, nom, numeroContrat,
+            emailService.envoyerMandatSepa(destinataire, civilite, prenom, nom, numeroContrat,
                     premierPrelevementDate, montantMensuel, pdf);
         } catch (Exception e) {
             log.error("layer=service Erreur envoi e-mail mandat SEPA : contrat={}", numeroContrat);
@@ -249,6 +275,62 @@ public class PaiementAutoService {
     // Méthodes privées
     // -------------------------------------------------------------------------
 
+    private void syncIdentiteCompte(Compte compte, SouscripteurAuto souscripteur) {
+        boolean modifie = false;
+        if (compte.getCivilite() == null || compte.getCivilite().isBlank()) {
+            compte.setCivilite(souscripteur.getCivilite());
+            modifie = true;
+        }
+        if (compte.getPrenom() == null || compte.getPrenom().isBlank()) {
+            compte.setPrenom(souscripteur.getPrenom());
+            modifie = true;
+        }
+        if (compte.getNom() == null || compte.getNom().isBlank()) {
+            compte.setNom(souscripteur.getNom());
+            modifie = true;
+        }
+        if (modifie) {
+            comptes.save(compte);
+            log.info("layer=service Identité compte complétée depuis souscripteur auto : compteId={}",
+                    compte.getId());
+        }
+    }
+
+    @SuppressWarnings("PMD.AvoidCatchingGenericException")
+    private void insererOptionsContrat(Long contratId, DevisAuto devis, Vehicule vehicule,
+            LocalDate dateDebut) {
+        if (devis.getOptionsChoisies() == null || devis.getOptionsChoisies().isBlank()) {
+            return;
+        }
+        List<String> codes = Arrays.asList(
+                devis.getOptionsChoisies().split(","));
+        Map<String, BigDecimal> prix = Collections.emptyMap();
+        try {
+            Conducteur conducteur = conducteurs.findById(devis.getConducteurId()).orElse(null);
+            if (conducteur != null) {
+                prix = formuleAutoService.prixDesOptions(vehicule, conducteur,
+                        devis.getFormuleChoisie());
+            }
+        } catch (Exception e) {
+            log.warn("layer=service Prix options indisponibles pour contrat_option : devis={}",
+                    devis.getId());
+        }
+        for (String code : codes) {
+            String codeNet = code.trim();
+            if (codeNet.isBlank()) continue;
+            BigDecimal prixOption = prix.getOrDefault(codeNet, BigDecimal.ZERO);
+            ContratOption option = new ContratOption();
+            option.setContratId(contratId);
+            option.setCodeOption(codeNet);
+            option.setPrixMensuelTtc(prixOption);
+            option.setObligatoire("RC".equals(codeNet));
+            option.setDateDebut(dateDebut);
+            contratOptions.save(option);
+        }
+        log.info("layer=service Options contrat auto insérées : contrat={}, nb={}", contratId,
+                codes.size());
+    }
+
     private Long documentMandatSepaId(Long contratId) {
         return jdbc.queryForList(
                 "SELECT id FROM document WHERE contrat_id = ? AND type = 'MANDAT_SEPA' AND statut = 'EN_VIGUEUR'",
@@ -258,15 +340,16 @@ public class PaiementAutoService {
     @SuppressWarnings("PMD.ExcessiveParameterList")
     private Long insererContratAuto(String numero, Long compteId, String formule, BigDecimal franchise,
             BigDecimal mensuelle, BigDecimal annuelle, boolean hamonApplicable, LocalDate dateEffet,
-            Long vehiculeId, Long conducteurId, Long mandatId, Integer jourPrelevement, Long devisAutoId) {
+            Long vehiculeId, Long conducteurId, Long mandatId, Integer jourPrelevement,
+            Long devisAutoId, Long devisEnregistreId) {
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbc.update((con) -> {
             PreparedStatement ps = con.prepareStatement("""
                     INSERT INTO contrat (numero, statut, produit, compte_id, formule, franchise,
                         cotisation_mensuelle, cotisation_annuelle, resiliation_hamon, date_effet,
                         vehicule_id, conducteur_principal_id, mandat_sepa_id, frequence_paiement,
-                        jour_prelevement, devis_auto_id, date_creation)
-                    VALUES (?, 'EN_ATTENTE_DE_SIGNATURE', 'AUTO', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'MENSUEL', ?, ?, NOW())
+                        jour_prelevement, devis_auto_id, devis_id, date_creation)
+                    VALUES (?, 'EN_ATTENTE_DE_SIGNATURE', 'AUTO', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'MENSUEL', ?, ?, ?, NOW())
                     """, new String[]{"id"});
             ps.setString(1, numero);
             ps.setLong(2, compteId);
@@ -281,6 +364,7 @@ public class PaiementAutoService {
             ps.setLong(11, mandatId);
             ps.setInt(12, jourPrelevement);
             ps.setLong(13, devisAutoId);
+            ps.setObject(14, devisEnregistreId);
             return ps;
         }, keyHolder);
         return keyHolder.getKey().longValue();

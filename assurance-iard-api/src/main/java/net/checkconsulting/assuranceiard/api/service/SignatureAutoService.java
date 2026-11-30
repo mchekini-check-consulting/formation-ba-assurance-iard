@@ -21,6 +21,7 @@ import net.checkconsulting.assuranceiard.api.logging.LogMetier;
 import net.checkconsulting.assuranceiard.api.model.Compte;
 import net.checkconsulting.assuranceiard.api.model.Contrat;
 import net.checkconsulting.assuranceiard.api.model.DevisAuto;
+import net.checkconsulting.assuranceiard.api.model.SouscripteurAuto;
 import net.checkconsulting.assuranceiard.api.model.Document;
 import net.checkconsulting.assuranceiard.api.model.HistoriqueStatutContrat;
 import net.checkconsulting.assuranceiard.api.model.PreuveSignature;
@@ -29,6 +30,7 @@ import net.checkconsulting.assuranceiard.api.model.TypeDocument;
 import net.checkconsulting.assuranceiard.api.repository.ContratRepository;
 import net.checkconsulting.assuranceiard.api.repository.DevisAutoRepository;
 import net.checkconsulting.assuranceiard.api.repository.DocumentContenuRepository;
+import net.checkconsulting.assuranceiard.api.repository.SouscripteurAutoRepository;
 import net.checkconsulting.assuranceiard.api.repository.DocumentRepository;
 import net.checkconsulting.assuranceiard.api.repository.DonneesContratRepository;
 import net.checkconsulting.assuranceiard.api.repository.HistoriqueStatutContratRepository;
@@ -63,6 +65,7 @@ public class SignatureAutoService {
     private final SessionService sessionService;
     private final ContratRepository contratsRepo;
     private final DevisAutoRepository devisAutos;
+    private final SouscripteurAutoRepository souscripteurs;
     private final DonneesContratRepository donneesContrats;
     private final DocumentRepository documents;
     private final DocumentContenuRepository documentContenus;
@@ -169,8 +172,10 @@ public class SignatureAutoService {
         // Données pour les callbacks after-commit
         final long contratId = contrat.getId();
         final String email = compte.getEmail();
-        final String prenom = compte.getPrenom();
-        final String nom = compte.getNom();
+        SouscripteurAuto souscripteur = souscripteurs.findByDevisAutoId(devisAutoId).orElse(null);
+        final String civilite = souscripteur != null ? souscripteur.getCivilite() : compte.getCivilite();
+        final String prenom = souscripteur != null ? souscripteur.getPrenom() : compte.getPrenom();
+        final String nom = souscripteur != null ? souscripteur.getNom() : compte.getNom();
         final String numero = contrat.getNumero();
         final boolean hamonApplicable = Boolean.TRUE.equals(contrat.getResiliationHamon());
         final String immatriculation = vehiculeImmatriculation(contrat);
@@ -181,7 +186,7 @@ public class SignatureAutoService {
         memoVehicule.creerApresSignature(contratId);
 
         // After-commit : FVA, Hamon, email (après CP et mémo)
-        executerApresCommit(() -> postSignature(contratId, email, prenom, nom, numero,
+        executerApresCommit(() -> postSignature(contratId, email, civilite, prenom, nom, numero,
                 hamonApplicable, immatriculation, dateEffet, devisAutoId));
 
         return construireReponse(contrat);
@@ -281,8 +286,9 @@ public class SignatureAutoService {
     }
 
     @SuppressWarnings("PMD.AvoidCatchingGenericException")
-    private void postSignature(long contratId, String email, String prenom, String nom, String numero,
-            boolean hamonApplicable, String immatriculation, LocalDate dateEffet, Long devisAutoId) {
+    private void postSignature(long contratId, String email, String civilite, String prenom,
+            String nom, String numero, boolean hamonApplicable, String immatriculation,
+            LocalDate dateEffet, Long devisAutoId) {
         // FVA
         try {
             fvaService.declarer(contratId, immatriculation);
@@ -314,7 +320,7 @@ public class SignatureAutoService {
                     TypeDocument.MEMO_VEHICULE.name()));
             byte[] pdfCp = pdfBytes(idDoc(docs, TypeDocument.CONDITIONS_PARTICULIERES.name()));
             byte[] pdfMemo = pdfBytes(idDoc(docs, TypeDocument.MEMO_VEHICULE.name()));
-            emailService.envoyerConfirmationSignature(email, prenom, nom, numero, pdfCp, pdfMemo);
+            emailService.envoyerConfirmationSignature(email, civilite, prenom, nom, numero, pdfCp, pdfMemo);
         } catch (RuntimeException e) {
             log.warn("layer=service Email confirmation non envoyé : contrat={}", contratId);
         }
