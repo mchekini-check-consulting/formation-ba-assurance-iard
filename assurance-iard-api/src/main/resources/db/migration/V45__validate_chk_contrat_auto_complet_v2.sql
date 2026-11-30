@@ -1,4 +1,4 @@
--- Répare les contrats AUTO créés avant V40 (sans devis_auto_id), puis valide la contrainte.
+-- Répare les contrats AUTO créés avant V44 (sans devis_auto_id), puis valide la contrainte.
 
 DO $$
 DECLARE

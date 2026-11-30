@@ -1,5 +1,5 @@
 -- US-33 : renforcer chk_contrat_auto_complet en exigeant devis_auto_id NOT NULL pour les contrats AUTO.
--- Exécuter scripts/reparer-devis-auto-id.sql sur chaque environnement avant la migration V41.
+-- Exécuter scripts/reparer-devis-auto-id.sql sur chaque environnement avant la migration V45.
 ALTER TABLE contrat DROP CONSTRAINT chk_contrat_auto_complet;
 
 ALTER TABLE contrat
