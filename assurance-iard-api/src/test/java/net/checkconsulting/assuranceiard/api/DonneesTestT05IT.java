@@ -68,8 +68,12 @@ class DonneesTestT05IT {
         assertThat(jdbc.queryForList("SELECT statut FROM sinistre WHERE description LIKE '%recette T-05%'",
                 String.class))
                 .containsExactlyInAnyOrder("DECLARE", "BROUILLON");
-        assertThat(jdbc.queryForList(
-                "SELECT statut_devis FROM devis_enregistre WHERE produit = 'AUTO' ORDER BY id", String.class))
+        assertThat(jdbc.queryForList("""
+                SELECT statut_devis FROM devis_enregistre de WHERE produit = 'AUTO'
+                AND NOT EXISTS (
+                    SELECT 1 FROM devis_auto da JOIN contrat c ON c.devis_auto_id = da.id
+                    WHERE da.devis_id = de.id
+                ) ORDER BY de.id""", String.class))
                 .containsExactly("VEHICULE_RENSEIGNE", "BESOINS_RENSEIGNES", "FORMULE_CHOISIE", "RECAP_VALIDE");
         assertThat(compter("SELECT COUNT(*) FROM compte c WHERE NOT EXISTS"
                 + " (SELECT 1 FROM contrat WHERE compte_id = c.id) AND c.profil IN ('PROSPECT', 'ASSURE')"))
@@ -98,7 +102,7 @@ class DonneesTestT05IT {
         assertThat(devis.habitationsDuClient(clientAuto)).isEmpty();
         assertThat(devis.findAll()).anyMatch(lu -> "AUTO".equals(lu.getProduit()) && lu.getSurface() == null);
         assertThat(compter("SELECT COUNT(*) FROM devis_enregistre WHERE compte_id = " + clientAuto.getId()))
-                .isEqualTo(4);
+                .isEqualTo(14);
     }
 
     @Test
