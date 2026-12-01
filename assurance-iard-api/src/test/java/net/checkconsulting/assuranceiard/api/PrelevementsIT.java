@@ -3,6 +3,7 @@ package net.checkconsulting.assuranceiard.api;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
@@ -184,6 +185,21 @@ class PrelevementsIT {
         assertThat(compter("SELECT COUNT(*) FROM echeance WHERE contrat_id = ? AND date_echeance >= ?", contrat,
                 effet.plusYears(1))).isEqualTo(12);
         verify(courriels, atLeastOnce()).envoyerEcheancier(anyString(), anyString(), any());
+    }
+
+    @Test
+    void ac2LeContratDeRecetteRecoitSonEcheancierAuProchainPassage() {
+        horloge.placer(LocalDate.now(FRANCE));
+        copierLaRecette("NEW-", "UD-0");
+        long contrat = id("AE-NEW-NVA");
+
+        traitement.executer();
+
+        assertThat(compter("SELECT COUNT(*) FROM echeancier_annuel WHERE contrat_id = ? AND envoye_le IS NOT NULL",
+                contrat)).isEqualTo(1);
+        assertThat(compter("SELECT COUNT(*) FROM echeance WHERE contrat_id = ?", contrat)).isEqualTo(24);
+        verify(courriels, atLeastOnce()).envoyerEcheancier(anyString(), anyString(),
+                argThat(envoi -> envoi.numeroContrat().equals("AE-NEW-NVA") && envoi.lignes().size() == 12));
     }
 
     @Test
