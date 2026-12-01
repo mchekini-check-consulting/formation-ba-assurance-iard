@@ -186,7 +186,8 @@ public class SuiviPrelevementRepository {
 
     private static Annee annee(java.sql.ResultSet ligne) throws java.sql.SQLException {
         Date prelevable = ligne.getDate("prelevable_a_partir_du");
-        return new Annee(ligne.getLong(COLONNE_ID), ligne.getLong(COLONNE_CONTRAT_ID), ligne.getDate("debut_annee").toLocalDate(),
+        return new Annee(ligne.getLong(COLONNE_ID), ligne.getLong(COLONNE_CONTRAT_ID),
+                ligne.getDate("debut_annee").toLocalDate(),
                 ligne.getBoolean("envoi_requis"), ligne.getTimestamp("envoye_le") != null,
                 prelevable == null ? null : prelevable.toLocalDate());
     }
