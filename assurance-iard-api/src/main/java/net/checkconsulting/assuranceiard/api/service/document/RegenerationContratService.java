@@ -39,6 +39,8 @@ import org.springframework.transaction.support.TransactionOperations;
  *   <li>Déclenchement automatique (AVENANT, COORDONNEES, CONDITIONS_GENERALES) : jamais bloqué par la minute ni par
  *       « données inchangées ». L'appelant vérifie {@link #estRegenerable(String, MotifRegeneration)} avant d'appeler
  *       (sinon {@link RegenerationImpossibleException}).</li>
+ *   <li>Changement de coordonnées (COORDONNEES, US-66) : en plus, aucune nouvelle version pour un contrat en attente
+ *       de signature (décision PO) ; {@link #regenererSansEnvoi} laisse l'appelant envoyer un seul e-mail.</li>
  * </ul>
  * RG1 : ni les garanties ni la cotisation ne changent (seul un document est créé).
  */
@@ -47,21 +49,35 @@ import org.springframework.transaction.support.TransactionOperations;
 @RequiredArgsConstructor
 public class RegenerationContratService {
 
+    private static final String EN_ATTENTE_DE_SIGNATURE = "EN_ATTENTE_DE_SIGNATURE";
+    private static final String RESILIE = "RESILIE";
+    private static final String RENONCE = "RENONCE";
+
     /** Contrats qui ne sont plus en vigueur : aucune nouvelle version, quel que soit le déclencheur. */
-    public static final Set<String> STATUTS_HORS_VIGUEUR = Set.of("RESILIE", "RENONCE");
+    public static final Set<String> STATUTS_HORS_VIGUEUR = Set.of(RESILIE, RENONCE);
 
     /**
      * RG2 d'US-21 (recette) : le client ne peut pas régénérer un contrat Suspendu, pas encore signé, ou qui n'est plus
      * en vigueur (Résilié, Renoncé). Même règle à l'écran (statut-contrat.ts). Elle prime sur RG3 d'US-18
      * (interprétation à valider par le PO).
      */
-    public static final Set<String> STATUTS_EXCLUS = Set.of("SUSPENDU", "EN_ATTENTE_DE_SIGNATURE", "RESILIE",
-            "RENONCE");
+    public static final Set<String> STATUTS_EXCLUS = Set.of("SUSPENDU", EN_ATTENTE_DE_SIGNATURE, RESILIE,
+            RENONCE);
+
+    /** US-66, décision PO : après un changement de coordonnées, seuls les contrats en cours sont régénérés. */
+    private static final Set<String> STATUTS_SANS_NOUVELLES_COORDONNEES = Set.of(EN_ATTENTE_DE_SIGNATURE, RESILIE,
+            RENONCE);
 
     /** Vrai si une nouvelle version peut être créée pour un contrat dans ce statut, avec ce motif. */
     public static boolean estRegenerable(String statut, MotifRegeneration motif) {
-        return motif.demandeDuClient() ? !STATUTS_EXCLUS.contains(statut) : !STATUTS_HORS_VIGUEUR.contains(statut);
+        Set<String> exclus = switch (motif) {
+            case DEMANDE_CLIENT -> STATUTS_EXCLUS;
+            case COORDONNEES -> STATUTS_SANS_NOUVELLES_COORDONNEES;
+            default -> STATUTS_HORS_VIGUEUR;
+        };
+        return !exclus.contains(statut);
     }
+
     static final Duration DELAI_MINIMUM = Duration.ofMinutes(1);
     private static final String CONDITIONS_PARTICULIERES = TypeDocument.CONDITIONS_PARTICULIERES.name();
 
@@ -89,18 +105,30 @@ public class RegenerationContratService {
      */
     @LogMetier(champs = {"motif", "resultat.version", "resultat.disponible"})
     public RegenerationResponse regenerer(long contratId, MotifRegeneration motif) {
-        Generation generation;
-        try {
-            generation = transaction.execute(etat -> generer(contratId, motif));
-        } catch (DataIntegrityViolationException demandeSimultanee) {
-            // Deux demandes en même temps : la seconde se heurte à la version créée par la première.
-            throw new RegenerationTropRapprocheeException();
-        }
+        Generation generation = creerLaVersion(contratId, motif);
         Document document = generation.document();
         boolean disponible = Boolean.TRUE.equals(document.getStocke());
         boolean emailEnvoye = disponible && envoyer(generation);
         return new RegenerationResponse(document.getId(), document.getVersion(), document.getDateCreation(),
                 disponible, emailEnvoye);
+    }
+
+    /**
+     * US-66 : la même nouvelle version, sans e-mail : l'appelant envoie lui-même (un seul e-mail pour plusieurs
+     * contrats). Le document renvoyé dit si son PDF a été stocké ; sinon la reprise de T-03 le produira.
+     */
+    @LogMetier(champs = {"motif", "resultat.version"})
+    public Document regenererSansEnvoi(long contratId, MotifRegeneration motif) {
+        return creerLaVersion(contratId, motif).document();
+    }
+
+    private Generation creerLaVersion(long contratId, MotifRegeneration motif) {
+        try {
+            return transaction.execute(etat -> generer(contratId, motif));
+        } catch (DataIntegrityViolationException demandeSimultanee) {
+            // Deux demandes en même temps : la seconde se heurte à la version créée par la première.
+            throw new RegenerationTropRapprocheeException();
+        }
     }
 
     private Generation generer(long contratId, MotifRegeneration motif) {

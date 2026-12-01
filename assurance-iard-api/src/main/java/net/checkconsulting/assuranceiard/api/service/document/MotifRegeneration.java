@@ -9,7 +9,7 @@ public enum MotifRegeneration {
     DEMANDE_CLIENT,
     /** Après un avenant accepté (à brancher par US-23). */
     AVENANT,
-    /** Après un changement de coordonnées (à brancher par IA-243, Mon compte). */
+    /** Après un changement de coordonnées dans « Mon compte » (US-66). */
     COORDONNEES,
     /** Après la publication de nouvelles conditions générales (ticket à venir). */
     CONDITIONS_GENERALES,

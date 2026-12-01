@@ -20,4 +20,7 @@ export interface SessionCourante {
 /** Profils du back-office : un assuré ne le voit jamais. */
 export const PROFILS_INTERNES: readonly string[] = ['GESTIONNAIRE', 'ADMINISTRATEUR'];
 
+/** Profils des clients. */
+export const PROFILS_CLIENTS: readonly string[] = ['PROSPECT', 'ASSURE'];
+
 export const PAGE_ACCES_NON_AUTORISE = '/acces-non-autorise';

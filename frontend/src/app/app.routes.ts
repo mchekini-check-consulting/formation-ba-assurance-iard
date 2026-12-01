@@ -150,6 +150,13 @@ export const routes: Routes = [
         title: "Mes devis – Assur'Easy",
       },
       {
+        // US-66 : informations personnelles (le serveur ne lit que le compte de la session).
+        path: 'mon-compte',
+        loadComponent: () => import('./feature/mon-compte/mon-compte').then((m) => m.MonCompte),
+        canActivate: [droitGuard('CONTRATS', 'CONSULTER')],
+        title: "Mon compte – Assur'Easy",
+      },
+      {
         path: 'contrats',
         loadComponent: () => import('./feature/mes-contrats/mes-contrats').then((m) => m.MesContrats),
         canActivate: [droitGuard('CONTRATS', 'CONSULTER')],

@@ -138,6 +138,35 @@ class ModelesDocumentsTest {
     }
 
     @Test
+    void us66LAdressePersonnelleDuSouscripteurFigureSurLesDeuxProduitsQuandElleEstConnue() throws IOException {
+        DonneesContrat.Souscripteur avecAdresse = new DonneesContrat.Souscripteur("madame", "Alice", "Martin",
+                "12 avenue du Domicile", "69001", "Lyon");
+        for (DonneesContrat base : List.of(contratHabitation(), contratAuto())) {
+            when(contrats.lire(base.id())).thenReturn(Optional.of(new DonneesContrat(base.id(), base.numero(),
+                    base.produit(), base.formule(), avecAdresse, base.logement(), base.vehicule(),
+                    base.conducteur(), base.tarif(), base.paiement(), base.ancienContrat(), base.options())));
+            ModeleConditionsParticulieres modele = base.id() == 1L ? habitation : auto;
+
+            ContenuDocument contenu = modele.rediger(
+                    document(TypeDocument.CONDITIONS_PARTICULIERES, base.id(), null, 1));
+
+            assertThat(texte(contenu)).contains("Adresse : 12 avenue du Domicile, 69001 Lyon");
+        }
+    }
+
+    @Test
+    void us66SansAdresseConnueLeSouscripteurNAQueSonNom() {
+        when(contrats.lire(1L)).thenReturn(Optional.of(contratHabitation()));
+
+        ContenuDocument contenu = habitation.rediger(document(TypeDocument.CONDITIONS_PARTICULIERES, 1L, null, 1));
+
+        assertThat(contenu.sections())
+                .filteredOn(section -> "Souscripteur".equals(section.titre()))
+                .singleElement()
+                .satisfies(section -> assertThat(section.lignes()).containsExactly("Madame Alice Martin"));
+    }
+
+    @Test
     void unVehiculeSansImmatriculationNiBonusMalus() {
         DonneesContrat base = contratAuto();
         DonneesContrat contrat = new DonneesContrat(base.id(), base.numero(), base.produit(), "INCONNUE",

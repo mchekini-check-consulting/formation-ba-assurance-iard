@@ -53,8 +53,7 @@ public abstract class ModeleConditionsParticulieres implements ModeleDocument {
                 .orElseThrow(() -> new IllegalStateException("Contrat introuvable pour le document " + document.getId()));
         List<Section> sections = new ArrayList<>();
         sections.add(sectionContrat(contrat, document.getVersion()));
-        sections.add(new Section("Souscripteur", MiseEnForme.personne(contrat.souscripteur().civilite(),
-                contrat.souscripteur().prenom(), contrat.souscripteur().nom())));
+        sections.add(sectionSouscripteur(contrat.souscripteur()));
         sections.addAll(sectionsDuProduit(contrat));
         sections.add(sectionFormule(contrat));
         sections.add(sectionOptions(contrat));
@@ -66,6 +65,17 @@ public abstract class ModeleConditionsParticulieres implements ModeleDocument {
         sections.add(sectionConditionsGenerales());
         return new ContenuDocument("Conditions particulières - Assurance " + nomDuProduit(), contrat.numero(),
                 sections);
+    }
+
+    /** Nom et adresse personnelle du souscripteur (article L112-4) ; l'adresse manque tant qu'elle n'est pas connue. */
+    private static Section sectionSouscripteur(DonneesContrat.Souscripteur souscripteur) {
+        List<String> lignes = new ArrayList<>();
+        lignes.add(MiseEnForme.personne(souscripteur.civilite(), souscripteur.prenom(), souscripteur.nom()));
+        if (souscripteur.adresse() != null) {
+            lignes.add("Adresse : " + souscripteur.adresse() + ", " + souscripteur.codePostal() + " "
+                    + souscripteur.ville());
+        }
+        return new Section("Souscripteur", lignes);
     }
 
     private static Section sectionContrat(DonneesContrat contrat, int version) {

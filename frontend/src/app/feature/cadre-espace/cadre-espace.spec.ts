@@ -107,7 +107,7 @@ describe('CadreEspace : en-tête et barre latérale (US-18, maquette ; US-04)', 
   });
 
   describe('navigation client (ordre de la maquette, droits du profil)', () => {
-    it('un assuré voit Tableau de bord, Mes contrats, Mes devis, Mes documents, Mes factures (US-22), Mes sinistres (US-24) ; compte pas encore livré', () => {
+    it('un assuré voit Tableau de bord, Mes contrats, Mes devis, Mes documents, Mes factures (US-22), Mes sinistres (US-24), Mon compte (US-66)', () => {
       afficherAvec('ASSURE', ['CONTRATS:CONSULTER', 'DEVIS:CONSULTER', 'DOCUMENTS:CONSULTER', 'SINISTRES:CONSULTER']);
       http.expectOne(URL_TABLEAU).flush({ prenom: 'Alice', nom: 'Martin' });
 
@@ -118,7 +118,23 @@ describe('CadreEspace : en-tête et barre latérale (US-18, maquette ; US-04)', 
         'Mes documents',
         'Mes factures',
         'Mes sinistres',
+        'Mon compte',
       ]);
+    });
+
+    it('US-66 : un prospect voit « Mon compte »', () => {
+      afficherAvec('PROSPECT', ['CONTRATS:CONSULTER']);
+      http.expectOne(URL_TABLEAU).flush({ prenom: 'David', nom: 'Leroy' });
+
+      expect(liens('.barre__navigation')).toContain('Mon compte');
+    });
+
+    it.each(['GESTIONNAIRE', 'ADMINISTRATEUR'])('US-66 : « Mon compte » est masqué pour le profil %s', (profil) => {
+      afficherAvec(profil, ['CONTRATS:CONSULTER']);
+      http.expectOne(URL_TABLEAU).flush({ prenom: 'Gina', nom: 'Interne' });
+
+      expect(liens('.barre__navigation')).toContain('Mes contrats');
+      expect(liens('.barre__navigation')).not.toContain('Mon compte');
     });
 
     it('une rubrique dont le droit est retiré disparaît (US-04, AC5)', () => {
