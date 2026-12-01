@@ -16,6 +16,9 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class SuiviPrelevementRepository {
 
+    private static final String COLONNE_ID = "id";
+    private static final String COLONNE_CONTRAT_ID = "contrat_id";
+
     private final JdbcTemplate jdbc;
 
     /** Une année d'assurance enregistrée. */
@@ -108,7 +111,7 @@ public class SuiviPrelevementRepository {
                 AND EXISTS (SELECT 1 FROM echeancier_annuel a WHERE a.contrat_id = e.contrat_id)
                 AND NOT EXISTS (SELECT 1 FROM prelevement p WHERE p.echeance_id = e.id)
                 ORDER BY e.date_echeance, e.id""",
-                (ligne, rang) -> new EcheanceDue(ligne.getLong("id"), ligne.getLong("contrat_id"),
+                (ligne, rang) -> new EcheanceDue(ligne.getLong(COLONNE_ID), ligne.getLong(COLONNE_CONTRAT_ID),
                         ligne.getDate("date_echeance").toLocalDate()),
                 Date.valueOf(jour));
     }
@@ -127,7 +130,7 @@ public class SuiviPrelevementRepository {
                 FROM contrat c JOIN mandat_sepa m ON m.id = c.mandat_sepa_id WHERE c.id = ?""",
                 (ligne, rang) -> {
                     Date premier = ligne.getDate("date_premier_prelevement");
-                    return new Mandat(ligne.getLong("id"), ligne.getString("iban_fin"),
+                    return new Mandat(ligne.getLong(COLONNE_ID), ligne.getString("iban_fin"),
                             premier == null ? null : premier.toLocalDate());
                 }, contratId).stream().findFirst();
     }
@@ -158,7 +161,7 @@ public class SuiviPrelevementRepository {
                 SELECT p.id, p.contrat_id, e.date_echeance, p.montant_ttc, p.resultat
                 FROM prelevement p JOIN echeance e ON e.id = p.echeance_id
                 WHERE p.id = ? AND p.notifie_le IS NULL FOR UPDATE OF p""",
-                (ligne, rang) -> new ANotifier(ligne.getLong("id"), ligne.getLong("contrat_id"),
+                (ligne, rang) -> new ANotifier(ligne.getLong(COLONNE_ID), ligne.getLong(COLONNE_CONTRAT_ID),
                         ligne.getDate("date_echeance").toLocalDate(), ligne.getBigDecimal("montant_ttc"),
                         "ACCEPTE".equals(ligne.getString("resultat"))), id).stream().findFirst();
     }
@@ -183,7 +186,7 @@ public class SuiviPrelevementRepository {
 
     private static Annee annee(java.sql.ResultSet ligne) throws java.sql.SQLException {
         Date prelevable = ligne.getDate("prelevable_a_partir_du");
-        return new Annee(ligne.getLong("id"), ligne.getLong("contrat_id"), ligne.getDate("debut_annee").toLocalDate(),
+        return new Annee(ligne.getLong(COLONNE_ID), ligne.getLong(COLONNE_CONTRAT_ID), ligne.getDate("debut_annee").toLocalDate(),
                 ligne.getBoolean("envoi_requis"), ligne.getTimestamp("envoye_le") != null,
                 prelevable == null ? null : prelevable.toLocalDate());
     }
