@@ -95,6 +95,34 @@ class EcheancierServiceTest {
                 .containsExactly(new BigDecimal("21.00"), new BigDecimal("39.50"));
     }
 
+    private LigneEcheance premiereEnregistree(String montant, boolean aLaSignature) {
+        LocalDate effet = date(2026, 12, 1);
+        net.checkconsulting.assuranceiard.api.model.Echeance premiere = enregistree(date(2027, 1, 5), "A_VENIR");
+        premiere.setMontantTtc(new BigDecimal(montant));
+        when(suivi.estEnregistre(ID)).thenReturn(true);
+        org.mockito.Mockito.lenient().when(suivi.enregistreeALaSignature(ID, effet)).thenReturn(aLaSignature);
+        when(echeances.findByContratIdOrderByDateEcheanceDescIdDesc(ID))
+                .thenReturn(List.of(enregistree(date(2027, 2, 5), "A_VENIR"), premiere));
+        List<LigneEcheance> lignes = service.de("ACTIF", habitation(effet, null, 5)).echeances();
+        // La mensualité suivante garde sa période d'un mois.
+        assertThat(lignes.getFirst().periodeDebut()).isEqualTo(date(2027, 2, 5));
+        return lignes.getLast();
+    }
+
+    @Test
+    void decisionPoLaPeriodeDeLEcheanceRegroupeeCouvreTousSesMois() {
+        LigneEcheance ligne = premiereEnregistree("37.00", true);
+
+        assertThat(ligne.periodeDebut()).isEqualTo(date(2026, 12, 1));
+        assertThat(ligne.periodeFin()).isEqualTo(date(2027, 2, 4));
+    }
+
+    @Test
+    void decisionPoUneEcheanceNonRegroupeeOuRattrapeeGardeSaPeriode() {
+        assertThat(premiereEnregistree("18.50", true).periodeDebut()).isEqualTo(date(2027, 1, 5));
+        assertThat(premiereEnregistree("37.00", false).periodeDebut()).isEqualTo(date(2027, 1, 5));
+    }
+
     @Test
     void us64Ac2UneAnneeCompleteCompteSesDouzeMensualites() {
         when(avenants.findByContratIdAndStatutOrderByDateEffetAscIdAsc(ID, "ACCEPTE")).thenReturn(List.of());

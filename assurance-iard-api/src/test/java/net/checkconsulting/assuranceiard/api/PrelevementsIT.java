@@ -227,8 +227,13 @@ class PrelevementsIT {
         long contrat = id("AE-PO-H05");
         jdbc.update("DELETE FROM echeancier_annuel WHERE contrat_id = ?", contrat);
         jdbc.update("DELETE FROM echeance WHERE contrat_id = ?", contrat);
-        // Signé deux jours avant l'effet : le prélèvement du premier mois tombe à moins de 14 jours.
-        jdbc.update("UPDATE contrat SET signe_le = date_effet - 2 WHERE id = ?", contrat);
+        // Effet au prochain 5 du mois, signé deux jours avant : le prélèvement du premier mois tombe à moins de 14 jours.
+        LocalDate effet = jourOuvre.withDayOfMonth(5);
+        while (!effet.isAfter(jourOuvre)) {
+            effet = effet.plusMonths(1);
+        }
+        jdbc.update("UPDATE contrat SET date_effet = ?, signe_le = ? WHERE id = ?", effet, effet.minusDays(2),
+                contrat);
 
         signature.apresSignature(contrat);
 
@@ -237,6 +242,18 @@ class PrelevementsIT {
                         && envoi.lignes().getFirst().montantTtc().compareTo(new java.math.BigDecimal("37.00")) == 0));
         assertThat(jdbc.queryForObject("SELECT SUM(montant_ttc) FROM echeance WHERE contrat_id = ?",
                 java.math.BigDecimal.class, contrat)).isEqualByComparingTo("222.00");
+
+        // La facture de cette échéance regroupée couvre depuis la date d'effet, sur les deux mois.
+        LocalDate preleve = effet.plusMonths(1);
+        while (!JoursOuvres.estOuvre(preleve)) {
+            preleve = preleve.plusDays(1);
+        }
+        horloge.placer(preleve);
+        traitement.executer();
+
+        assertThat(compter("SELECT COUNT(*) FROM facture WHERE contrat_id = ? AND montant_ttc = 37.00 "
+                + "AND periode_debut = ? AND periode_fin = ?", contrat, effet,
+                effet.plusMonths(2).minusDays(1))).isEqualTo(1);
     }
 
     @Test

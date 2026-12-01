@@ -49,6 +49,14 @@ public class SuiviPrelevementRepository {
                 "SELECT EXISTS (SELECT 1 FROM echeancier_annuel WHERE contrat_id = ?)", Boolean.class, contratId));
     }
 
+    /** Vrai si cette année a été enregistrée à la signature : un nouveau contrat, pas un rattrapage. */
+    public boolean enregistreeALaSignature(long contratId, LocalDate debut) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM echeancier_annuel
+                               WHERE contrat_id = ? AND debut_annee = ? AND origine = 'SIGNATURE')""",
+                Boolean.class, contratId, Date.valueOf(debut)));
+    }
+
     /** Contrats signés dont aucune année n'est encore enregistrée. */
     public List<Long> contratsAEnregistrer() {
         return jdbc.queryForList("""

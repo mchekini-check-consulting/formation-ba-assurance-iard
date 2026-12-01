@@ -151,9 +151,37 @@ public class EcheancierService {
                 AvenantRepository.ACCEPTE);
         Map<LocalDate, String> statutsEnBase = new HashMap<>();
         enBase.forEach(echeance -> statutsEnBase.putIfAbsent(echeance.getDateEcheance(), echeance.getStatut()));
-        return new CotisationsSuccessives(acceptes, contrat.tarif().cotisationMensuelle(),
-                contrat.tarif().cotisationAnnuelle(), annuel)
-                .appliquer(lignes, statutsEnBase, annuel ? Map.of() : regroupees(contrat, enBase));
+        CotisationsSuccessives cotisations = new CotisationsSuccessives(acceptes,
+                contrat.tarif().cotisationMensuelle(), contrat.tarif().cotisationAnnuelle(), annuel);
+        if (annuel) {
+            return cotisations.appliquer(lignes, statutsEnBase);
+        }
+        return avecPeriodeRegroupee(contrat, cotisations,
+                cotisations.appliquer(lignes, statutsEnBase, regroupees(contrat, enBase)));
+    }
+
+    /**
+     * US-64, décision PO : la première échéance d'un nouveau contrat qui regroupe plusieurs mois (elle dépasse la
+     * cotisation en vigueur à sa date) couvre depuis la date d'effet : sa période, et donc sa facture, les affiche tous.
+     */
+    private List<LigneEcheance> avecPeriodeRegroupee(DonneesContrat contrat, CotisationsSuccessives cotisations,
+            List<LigneEcheance> lignes) {
+        LocalDate effet = contrat.tarif().dateEffet();
+        Integer jour = contrat.paiement().jourPrelevement();
+        if (jour == null || contrat.tarif().cotisationMensuelle() == null) {
+            return lignes;
+        }
+        LigneEcheance premiere = lignes.stream().filter(ligne -> !ligne.date().isBefore(effet))
+                .min(Comparator.comparing(LigneEcheance::date)).orElse(null);
+        if (premiere == null
+                || PremierPrelevementService.mensualitesDuPremier(effet, jour, premiere.date()) == 1
+                || premiere.montantTtc().compareTo(cotisations.enVigueur(premiere.date())) <= 0
+                || !suivi.enregistreeALaSignature(contrat.id(), effet)) {
+            return lignes;
+        }
+        LigneEcheance regroupee = new LigneEcheance(premiere.date(), premiere.montantTtc(), premiere.statut(), effet,
+                premiere.periodeFin());
+        return lignes.stream().map(ligne -> ligne.equals(premiere) ? regroupee : ligne).toList();
     }
 
     /**

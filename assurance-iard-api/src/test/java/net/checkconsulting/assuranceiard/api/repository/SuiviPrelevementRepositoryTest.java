@@ -57,6 +57,7 @@ class SuiviPrelevementRepositoryTest {
     void sansLigneToutEstFauxOuVide() {
         assertThat(suivi.estEnregistre(1L)).isFalse();
         assertThat(suivi.mandatRevoque(1L)).isFalse();
+        assertThat(suivi.enregistreeALaSignature(1L, JOUR)).isFalse();
         assertThat(suivi.verrouillerEcheanceAPrelever(1L)).isFalse();
         assertThat(suivi.contratsAEnregistrer()).isEmpty();
         assertThat(suivi.contratsEnregistres()).isEmpty();
