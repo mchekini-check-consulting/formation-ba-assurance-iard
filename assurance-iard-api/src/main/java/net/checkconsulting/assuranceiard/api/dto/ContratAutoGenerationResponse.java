@@ -13,5 +13,6 @@ public record ContratAutoGenerationResponse(
         String prenom,
         String nom,
         LocalDate premierPrelevement,
+        // Montant du premier prélèvement : plusieurs mensualités s'il en regroupe (US-64).
         BigDecimal montantMensuel) {
 }

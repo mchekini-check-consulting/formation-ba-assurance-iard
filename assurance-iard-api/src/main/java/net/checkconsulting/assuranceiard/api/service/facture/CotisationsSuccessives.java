@@ -41,6 +41,12 @@ final class CotisationsSuccessives {
 
     /** Les lignes, avec le montant en vigueur à leur date ; {@code statutsEnBase} : statut des échéances enregistrées. */
     List<LigneEcheance> appliquer(List<LigneEcheance> lignes, Map<LocalDate, String> statutsEnBase) {
+        return appliquer(lignes, statutsEnBase, Map.of());
+    }
+
+    /** US-64 : {@code regroupees} donne le nombre de mensualités d'une échéance qui en regroupe plusieurs. */
+    List<LigneEcheance> appliquer(List<LigneEcheance> lignes, Map<LocalDate, String> statutsEnBase,
+            Map<LocalDate, Integer> regroupees) {
         if (acceptes.isEmpty()) {
             return lignes;
         }
@@ -49,9 +55,19 @@ final class CotisationsSuccessives {
             String statutEnBase = statutsEnBase.get(ligne.date());
             boolean garde = statutEnBase != null
                     && (!EcheancierService.A_VENIR.equals(statutEnBase) || ligne.date().isBefore(premierEffet));
-            return garde ? ligne : new LigneEcheance(ligne.date(), enVigueur(ligne.date()), ligne.statut(),
+            return garde ? ligne : new LigneEcheance(ligne.date(),
+                    montant(ligne.date(), regroupees.getOrDefault(ligne.date(), 1)), ligne.statut(),
                     ligne.periodeDebut(), ligne.periodeFin());
         }).toList();
+    }
+
+    /** La somme des mensualités de l'échéance, chacune à la cotisation en vigueur pour son mois. */
+    private BigDecimal montant(LocalDate date, int mensualites) {
+        BigDecimal total = enVigueur(date);
+        for (int rang = 1; rang < mensualites; rang++) {
+            total = total.add(enVigueur(date.minusMonths(rang)));
+        }
+        return total;
     }
 
     /** Cotisation de l'échéance à cette date : l'ancienne d'un avenant qui prend effet après elle, sinon l'actuelle. */

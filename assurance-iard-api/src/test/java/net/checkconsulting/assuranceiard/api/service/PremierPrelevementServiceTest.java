@@ -29,4 +29,17 @@ class PremierPrelevementServiceTest {
     void calculeLePremierJourPossible(LocalDate debut, int jour, LocalDate signature, LocalDate attendu) {
         assertThat(service.calculer(debut, jour, signature)).isEqualTo(attendu);
     }
+
+    @org.junit.jupiter.api.Test
+    void us64NombreDeMensualitesDuPremierPrelevement() {
+        java.time.LocalDate effet = java.time.LocalDate.of(2026, 3, 1);
+        org.assertj.core.api.Assertions.assertThat(java.util.stream.Stream.of(
+                        java.time.LocalDate.of(2026, 3, 10), java.time.LocalDate.of(2026, 4, 10),
+                        java.time.LocalDate.of(2026, 5, 10), java.time.LocalDate.of(2027, 5, 10))
+                .map(premier -> PremierPrelevementService.mensualitesDuPremier(effet, 10, premier)))
+                .containsExactly(1, 2, 3, 1);
+        // Effet après le jour choisi : le premier mois d'assurance va jusqu'au 10/04 inclus.
+        org.assertj.core.api.Assertions.assertThat(PremierPrelevementService.mensualitesDuPremier(
+                java.time.LocalDate.of(2026, 3, 20), 10, java.time.LocalDate.of(2026, 4, 10))).isEqualTo(1);
+    }
 }

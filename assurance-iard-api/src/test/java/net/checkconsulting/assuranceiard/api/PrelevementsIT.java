@@ -88,6 +88,8 @@ class PrelevementsIT {
     @Autowired
     private EnregistrementEcheances enregistrement;
     @Autowired
+    private net.checkconsulting.assuranceiard.api.service.prelevement.EcheancierALaSignature signature;
+    @Autowired
     private EcheancierService echeancier;
     @Autowired
     private DonneesContratRepository donneesContrat;
@@ -217,6 +219,24 @@ class PrelevementsIT {
                     java.math.BigDecimal.class, contrat))
                     .isEqualByComparingTo(code.startsWith("H") ? "222.00" : "504.00");
         }
+    }
+
+    @Test
+    void decisionPoALaSignatureLEcheancierEnvoyeRegroupeLeMoisNonPreleve() {
+        copierLaRecette("PO-", "UF-0");
+        long contrat = id("AE-PO-H05");
+        jdbc.update("DELETE FROM echeancier_annuel WHERE contrat_id = ?", contrat);
+        jdbc.update("DELETE FROM echeance WHERE contrat_id = ?", contrat);
+        // Signé deux jours avant l'effet : le prélèvement du premier mois tombe à moins de 14 jours.
+        jdbc.update("UPDATE contrat SET signe_le = date_effet - 2 WHERE id = ?", contrat);
+
+        signature.apresSignature(contrat);
+
+        verify(courriels).envoyerEcheancier(anyString(), anyString(), argThat(envoi ->
+                envoi.numeroContrat().equals("AE-PO-H05") && envoi.lignes().size() == 11
+                        && envoi.lignes().getFirst().montantTtc().compareTo(new java.math.BigDecimal("37.00")) == 0));
+        assertThat(jdbc.queryForObject("SELECT SUM(montant_ttc) FROM echeance WHERE contrat_id = ?",
+                java.math.BigDecimal.class, contrat)).isEqualByComparingTo("222.00");
     }
 
     @Test

@@ -73,6 +73,29 @@ class EcheancierServiceTest {
     }
 
     @Test
+    void us64UnAvenantRecalculeLaPremiereEcheanceRegroupeeMoisParMois() {
+        when(suivi.estEnregistre(ID)).thenReturn(true);
+        net.checkconsulting.assuranceiard.api.model.Echeance regroupee = enregistree(date(2026, 4, 10), "A_VENIR");
+        regroupee.setMontantTtc(new BigDecimal("37.00"));
+        when(echeances.findByContratIdOrderByDateEcheanceDescIdDesc(ID))
+                .thenReturn(List.of(enregistree(date(2026, 5, 10), "A_VENIR"), regroupee));
+        net.checkconsulting.assuranceiard.api.model.Avenant avenant =
+                new net.checkconsulting.assuranceiard.api.model.Avenant();
+        avenant.setDateEffet(date(2026, 3, 20));
+        avenant.setPrimeAvantTtc(new BigDecimal("18.50"));
+        avenant.setPrimeApresTtc(new BigDecimal("21.00"));
+        when(avenants.findByContratIdAndStatutOrderByDateEffetAscIdAsc(ID, "ACCEPTE")).thenReturn(List.of(avenant));
+
+        Echeancier echeancier = service.de("ACTIF", contrat("HABITATION", EFFET, null, "MENSUEL", 10, "21.00",
+                List.of()));
+
+        // Mars à l'ancienne cotisation (18,50), avril à la nouvelle (21,00), puis mai à 21,00.
+        assertThat(echeancier.echeances()).extracting(LigneEcheance::montantTtc)
+                .usingElementComparator(BigDecimal::compareTo)
+                .containsExactly(new BigDecimal("21.00"), new BigDecimal("39.50"));
+    }
+
+    @Test
     void us64Ac2UneAnneeCompleteCompteSesDouzeMensualites() {
         when(avenants.findByContratIdAndStatutOrderByDateEffetAscIdAsc(ID, "ACCEPTE")).thenReturn(List.of());
 

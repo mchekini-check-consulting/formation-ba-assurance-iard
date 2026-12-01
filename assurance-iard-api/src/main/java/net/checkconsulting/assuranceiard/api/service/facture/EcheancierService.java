@@ -152,7 +152,29 @@ public class EcheancierService {
         Map<LocalDate, String> statutsEnBase = new HashMap<>();
         enBase.forEach(echeance -> statutsEnBase.putIfAbsent(echeance.getDateEcheance(), echeance.getStatut()));
         return new CotisationsSuccessives(acceptes, contrat.tarif().cotisationMensuelle(),
-                contrat.tarif().cotisationAnnuelle(), annuel).appliquer(lignes, statutsEnBase);
+                contrat.tarif().cotisationAnnuelle(), annuel)
+                .appliquer(lignes, statutsEnBase, annuel ? Map.of() : regroupees(contrat, enBase));
+    }
+
+    /**
+     * US-64 : la première échéance enregistrée si elle regroupe plusieurs mensualités (elle vaut alors ce multiple de
+     * la suivante), avec leur nombre.
+     */
+    private static Map<LocalDate, Integer> regroupees(DonneesContrat contrat, List<Echeance> enBase) {
+        LocalDate effet = contrat.tarif().dateEffet();
+        Integer jour = contrat.paiement().jourPrelevement();
+        List<Echeance> premieres = enBase.stream()
+                .sorted(Comparator.comparing(Echeance::getDateEcheance)).limit(2).toList();
+        if (jour == null || premieres.size() < 2) {
+            return Map.of();
+        }
+        Echeance premiere = premieres.getFirst();
+        int mensualites = PremierPrelevementService.mensualitesDuPremier(effet, jour, premiere.getDateEcheance());
+        boolean regroupee = mensualites > 1 && premiere.getMontantTtc() != null
+                && premieres.getLast().getMontantTtc() != null
+                && premiere.getMontantTtc().compareTo(
+                        premieres.getLast().getMontantTtc().multiply(BigDecimal.valueOf(mensualites))) == 0;
+        return regroupee ? Map.of(premiere.getDateEcheance(), mensualites) : Map.of();
     }
 
     /**

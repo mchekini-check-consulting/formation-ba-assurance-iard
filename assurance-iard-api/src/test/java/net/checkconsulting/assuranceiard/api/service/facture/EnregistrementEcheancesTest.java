@@ -111,6 +111,39 @@ class EnregistrementEcheancesTest {
         verify(suivi).enregistrerAnnee(ID, date(2026, 3, 1), "RATTRAPAGE", false, HORLOGE.instant());
     }
 
+    private List<BigDecimal> montantsEnregistres(LocalDate premiere, Origine origine) {
+        contrat("ACTIF", habitation(EFFET, null, 10));
+        when(calcul.detail(any(), any())).thenAnswer(appel -> new RepartitionTaxe.Detail(List.of(),
+                appel.getArgument(1), BigDecimal.ZERO, appel.getArgument(1)));
+        calculees(ligne(premiere.plusMonths(1), "A_VENIR"), ligne(premiere, "A_VENIR"));
+
+        service.enregistrer(ID, origine);
+
+        ArgumentCaptor<Echeance> saved = ArgumentCaptor.forClass(Echeance.class);
+        verify(echeances, times(2)).save(saved.capture());
+        return saved.getAllValues().stream().map(Echeance::getMontantTtc).toList();
+    }
+
+    @Test
+    void decisionPoPremierPrelevementRepousseIlRegroupeLeMoisNonPreleve() {
+        // Effet le 01/03, premier prélèvement le 10/04 : le 10/03 n'est pas prélevé.
+        assertThat(montantsEnregistres(date(2026, 4, 10), Origine.SIGNATURE))
+                .usingElementComparator(BigDecimal::compareTo)
+                .containsExactly(new BigDecimal("18.50"), new BigDecimal("37.00"));
+    }
+
+    @Test
+    void decisionPoAucunRegroupementDansLePremierMois() {
+        assertThat(montantsEnregistres(date(2026, 3, 10), Origine.SIGNATURE))
+                .containsOnly(new BigDecimal("18.50"));
+    }
+
+    @Test
+    void decisionPoLeRattrapageNeRegroupeRien() {
+        assertThat(montantsEnregistres(date(2026, 4, 10), Origine.RATTRAPAGE))
+                .containsOnly(new BigDecimal("18.50"));
+    }
+
     @Test
     void ac6UneSeuleFois() {
         when(suivi.estEnregistre(ID)).thenReturn(true);

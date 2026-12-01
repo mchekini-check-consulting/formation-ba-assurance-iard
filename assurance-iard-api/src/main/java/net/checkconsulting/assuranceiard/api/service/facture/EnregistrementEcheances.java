@@ -1,5 +1,7 @@
 package net.checkconsulting.assuranceiard.api.service.facture;
 
+import net.checkconsulting.assuranceiard.api.service.PremierPrelevementService;
+import java.util.Comparator;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -66,7 +68,7 @@ public class EnregistrementEcheances {
         }
         LocalDate aujourdhui = aujourdhui();
         LocalDate effet = donnees.tarif().dateEffet();
-        List<LigneEcheance> lignes = echeancier.de(contrat.getStatut(), donnees).echeances();
+        List<LigneEcheance> calculees = echeancier.de(contrat.getStatut(), donnees).echeances();
         List<Echeance> enBase = echeances.findByContratIdOrderByDateEcheanceDescIdDesc(contratId);
         if (origine == Origine.RATTRAPAGE) {
             enBase.stream()
@@ -77,12 +79,16 @@ public class EnregistrementEcheances {
                         echeances.save(echeance);
                     });
         }
+        // Décision PO, nouveaux contrats seulement (en auto, les échéances sont créées ainsi dès la génération).
+        List<LigneEcheance> lignes = origine == Origine.SIGNATURE && enBase.isEmpty()
+                ? premiereRegroupee(donnees, calculees) : calculees;
         // Décision BA : en auto, avec des échéances déjà annoncées, aucun mois n'est ajouté avant le premier annoncé.
         LocalDate premierAnnonce = enBase.isEmpty() || !DonneesContrat.AUTO.equals(donnees.produit()) ? null
                 : suivi.mandat(contratId).map(SuiviPrelevementRepository.Mandat::premierPrelevement).orElse(null);
-        inserer(donnees, lignes.stream()
+        List<LigneEcheance> retenues = lignes.stream()
                 .filter(ligne -> premierAnnonce == null || !ligne.date().isBefore(premierAnnonce))
-                .toList(), enBase);
+                .toList();
+        inserer(donnees, retenues, enBase);
         LocalDate courante = EcheancierService.debutAnnee(effet, aujourdhui.isAfter(effet) ? aujourdhui : effet);
         List<LocalDate> annees = new ArrayList<>(lignes.stream()
                 .map(ligne -> EcheancierService.debutAnnee(effet, ligne.date()))
@@ -94,6 +100,23 @@ public class EnregistrementEcheances {
         annees.forEach(debut -> suivi.enregistrerAnnee(contratId, debut, origine.name(),
                 aEnvoyer && debut.equals(courante), horloge.instant()));
         return Resultat.ENREGISTRE;
+    }
+
+    /** La première échéance porte aussi les mensualités des mois d'assurance qui ne sont pas prélevés. */
+    private static List<LigneEcheance> premiereRegroupee(DonneesContrat donnees, List<LigneEcheance> lignes) {
+        Optional<LigneEcheance> premiere = lignes.stream().min(Comparator.comparing(LigneEcheance::date));
+        if (premiere.isEmpty()) {
+            return lignes;
+        }
+        int mensualites = PremierPrelevementService.mensualitesDuPremier(donnees.tarif().dateEffet(),
+                donnees.paiement().jourPrelevement(), premiere.get().date());
+        return lignes.stream()
+                .map(ligne -> ligne.date().equals(premiere.get().date())
+                        ? new LigneEcheance(ligne.date(),
+                                ligne.montantTtc().multiply(BigDecimal.valueOf(mensualites)), ligne.statut(),
+                                ligne.periodeDebut(), ligne.periodeFin())
+                        : ligne)
+                .toList();
     }
 
     /**
