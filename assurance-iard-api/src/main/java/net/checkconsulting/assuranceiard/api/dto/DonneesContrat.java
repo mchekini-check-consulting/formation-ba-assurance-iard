@@ -25,7 +25,14 @@ public record DonneesContrat(
     public static final String HABITATION = "HABITATION";
     public static final String AUTO = "AUTO";
 
-    public record Souscripteur(String civilite, String prenom, String nom) {
+    /** Le souscripteur et son adresse personnelle (US-66), vide si elle n'est pas connue. */
+    public record Souscripteur(String civilite, String prenom, String nom, String adresse, String codePostal,
+            String ville) {
+
+        /** Souscripteur dont l'adresse personnelle n'est pas connue. */
+        public Souscripteur(String civilite, String prenom, String nom) {
+            this(civilite, prenom, nom, null, null, null);
+        }
     }
 
     public record Logement(String type, Integer surface, String adresse, String codePostal, String ville) {

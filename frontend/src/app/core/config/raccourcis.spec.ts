@@ -130,7 +130,7 @@ describe('navigation et tuiles (US-18, maquette)', () => {
     modifierGaranties: '/garanties',
   };
 
-  it('masque Mon compte tant que son US n’est pas livrée ; US-22 et US-24 : Mes factures et Mes sinistres sont livrées', () => {
+  it('US-22, US-24 et US-66 : Mes factures, Mes sinistres et Mon compte sont livrés', () => {
     expect(navigationClient().map((e) => e.libelle)).toEqual([
       'Tableau de bord',
       'Mes contrats',
@@ -138,6 +138,7 @@ describe('navigation et tuiles (US-18, maquette)', () => {
       'Mes documents',
       'Mes factures',
       'Mes sinistres',
+      'Mon compte',
     ]);
     expect(navigationClient().find((e) => e.libelle === 'Mes factures')).toEqual({
       libelle: 'Mes factures',
@@ -149,7 +150,18 @@ describe('navigation et tuiles (US-18, maquette)', () => {
       adresse: '/espace-client/sinistres',
       rubrique: 'SINISTRES',
     });
-    expect(LIVRAISONS.monCompte).toBe(false);
+    // US-66 : réservé aux clients, avec le droit exigé par la page.
+    expect(navigationClient().find((e) => e.libelle === 'Mon compte')).toEqual({
+      libelle: 'Mon compte',
+      adresse: '/espace-client/mon-compte',
+      rubrique: 'CONTRATS',
+      profils: ['PROSPECT', 'ASSURE'],
+    });
+  });
+
+  it('une fonction pas encore livrée est masquée', () => {
+    const sansMonCompte = { ...LIVRAISONS, monCompte: false };
+    expect(navigationClient(sansMonCompte).map((e) => e.libelle)).not.toContain('Mon compte');
   });
 
   it('affiche les liens dans l’ordre de la maquette une fois livrés', () => {

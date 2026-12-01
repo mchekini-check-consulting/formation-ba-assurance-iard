@@ -199,6 +199,30 @@ class RegenerationContratServiceTest {
     }
 
     @Test
+    void us66UnChangementDeCoordonneesNeRegenereNiUnContratASignerNiUnContratPlusEnVigueur() {
+        for (String statut : List.of("EN_ATTENTE_DE_SIGNATURE", "RESILIE", "RENONCE")) {
+            assertThat(RegenerationContratService.estRegenerable(statut, MotifRegeneration.COORDONNEES)).isFalse();
+        }
+        for (String statut : List.of("EN_ATTENTE_EFFET", "ACTIF", "ACTIF_JUSTIFICATIFS_ATTENDUS",
+                "AVENANT_EN_ATTENTE", "IMPAYE", "SUSPENDU", "RESILIATION_EN_COURS")) {
+            assertThat(RegenerationContratService.estRegenerable(statut, MotifRegeneration.COORDONNEES)).isTrue();
+        }
+        // Les autres déclencheurs ne changent pas.
+        assertThat(RegenerationContratService.estRegenerable("EN_ATTENTE_DE_SIGNATURE", MotifRegeneration.AVENANT))
+                .isTrue();
+    }
+
+    @Test
+    void us66RegenererSansEnvoiCreeLaVersionSansEnvoyerDEmail() {
+        Document document = service.regenererSansEnvoi(3L, MotifRegeneration.COORDONNEES);
+
+        assertThat(document.getVersion()).isEqualTo(2);
+        verify(generation).generer(
+                DemandeDocument.duContrat(TypeDocument.CONDITIONS_PARTICULIERES, 3L, "COORDONNEES"));
+        verifyNoInteractions(envoi);
+    }
+
+    @Test
     void deuxDemandesSimultaneesLaSecondeEstRefuseeClairement() {
         when(generation.generer(any())).thenThrow(new DataIntegrityViolationException("uk_document_en_vigueur"));
 

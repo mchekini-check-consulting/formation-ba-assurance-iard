@@ -55,7 +55,11 @@ export class CadreEspace {
 
   protected readonly navigation = computed(() => {
     this.connexion.droitsClient();
-    return navigationClient().filter((entree) => !entree.rubrique || this.peut(entree.rubrique));
+    const profil = this.connexion.profilClient() ?? '';
+    return navigationClient().filter(
+      (entree) =>
+        (!entree.rubrique || this.peut(entree.rubrique)) && (!entree.profils || entree.profils.includes(profil)),
+    );
   });
 
   /** Liens du back-office autorisés : profils internes seulement (le bloc n'est pas affiché sinon). */

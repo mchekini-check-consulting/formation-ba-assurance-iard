@@ -1,4 +1,5 @@
 import { ContratResume, Produit } from '../model/contrat';
+import { PROFILS_CLIENTS } from '../model/droits';
 import { ActionContrat, decrireStatut } from '../model/statut-contrat';
 
 /**
@@ -18,8 +19,8 @@ export const LIVRAISONS = {
   sinistres: true,
   /** US-24 : livrée (Déclarer un sinistre : tuile, raccourci des contrats ouverts à la déclaration) */
   declarerSinistre: true,
-  /** Page « Mon compte » (pas encore développée) */
-  monCompte: false,
+  /** US-66 : livrée (Mon compte, dans la barre latérale, pour les profils Prospect et Assuré) */
+  monCompte: true,
 };
 
 /** Adresse des pages des fonctions livrées (à renseigner à la livraison). */
@@ -37,6 +38,8 @@ export const ADRESSES: Partial<Record<keyof typeof LIVRAISONS, string>> = {
   sinistres: '/espace-client/sinistres',
   /** US-24 : étape 1 de la déclaration ; le raccourci d'un contrat ajoute ?contrat=<numéro>. */
   declarerSinistre: '/espace-client/sinistres/declarer',
+  /** US-66 : informations personnelles. */
+  monCompte: '/espace-client/mon-compte',
 };
 
 /** US-24, AC1 : un contrat résilié reste ouvert à la déclaration 2 ans après sa date de fin. */
@@ -178,12 +181,12 @@ function siLivree(fonction: keyof typeof LIVRAISONS, libelle: string, livraisons
 
 /**
  * Navigation client, dans l'ordre de la maquette. Les droits du profil (US-04) sont vérifiés par l'écran :
- * `rubrique` indique le droit de consultation nécessaire.
+ * `rubrique` indique le droit de consultation nécessaire, `profils` les seuls profils qui voient l'entrée.
  */
 export function navigationClient(
   livraisons = LIVRAISONS,
   adresses = ADRESSES,
-): (Entree & { rubrique?: 'CONTRATS' | 'DEVIS' | 'DOCUMENTS' | 'SINISTRES' })[] {
+): (Entree & { rubrique?: 'CONTRATS' | 'DEVIS' | 'DOCUMENTS' | 'SINISTRES'; profils?: readonly string[] })[] {
   return [
     { libelle: 'Tableau de bord', adresse: '/espace-client', exacte: true },
     { libelle: 'Mes contrats', adresse: '/espace-client/contrats', rubrique: 'CONTRATS' as const },
@@ -192,7 +195,12 @@ export function navigationClient(
     { libelle: 'Mes documents', adresse: '/espace-client/documents', rubrique: 'DOCUMENTS' as const },
     ...siLivree('factures', 'Mes factures', livraisons, adresses).map((e) => ({ ...e, rubrique: 'CONTRATS' as const })),
     ...siLivree('sinistres', 'Mes sinistres', livraisons, adresses).map((e) => ({ ...e, rubrique: 'SINISTRES' as const })),
-    ...siLivree('monCompte', 'Mon compte', livraisons, adresses),
+    // US-66 (décision BA) : « Mon compte » pour les clients seulement, pas pour les profils internes.
+    ...siLivree('monCompte', 'Mon compte', livraisons, adresses).map((e) => ({
+      ...e,
+      rubrique: 'CONTRATS' as const,
+      profils: PROFILS_CLIENTS,
+    })),
   ];
 }
 

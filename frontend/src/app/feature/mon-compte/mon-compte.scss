@@ -1,0 +1,55 @@
+.mon-compte {
+  &__formulaire {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  &__succes {
+    margin: 0;
+    color: #1f6b3a;
+    font-weight: 600;
+  }
+}
+
+.civilite {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+
+  &__option {
+    min-height: 48px;
+    border: 1.5px solid var(--gris);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--texte);
+    font: inherit;
+    cursor: pointer;
+
+    &--actif {
+      border-color: var(--rouge);
+      background: var(--rose);
+      color: var(--rouge);
+      font-weight: 600;
+    }
+  }
+}
+
+.non-modifiables {
+  dl {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  dd {
+    margin: 0 0 8px;
+  }
+}

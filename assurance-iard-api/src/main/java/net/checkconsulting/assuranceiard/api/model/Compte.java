@@ -57,6 +57,16 @@ public class Compte {
     @Column(length = 10)
     private String telephone;
 
+    /** US-66 : adresse personnelle, saisie dans « Mon compte » (vide tant que le client ne l'a pas enregistrée). */
+    @Column(length = 255)
+    private String adresse;
+
+    @Column(name = "code_postal", length = 5)
+    private String codePostal;
+
+    @Column(length = 100)
+    private String ville;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private Profil profil = Profil.PROSPECT;
