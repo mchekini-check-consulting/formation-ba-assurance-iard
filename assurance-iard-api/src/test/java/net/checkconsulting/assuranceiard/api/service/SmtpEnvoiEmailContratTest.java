@@ -108,6 +108,22 @@ class SmtpEnvoiEmailContratTest {
         assertThat(texteEmail(mime)).contains("Bonjour M. Jean Dupont,");
     }
 
+    @Test
+    void us64LEcheancierDUs31GardeSonContenuEtAnnonceLeJourNonOuvre() throws Exception {
+        MimeMessage mime = new MimeMessage((Session) null);
+        when(mailSender.createMimeMessage()).thenReturn(mime);
+
+        service.envoyerMandatSepa(
+                "client@example.com", "M.", "Jean", "Dupont",
+                "AUTO-2026-000001", LocalDate.of(2026, 12, 15),
+                new BigDecimal("42.50"), new byte[1]);
+
+        assertThat(texteEmail(mime))
+                .contains("l'échéancier de vos cotisations", "15/12/2026", "42,50",
+                        "Ce document vaut pré-notification des prélèvements SEPA.",
+                        "Si ce jour n'est pas ouvré, le prélèvement a lieu le jour ouvré suivant.");
+    }
+
     private static String texteEmail(MimeMessage mime) throws Exception {
         return extraireTexte(mime.getContent());
     }

@@ -39,6 +39,7 @@ import net.checkconsulting.assuranceiard.api.repository.MandatSepaRepository;
 import net.checkconsulting.assuranceiard.api.repository.RecommandationDevisRepository;
 import net.checkconsulting.assuranceiard.api.repository.TarifDevisRepository;
 import net.checkconsulting.assuranceiard.api.service.document.ConditionsParticulieresALaSignature;
+import net.checkconsulting.assuranceiard.api.service.prelevement.EcheancierALaSignature;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -70,6 +71,7 @@ public class ContratService {
     private final DocumentRepository documentRepository;
     private final ConnexionProperties proprietes;
     private final Clock horloge;
+    private final EcheancierALaSignature echeancierALaSignature;
 
     /** Idempotent : renvoie le contrat existant si déjà généré pour ce dossier. */
     @LogMetier(champs = {"demande.typeLogement", "demande.surface", "demande.franchise"})
@@ -125,6 +127,8 @@ public class ContratService {
         devenirAssure(compte);
         // US-21, AC4 : V1 des conditions particulières, créée après l'enregistrement de la signature (sans la bloquer).
         conditionsParticulieres.creerApresSignature(contrat.getId());
+        // US-64, AC1 : échéances enregistrées et échéancier envoyé, après la signature.
+        echeancierALaSignature.apresSignature(contrat.getId());
         // US-17, AC2 : attestation, mandat SEPA, fiche conseil, puis e-mail de confirmation avec les documents.
         confirmation.confirmerApresSignature(contrat.getId(), new EnvoiConfirmationHabitation.Confirmation(
                 compte.getEmail(), compte.getPrenom(), contrat.getNumero(), contrat.getDateEffet(),

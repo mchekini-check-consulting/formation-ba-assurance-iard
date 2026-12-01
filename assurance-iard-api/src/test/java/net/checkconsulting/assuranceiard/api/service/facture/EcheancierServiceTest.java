@@ -44,15 +44,53 @@ class EcheancierServiceTest {
     @Mock
     private AvenantRepository avenants;
 
+    @Mock
+    private net.checkconsulting.assuranceiard.api.repository.SuiviPrelevementRepository suivi;
+
     private EcheancierService service;
 
     @BeforeEach
     void preparer() {
-        service = new EcheancierService(echeances, avenants, donneesContrat, new PremierPrelevementService(), HORLOGE);
+        service = new EcheancierService(echeances, avenants, donneesContrat, new PremierPrelevementService(), HORLOGE,
+                suivi);
     }
 
     private static LocalDate date(int annee, int mois, int jour) {
         return LocalDate.of(annee, mois, jour);
+    }
+
+    @Test
+    void us64Ac5ContratEnregistreSeulesLesEcheancesEnBaseSontAffichees() {
+        when(suivi.estEnregistre(ID)).thenReturn(true);
+        when(echeances.findByContratIdOrderByDateEcheanceDescIdDesc(ID)).thenReturn(List.of(
+                enregistree(date(2026, 12, 10), "A_VENIR"), enregistree(date(2026, 11, 10), "IMPAYEE"),
+                enregistree(date(2026, 10, 10), "PAYEE")));
+
+        // Résilié au 01/12 : plus rien à venir ensuite, le passé reste affiché. Aucun mois calculé.
+        Echeancier echeancier = service.de("RESILIATION_EN_COURS", habitation(EFFET, date(2026, 12, 1), 10));
+
+        assertThat(echeancier.echeances()).extracting(LigneEcheance::statut).containsExactly("IMPAYEE", "PAYEE");
+    }
+
+    @Test
+    void us64Ac2UneAnneeCompleteCompteSesDouzeMensualites() {
+        when(avenants.findByContratIdAndStatutOrderByDateEffetAscIdAsc(ID, "ACCEPTE")).thenReturn(List.of());
+
+        List<LigneEcheance> lignes = service.anneeComplete(habitation(EFFET, null, 10), date(2027, 3, 1),
+                List.of(enregistree(date(2027, 3, 10), "A_VENIR")));
+
+        assertThat(lignes).hasSize(12).extracting(LigneEcheance::date)
+                .contains(date(2027, 3, 10), date(2028, 2, 10));
+    }
+
+    private static net.checkconsulting.assuranceiard.api.model.Echeance enregistree(LocalDate date,
+            String statut) {
+        net.checkconsulting.assuranceiard.api.model.Echeance echeance =
+                new net.checkconsulting.assuranceiard.api.model.Echeance();
+        echeance.setDateEcheance(date);
+        echeance.setMontantTtc(new BigDecimal("18.50"));
+        echeance.setStatut(statut);
+        return echeance;
     }
 
     @Test

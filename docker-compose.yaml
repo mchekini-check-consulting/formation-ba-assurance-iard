@@ -43,6 +43,8 @@ services:
       SMTP_PORT: "1025"
       SMTP_TLS: "false"
       MAIL_FROM: noreply@assureasy.fr
+      # US-64 : "0 * * * * *" pour lancer les prélèvements chaque minute pendant la recette.
+      PRELEVEMENTS_CRON: ${PRELEVEMENTS_CRON:-0 0 8 * * *}
       MOTEUR_TARIFAIRE_URL: http://moteurtarifaire:8081
     ports:
       - "8080:8080"

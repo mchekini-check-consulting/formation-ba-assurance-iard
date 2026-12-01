@@ -96,6 +96,7 @@ public class ModeleMandatSepaAuto implements ModeleDocument {
         lignes.add("Total annuel : "
                 + String.format(Locale.FRANCE, FORMAT_MONTANT,
                         montant.multiply(BigDecimal.valueOf(echeances.size()))));
+        lignes.add(MandatService.MENTION_JOUR_NON_OUVRE);
         lignes.add("Ce document vaut pré-notification des prélèvements SEPA.");
         lignes.add("Simplification du prototype : aucun prorata pour le premier prélèvement.");
         return new ContenuDocument.Section("Échéancier des prélèvements", lignes);

@@ -67,7 +67,8 @@ class ContratServiceTest {
             sessionService, dossiers, contrats, mandats, recommandations, tarifDevis, tarifsRetenus,
             codeSignatureService, conditionsParticulieres, confirmation, documents,
             new ConnexionProperties(false, "https://ecran.exemple"),
-            Clock.fixed(MAINTENANT, ZoneOffset.UTC));
+            Clock.fixed(MAINTENANT, ZoneOffset.UTC),
+            mock(net.checkconsulting.assuranceiard.api.service.prelevement.EcheancierALaSignature.class));
 
     private final Compte compte = new Compte();
     private final DossierSouscription dossier = new DossierSouscription();

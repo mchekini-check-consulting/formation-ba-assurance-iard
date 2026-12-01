@@ -63,7 +63,8 @@ public class ModeleMandatSepaHabitation implements ModeleDocument {
                         "Récurrent, mensuel",
                         "Jour de prélèvement : le " + mandat.jourPrelevement() + " du mois",
                         "Premier prélèvement : " + MiseEnForme.date(mandat.premierPrelevement()),
-                        "Date de signature : " + MiseEnForme.date(mandat.signature())),
+                        "Date de signature : " + MiseEnForme.date(mandat.signature()),
+                        MandatService.MENTION_JOUR_NON_OUVRE),
                 new ContenuDocument.Section("Droits du débiteur",
                         "Remboursement possible d'un prélèvement autorisé sous 8 semaines.",
                         "Remboursement possible sous 13 mois si le prélèvement n'a pas été autorisé.")));

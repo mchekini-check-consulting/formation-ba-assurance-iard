@@ -22,6 +22,7 @@ import net.checkconsulting.assuranceiard.api.model.Echeance;
 import net.checkconsulting.assuranceiard.api.repository.AvenantRepository;
 import net.checkconsulting.assuranceiard.api.repository.DonneesContratRepository;
 import net.checkconsulting.assuranceiard.api.repository.EcheanceRepository;
+import net.checkconsulting.assuranceiard.api.repository.SuiviPrelevementRepository;
 import net.checkconsulting.assuranceiard.api.service.PremierPrelevementService;
 import org.springframework.stereotype.Service;
 
@@ -29,10 +30,12 @@ import org.springframework.stereotype.Service;
  * US-22, AC1 : échéancier d'un contrat et ses années de cotisation (années d'assurance, d'une date anniversaire de
  * l'effet à la suivante).
  * <ul>
- *   <li>Si des échéances sont enregistrées (table echeance, données de test T-05), elles priment ; les mois manquants
+ *   <li>US-64 : dès que les échéances d'un contrat sont enregistrées par {@link EnregistrementEcheances},
+ *       l'échéancier vient d'elles seules.</li>
+ *   <li>Sinon, si des échéances existent (table echeance), elles priment ; les mois manquants
  *       de leurs années d'assurance sont complétés par les échéances calculées (recette US-22 : une année compte
  *       toutes ses mensualités).</li>
- *   <li>Sinon (aucun traitement ne les crée encore), elles sont calculées depuis le contrat : premier prélèvement
+ *   <li>Sinon, elles sont calculées depuis le contrat : premier prélèvement
  *       (RG3/RG4 d'US-14 : jour choisi, au moins 14 jours après la signature), puis chaque mois (ou chaque année en
  *       paiement annuel) jusqu'à la fin de l'année d'assurance en cours, sans dépasser la date de fin.</li>
  *   <li>Statut d'une échéance calculée : « Payée » si sa date est passée, « À venir » sinon. Simulation de prototype,
@@ -56,6 +59,7 @@ public class EcheancierService {
     private final DonneesContratRepository donneesContrat;
     private final PremierPrelevementService premierPrelevement;
     private final Clock horloge;
+    private final SuiviPrelevementRepository suivi;
 
     /**
      * Une échéance et la période qu'elle couvre (un mois, ou un an en paiement annuel, sans dépasser la fin du
@@ -101,11 +105,43 @@ public class EcheancierService {
         List<Echeance> enBase = echeances.findByContratIdOrderByDateEcheanceDescIdDesc(contrat.id()).stream()
                 .filter(echeance -> !echeance.getDateEcheance().isBefore(tarif.dateEffet()))
                 .toList();
-        List<LigneEcheance> lignes = new ArrayList<>(selonLesAvenants(contrat, annuel, enBase,
-                enBase.isEmpty() ? calculees(contrat, annuel) : completees(contrat, annuel, enBase)));
+        List<LigneEcheance> source;
+        if (suivi.estEnregistre(contrat.id())) {
+            source = enregistrees(enBase, annuel, tarif.dateFin());
+        } else {
+            source = enBase.isEmpty() ? calculees(contrat, annuel) : completees(contrat, annuel, enBase);
+        }
+        List<LigneEcheance> lignes = new ArrayList<>(selonLesAvenants(contrat, annuel, enBase, source));
         lignes.removeIf(ligne -> ligne.date().isBefore(tarif.dateEffet()));
         lignes.sort(Comparator.comparing(LigneEcheance::date).reversed());
         return new Echeancier(lignes, annees(lignes, tarif.dateEffet(), tarif.dateFin()));
+    }
+
+    /** US-64, AC5 : les échéances enregistrées ; plus rien à venir à partir de la fin du contrat. */
+    private static List<LigneEcheance> enregistrees(List<Echeance> enBase, boolean annuel, LocalDate fin) {
+        return enBase.stream()
+                .filter(echeance -> !A_VENIR.equals(echeance.getStatut())
+                        || fin == null || echeance.getDateEcheance().isBefore(fin))
+                .map(echeance -> ligne(echeance.getDateEcheance(), echeance.getMontantTtc(), echeance.getStatut(),
+                        annuel, fin))
+                .toList();
+    }
+
+    /** US-64, AC2 : toutes les mensualités d'une année d'assurance, enregistrées ou à calculer. */
+    List<LigneEcheance> anneeComplete(DonneesContrat contrat, LocalDate debut, List<Echeance> enBase) {
+        LocalDate effet = contrat.tarif().dateEffet();
+        LocalDate fin = contrat.tarif().dateFin();
+        List<LigneEcheance> lignes = new ArrayList<>(enBase.stream()
+                .filter(echeance -> !echeance.getDateEcheance().isBefore(effet)
+                        && debutAnnee(effet, echeance.getDateEcheance()).equals(debut))
+                .map(echeance -> ligne(echeance.getDateEcheance(), echeance.getMontantTtc(), echeance.getStatut(),
+                        false, fin))
+                .toList());
+        Set<YearMonth> moisPris = enBase.stream().map(echeance -> YearMonth.from(echeance.getDateEcheance()))
+                .collect(Collectors.toCollection(TreeSet::new));
+        completerAnnee(debut, contrat.paiement().jourPrelevement(), contrat.tarif().cotisationMensuelle(), fin,
+                moisPris, lignes);
+        return selonLesAvenants(contrat, false, enBase, lignes);
     }
 
     /** US-23, RG3 : montants des échéances après des avenants acceptés ({@link CotisationsSuccessives}). */
@@ -250,7 +286,7 @@ public class EcheancierService {
     }
 
     /** Début de l'année d'assurance (anniversaire de l'effet) qui contient cette date. */
-    static LocalDate debutAnnee(LocalDate effet, LocalDate date) {
+    public static LocalDate debutAnnee(LocalDate effet, LocalDate date) {
         long annees = ChronoUnit.YEARS.between(effet, date);
         LocalDate debut = effet.plusYears(annees);
         if (debut.isAfter(date)) {
