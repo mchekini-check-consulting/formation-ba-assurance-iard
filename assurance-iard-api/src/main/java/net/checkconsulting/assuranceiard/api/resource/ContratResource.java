@@ -20,6 +20,7 @@ import net.checkconsulting.assuranceiard.api.securite.Acces;
 import net.checkconsulting.assuranceiard.api.securite.TypeRessource;
 import net.checkconsulting.assuranceiard.api.service.ContratService;
 import net.checkconsulting.assuranceiard.api.service.EspaceClientService;
+import net.checkconsulting.assuranceiard.api.service.PropositionCgService;
 import net.checkconsulting.assuranceiard.api.service.document.RegenerationContratService;
 import net.checkconsulting.assuranceiard.api.service.facture.FactureService;
 import org.springframework.http.HttpHeaders;
@@ -38,6 +39,7 @@ public class ContratResource {
     private final EspaceClientService espaceClientService;
     private final RegenerationContratService regenerationService;
     private final FactureService factureService;
+    private final PropositionCgService propositionCgService;
 
     @PostMapping("/devis/contrat")
     @Acces(rubrique = Rubrique.SOUSCRIPTION, droit = Droit.CREER,
@@ -124,6 +126,19 @@ public class ContratResource {
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID referenceDevis) {
         return contratService.renvoyerCode(authorization, referenceDevis);
+    }
+
+    /**
+     * US-67, AC2 : acceptation des nouvelles conditions générales par le client. Régénère les CP avec le motif
+     * CONDITIONS_GENERALES, envoie un e-mail de confirmation (CP + CG). 404 si le contrat est inconnu, 422 si
+     * aucune proposition n'est en cours pour ce contrat.
+     */
+    @PostMapping("/contrats/{numero}/accepter-conditions-generales")
+    @Acces(rubrique = Rubrique.CONTRATS, droit = Droit.MODIFIER,
+            ressource = TypeRessource.CONTRAT_NUMERO, identifiant = "numero")
+    @LogMetier(champs = {"resultat.version", "resultat.disponible"})
+    public RegenerationResponse accepterConditionsGenerales(@PathVariable String numero) {
+        return propositionCgService.accepter(numero);
     }
 
     @PostMapping("/devis/contrat/{referenceDevis}/signature")

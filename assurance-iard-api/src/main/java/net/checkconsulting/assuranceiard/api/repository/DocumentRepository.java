@@ -89,4 +89,11 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
             WHERE d.contratId = :contratId AND d.type = :type
             ORDER BY d.version DESC, d.id DESC""")
     List<Document> versionsDuContrat(@Param("contratId") long contratId, @Param("type") String type);
+
+    /** US-67 : conditions générales EN_VIGUEUR pour chaque produit (aucun contrat), triées par référence. */
+    @Query("""
+            SELECT d FROM Document d
+            WHERE d.type = 'CONDITIONS_GENERALES' AND d.statut = 'EN_VIGUEUR' AND d.contratId IS NULL
+            ORDER BY d.reference""")
+    List<Document> cgEnVigueur();
 }

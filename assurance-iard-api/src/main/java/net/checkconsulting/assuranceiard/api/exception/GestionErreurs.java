@@ -2,6 +2,7 @@ package net.checkconsulting.assuranceiard.api.exception;
 
 import feign.FeignException;
 import net.checkconsulting.assuranceiard.api.dto.ErreurChampMoteur;
+import net.checkconsulting.assuranceiard.api.exception.PropositionCgIntrouvableException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -77,6 +78,12 @@ public class GestionErreurs {
     @ExceptionHandler(ContratInconnuException.class)
     public ProblemDetail contratInconnu(ContratInconnuException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+    }
+
+    /** US-67, AC2 : aucune proposition CG en cours pour ce contrat (bannière non affichée ou déjà acceptée). */
+    @ExceptionHandler(PropositionCgIntrouvableException.class)
+    public ProblemDetail propositionCgIntrouvable(PropositionCgIntrouvableException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, exception.getMessage());
     }
 
     /** US-21, RG2 : statut du contrat qui ne permet pas la rÃ©gÃ©nÃ©ration (RG3 d'US-18). */

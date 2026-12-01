@@ -5,6 +5,15 @@ import { apiBase } from '../config/api';
 import { Contrat, ContratResume, DemandeContrat, FicheContrat, Regeneration } from '../model/contrat';
 
 /** US-21 : régénération des conditions particulières. */
+export type ResultatAcceptationCg =
+  | { statut: 'accepte'; regeneration: Regeneration }
+  /** 422 : aucune proposition active pour ce contrat. */
+  | { statut: 'sans-proposition'; message: string }
+  | { statut: 'erreur-technique' };
+
+export const MESSAGE_SANS_PROPOSITION =
+  "Aucune nouvelle condition générale n'est en attente d'acceptation pour ce contrat.";
+
 export type ResultatRegeneration =
   | { statut: 'regenere'; regeneration: Regeneration }
   /** 429 : une régénération date de moins d'une minute. */
@@ -65,6 +74,28 @@ export class ContratService {
    * US-21, AC1 : régénère les conditions particulières (nouvelle version, envoyée par e-mail). Un refus (403) est
    * affiché par la page « Accès non autorisé ».
    */
+  /** US-67, AC2 : accepte les nouvelles conditions générales et régénère les CP du contrat. */
+  accepterConditionsGenerales(numero: string): Observable<ResultatAcceptationCg> {
+    return this.http
+      .post<Regeneration>(
+        `${apiBase('assurance-iard-api')}/contrats/${encodeURIComponent(numero)}/accepter-conditions-generales`,
+        null,
+      )
+      .pipe(
+        map((regeneration): ResultatAcceptationCg => ({ statut: 'accepte', regeneration })),
+        catchError((erreur: HttpErrorResponse) => {
+          const detail = (erreur.error as { detail?: string } | null)?.detail;
+          if (erreur.status === 422) {
+            return of<ResultatAcceptationCg>({
+              statut: 'sans-proposition',
+              message: detail ?? MESSAGE_SANS_PROPOSITION,
+            });
+          }
+          return of<ResultatAcceptationCg>({ statut: 'erreur-technique' });
+        }),
+      );
+  }
+
   regenerer(numero: string): Observable<ResultatRegeneration> {
     return this.http
       .post<Regeneration>(

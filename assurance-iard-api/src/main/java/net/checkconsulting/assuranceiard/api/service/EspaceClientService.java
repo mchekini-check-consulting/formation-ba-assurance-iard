@@ -28,6 +28,7 @@ import net.checkconsulting.assuranceiard.api.model.Rubrique;
 import net.checkconsulting.assuranceiard.api.model.Sinistre;
 import net.checkconsulting.assuranceiard.api.model.TypeDocument;
 import net.checkconsulting.assuranceiard.api.model.Vehicule;
+import net.checkconsulting.assuranceiard.api.repository.AcceptationCgRepository;
 import net.checkconsulting.assuranceiard.api.repository.ContratRepository;
 import net.checkconsulting.assuranceiard.api.repository.DevisAutoRepository;
 import net.checkconsulting.assuranceiard.api.repository.DevisEnregistreRepository;
@@ -76,6 +77,7 @@ public class EspaceClientService {
     private final DonneesContratRepository donneesContrat;
     private final DocumentsGeneresService documentsGeneres;
     private final HistoriqueAvenants historiqueAvenants;
+    private final AcceptationCgRepository acceptationsCg;
     private final Clock horloge;
 
     /** US-04, AC1 / US-18 : « Mes contrats », habitation et auto. */
@@ -126,6 +128,7 @@ public class EspaceClientService {
         List<Document> versions = documents.versionsDuContrat(contrat.getId(),
                 TypeDocument.CONDITIONS_PARTICULIERES.name());
 
+        boolean propositionCgActive = acceptationsCg.existsByContratIdAndEtat(contrat.getId(), "PROPOSE");
         return new FicheContratResponse(
                 contrat.getNumero(),
                 contrat.getDossier() == null ? null : contrat.getDossier().getReferenceDevis(),
@@ -151,7 +154,8 @@ public class EspaceClientService {
                 versions.stream().map(this::version).toList(),
                 versions.stream().filter(document -> EN_VIGUEUR.equals(document.getStatut())).findFirst()
                         .map(documentsGeneres::contenuAJour).orElse(false),
-                historiqueAvenants.duContrat(contrat.getId()));
+                historiqueAvenants.duContrat(contrat.getId()),
+                propositionCgActive);
     }
 
     /** US-21, AC2 : une version des conditions particulières, avec la date de production de son PDF. */

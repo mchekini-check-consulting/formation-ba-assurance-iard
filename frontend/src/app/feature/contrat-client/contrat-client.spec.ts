@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { FICHE_AUTO } from '../../core/model/contrat.exemples';
-import { ContratClient, messageDeConfirmation } from './contrat-client';
+import { ContratClient, messageAcceptationCg, messageDeConfirmation } from './contrat-client';
 
 const REFERENCE = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 
@@ -436,6 +436,121 @@ describe('ContratClient (US-18, AC3)', () => {
       http.expectOne('/api/assurance-iard-api/documents-contrat/70').flush(new Blob(), { status: 409, statusText: 'x' });
       fixture.detectChanges();
       expect(page.querySelector('.avenants')?.textContent).toContain('Document en préparation');
+    });
+  });
+
+  describe('US-67, AC2 : proposition de nouvelles conditions générales', () => {
+    const URL_ACCEPTATION = '/api/assurance-iard-api/contrats/AE-RECETTE-A03/accepter-conditions-generales';
+    const FICHE_CG_PROPOSEE = { ...FICHE_AUTO, propositionCgActive: true };
+    const FICHE_CG_ACCEPTEE = { ...FICHE_AUTO, propositionCgActive: false };
+
+    it('affiche le bandeau si propositionCgActive est vrai', () => {
+      ouvrir('AE-RECETTE-A03');
+      repondreFiche('AE-RECETTE-A03', FICHE_CG_PROPOSEE);
+
+      expect(page.querySelector('.cg-proposition')).not.toBeNull();
+      expect(page.querySelector('.cg-proposition')?.textContent).toContain('Nouvelles conditions générales disponibles');
+    });
+
+    it("n'affiche pas le bandeau si propositionCgActive est faux", () => {
+      ouvrir('AE-RECETTE-A03');
+      repondreFiche('AE-RECETTE-A03', FICHE_AUTO);
+
+      expect(page.querySelector('.cg-proposition')).toBeNull();
+    });
+
+    it('propose un bouton de téléchargement des nouvelles CG', () => {
+      ouvrir('AE-RECETTE-A03');
+      repondreFiche('AE-RECETTE-A03', FICHE_CG_PROPOSEE);
+
+      const boutonCg = Array.from(page.querySelectorAll<HTMLButtonElement>('.cg-proposition button')).find((b) =>
+        b.textContent?.includes('Télécharger'),
+      );
+      expect(boutonCg).not.toBeNull();
+    });
+
+    it("le bouton Accepter est désactivé tant que la case n'est pas cochée", () => {
+      ouvrir('AE-RECETTE-A03');
+      repondreFiche('AE-RECETTE-A03', FICHE_CG_PROPOSEE);
+
+      const boutonAccepter = page.querySelector<HTMLButtonElement>('.cg-proposition .devis-ligne__actions button');
+      expect(boutonAccepter?.disabled).toBe(true);
+    });
+
+    it("le bouton Accepter s'active après avoir coché la case", () => {
+      ouvrir('AE-RECETTE-A03');
+      repondreFiche('AE-RECETTE-A03', FICHE_CG_PROPOSEE);
+
+      const checkbox = page.querySelector<HTMLInputElement>('.cg-proposition input[type=checkbox]')!;
+      checkbox.checked = true;
+      checkbox.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+
+      const boutonAccepter = page.querySelector<HTMLButtonElement>('.cg-proposition .devis-ligne__actions button');
+      expect(boutonAccepter?.disabled).toBe(false);
+    });
+
+    it('AC2 : accepter appelle le bon endpoint, confirme et relit la fiche', () => {
+      ouvrir('AE-RECETTE-A03');
+      repondreFiche('AE-RECETTE-A03', FICHE_CG_PROPOSEE);
+
+      const checkbox = page.querySelector<HTMLInputElement>('.cg-proposition input[type=checkbox]')!;
+      checkbox.checked = true;
+      checkbox.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+
+      page.querySelector<HTMLButtonElement>('.cg-proposition .devis-ligne__actions button')!.click();
+      fixture.detectChanges();
+      const requete = http.expectOne(URL_ACCEPTATION);
+      expect(requete.request.method).toBe('POST');
+      requete.flush({ documentId: 20, version: 2, dateCreation: '2026-12-01T10:00:00Z', disponible: true, emailEnvoye: true });
+      repondreFiche('AE-RECETTE-A03', FICHE_CG_ACCEPTEE);
+
+      expect(page.querySelector('.fiche__confirmation')?.textContent).toContain('acceptées (version 2)');
+      expect(page.querySelector('.fiche__confirmation')?.getAttribute('role')).toBe('status');
+      expect(page.querySelector('.cg-proposition')).toBeNull();
+    });
+
+    it('422 : affiche le message du serveur', () => {
+      ouvrir('AE-RECETTE-A03');
+      repondreFiche('AE-RECETTE-A03', FICHE_CG_PROPOSEE);
+
+      const checkbox = page.querySelector<HTMLInputElement>('.cg-proposition input[type=checkbox]')!;
+      checkbox.checked = true;
+      checkbox.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      page.querySelector<HTMLButtonElement>('.cg-proposition .devis-ligne__actions button')!.click();
+      http
+        .expectOne(URL_ACCEPTATION)
+        .flush(
+          { detail: "Aucune proposition active pour ce contrat." },
+          { status: 422, statusText: 'x' },
+        );
+      fixture.detectChanges();
+
+      expect(page.querySelector('.fiche__confirmation--erreur')?.textContent).toContain('Aucune proposition active');
+    });
+
+    it('erreur technique : message clair', () => {
+      ouvrir('AE-RECETTE-A03');
+      repondreFiche('AE-RECETTE-A03', FICHE_CG_PROPOSEE);
+
+      const checkbox = page.querySelector<HTMLInputElement>('.cg-proposition input[type=checkbox]')!;
+      checkbox.checked = true;
+      checkbox.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      page.querySelector<HTMLButtonElement>('.cg-proposition .devis-ligne__actions button')!.click();
+      http.expectOne(URL_ACCEPTATION).flush({}, { status: 500, statusText: 'x' });
+      fixture.detectChanges();
+
+      expect(page.querySelector('.fiche__confirmation--erreur')?.textContent).toContain("n'a pas pu aboutir");
+    });
+
+    it('AC2 : messages de confirmation selon disponibilité et envoi e-mail', () => {
+      const base = { documentId: 1, version: 3, dateCreation: null };
+      expect(messageAcceptationCg({ ...base, disponible: false, emailEnvoye: false })).toContain('en préparation');
+      expect(messageAcceptationCg({ ...base, disponible: true, emailEnvoye: true })).toContain('envoyées par e-mail');
+      expect(messageAcceptationCg({ ...base, disponible: true, emailEnvoye: false })).toContain('Téléchargez');
     });
   });
 

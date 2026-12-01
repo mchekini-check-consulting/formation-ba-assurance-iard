@@ -77,6 +77,15 @@ export class ContratClient {
   protected readonly abandonEnCours = signal(false);
   /** US-23 : message après l'abandon d'un avenant. */
   protected readonly messageAvenant = signal<{ succes: boolean; texte: string } | null>(null);
+  /** US-67, AC2 : case à cocher « J'ai lu et j'accepte les nouvelles conditions générales ». */
+  protected readonly cgAcceptee = signal(false);
+  protected readonly acceptationCgEnCours = signal(false);
+  /** US-67, AC2 : message après l'acceptation des nouvelles CG. */
+  protected readonly messageCgAcceptation = signal<{ succes: boolean; texte: string } | null>(null);
+  /** US-67, AC2 : document des conditions générales (nouvelles CG à accepter), pour le téléchargement. */
+  protected readonly documentCgActuelle = computed(
+    () => this.fiche()?.documents.find((doc) => doc.type === 'CONDITIONS_GENERALES') ?? null,
+  );
   protected readonly CHEMIN_AVENANT = CHEMIN_AVENANT;
   protected readonly LIBELLES_STATUT_AVENANT = LIBELLES_STATUT_AVENANT;
   protected readonly montantTtc = montantTtc;
@@ -126,6 +135,8 @@ export class ContratClient {
     this.messages.set({});
     this.messageRegeneration.set(null);
     this.messageAvenant.set(null);
+    this.cgAcceptee.set(false);
+    this.messageCgAcceptation.set(null);
     if (REFERENCE_DEVIS.test(identifiant)) {
       this.redirigerVersLeNumero(identifiant);
       return;
@@ -208,6 +219,29 @@ export class ContratClient {
     });
   }
 
+  /** US-67, AC2 : accepte les nouvelles conditions générales, confirme, puis relit la fiche. */
+  protected accepterCg(): void {
+    const fiche = this.fiche();
+    if (!fiche || !this.cgAcceptee() || this.acceptationCgEnCours()) return;
+    this.acceptationCgEnCours.set(true);
+    this.messageCgAcceptation.set(null);
+    this.contrats.accepterConditionsGenerales(fiche.numero).subscribe((resultat) => {
+      this.acceptationCgEnCours.set(false);
+      if (resultat.statut === 'accepte') {
+        this.cgAcceptee.set(false);
+        this.messageCgAcceptation.set({ succes: true, texte: messageAcceptationCg(resultat.regeneration) });
+        this.charger(fiche.numero, false);
+      } else if (resultat.statut === 'sans-proposition') {
+        this.messageCgAcceptation.set({ succes: false, texte: resultat.message });
+      } else {
+        this.messageCgAcceptation.set({
+          succes: false,
+          texte: "L'acceptation n'a pas pu aboutir. Réessayez dans quelques instants.",
+        });
+      }
+    });
+  }
+
   /** Recette US-23 : seul un avenant accepté (avec son PDF) se télécharge. */
   protected avenantTelechargeable(avenant: Avenant): boolean {
     return avenant.statut === 'ACCEPTE' && avenant.documentId !== null;
@@ -263,6 +297,18 @@ export function messageDeConfirmation(regeneration: Regeneration): string {
     return `${debut} Nous vous les avons aussi envoyées par e-mail.`;
   }
   return `${debut} L'envoi par e-mail n'a pas abouti : téléchargez-les ci-dessous.`;
+}
+
+/** US-67, AC2 : confirmation d'acceptation des CG, selon que les CP sont prêtes et l'e-mail parti. */
+export function messageAcceptationCg(regeneration: Regeneration): string {
+  const debut = `Vos nouvelles conditions générales sont acceptées (version ${regeneration.version}).`;
+  if (!regeneration.disponible) {
+    return `${debut} Les conditions particulières mises à jour sont en préparation.`;
+  }
+  if (regeneration.emailEnvoye) {
+    return `${debut} Vos nouvelles conditions particulières vous ont été envoyées par e-mail.`;
+  }
+  return `${debut} Téléchargez vos nouvelles conditions particulières ci-dessous.`;
 }
 
 function nomDuFichier(document: DocumentContrat, numero: string): string {

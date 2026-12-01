@@ -125,6 +125,8 @@ export interface FicheContrat {
   conditionsParticulieresAJour: boolean;
   /** US-23 : historique des avenants, le plus récent d'abord (avenant en attente compris). */
   avenants?: Avenant[];
+  /** US-67, AC2 : vrai si une proposition de nouvelles conditions générales est en attente d'acceptation. */
+  propositionCgActive?: boolean;
 }
 
 /** US-21, AC2 : une version des conditions particulières. */

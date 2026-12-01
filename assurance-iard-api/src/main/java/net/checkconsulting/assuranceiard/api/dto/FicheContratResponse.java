@@ -29,9 +29,10 @@ public record FicheContratResponse(
         List<Document> documents,
         List<Version> versionsConditionsParticulieres,
         boolean conditionsParticulieresAJour,
-        List<AvenantResponse> avenants) {
+        List<AvenantResponse> avenants,
+        boolean propositionCgActive) {
 
-    /** Compatibilité (fiches sans avenant) : historique des avenants vide. */
+    /** Compatibilité (fiches sans avenant ni proposition CG) : historique vide, bannière CG absente. */
     public FicheContratResponse(String numero, UUID referenceDevis, String produit, String statut, String formule,
             Logement logement, Vehicule vehicule, BigDecimal franchise, List<Garantie> garanties,
             BigDecimal cotisationMensuelle, BigDecimal cotisationAnnuelle, LocalDate dateEffet,
@@ -39,7 +40,19 @@ public record FicheContratResponse(
             List<Version> versionsConditionsParticulieres, boolean conditionsParticulieresAJour) {
         this(numero, referenceDevis, produit, statut, formule, logement, vehicule, franchise, garanties,
                 cotisationMensuelle, cotisationAnnuelle, dateEffet, dateEcheance, dateFin, paiement, documents,
-                versionsConditionsParticulieres, conditionsParticulieresAJour, List.of());
+                versionsConditionsParticulieres, conditionsParticulieresAJour, List.of(), false);
+    }
+
+    /** Compatibilité (fiches avec avenants mais sans proposition CG). */
+    public FicheContratResponse(String numero, UUID referenceDevis, String produit, String statut, String formule,
+            Logement logement, Vehicule vehicule, BigDecimal franchise, List<Garantie> garanties,
+            BigDecimal cotisationMensuelle, BigDecimal cotisationAnnuelle, LocalDate dateEffet,
+            LocalDate dateEcheance, LocalDate dateFin, Paiement paiement, List<Document> documents,
+            List<Version> versionsConditionsParticulieres, boolean conditionsParticulieresAJour,
+            List<AvenantResponse> avenants) {
+        this(numero, referenceDevis, produit, statut, formule, logement, vehicule, franchise, garanties,
+                cotisationMensuelle, cotisationAnnuelle, dateEffet, dateEcheance, dateFin, paiement, documents,
+                versionsConditionsParticulieres, conditionsParticulieresAJour, avenants, false);
     }
 
     public record Logement(String type, Integer surface, String adresse, String codePostal, String ville) {

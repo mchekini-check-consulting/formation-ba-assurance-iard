@@ -1,0 +1,22 @@
+package net.checkconsulting.assuranceiard.api.service;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+/**
+ * US-67 : traitement quotidien des propositions d'acceptation de nouvelles conditions générales, à 2 h (heure de
+ * Paris) par défaut. L'heure se règle par PROPOSITION_CG_CRON (ex. « 0 * * * * * » : chaque minute, pour la recette
+ * en local) ; le traitement est idempotent, le relancer ne repropose jamais ce qui est déjà proposé.
+ */
+@Component
+@RequiredArgsConstructor
+public class TachePropositionCg {
+
+    private final PropositionCgService service;
+
+    @Scheduled(cron = "${assurance.proposition-cg.cron:0 0 2 * * *}", zone = "Europe/Paris")
+    public void executer() {
+        service.executer();
+    }
+}
