@@ -2,7 +2,6 @@ package net.checkconsulting.assuranceiard.api.exception;
 
 import feign.FeignException;
 import net.checkconsulting.assuranceiard.api.dto.ErreurChampMoteur;
-import net.checkconsulting.assuranceiard.api.exception.PropositionCgIntrouvableException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
