@@ -41,6 +41,7 @@ import net.checkconsulting.assuranceiard.api.service.document.MemoVehiculeALaSig
 import net.checkconsulting.assuranceiard.api.service.document.ModeleConditionsParticulieresAuto;
 import net.checkconsulting.assuranceiard.api.service.fva.FvaService;
 import net.checkconsulting.assuranceiard.api.service.hamon.HamonService;
+import net.checkconsulting.assuranceiard.api.service.prelevement.EcheancierALaSignature;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -80,6 +81,7 @@ public class SignatureAutoService {
     private final HamonService hamonService;
     private final DocumentsProperties documentsProps;
     private final Clock horloge;
+    private final EcheancierALaSignature echeancierALaSignature;
 
     /** Charge les données du contrat pour l'écran de signature (GET étape 6). */
     @Transactional(readOnly = true)
@@ -188,6 +190,8 @@ public class SignatureAutoService {
         // After-commit : FVA, Hamon, email (après CP et mémo)
         executerApresCommit(() -> postSignature(contratId, email, civilite, prenom, nom, numero,
                 hamonApplicable, immatriculation, dateEffet, devisAutoId));
+        // US-64, AC1 : échéances de l'année d'assurance enregistrées, après la signature.
+        echeancierALaSignature.apresSignature(contratId);
 
         return construireReponse(contrat);
     }

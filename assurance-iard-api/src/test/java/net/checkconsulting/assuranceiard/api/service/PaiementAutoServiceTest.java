@@ -245,6 +245,24 @@ class PaiementAutoServiceTest {
         assertThat(rep.numero()).isEqualTo("AE-2026-000001");
     }
 
+    // ---- US-64 : premier prélèvement qui regroupe un mois ----
+
+    @Test
+    void decisionPoEnAutoLAnneeCompte12MensualitesDontLesPremieresRegroupees() {
+        BigDecimal premier = org.springframework.test.util.ReflectionTestUtils.invokeMethod(service,
+                "creerEcheances", 99L, new BigDecimal("42.00"), LocalDate.of(2027, 1, 5), 5, 2);
+
+        org.mockito.ArgumentCaptor<net.checkconsulting.assuranceiard.api.model.Echeance> creees =
+                org.mockito.ArgumentCaptor.forClass(net.checkconsulting.assuranceiard.api.model.Echeance.class);
+        org.mockito.Mockito.verify(echeances, org.mockito.Mockito.times(11)).save(creees.capture());
+        assertThat(premier).isEqualByComparingTo("84.00");
+        assertThat(creees.getAllValues().getFirst().getMontantTtc()).isEqualByComparingTo("84.00");
+        assertThat(creees.getAllValues().stream()
+                .map(net.checkconsulting.assuranceiard.api.model.Echeance::getMontantTtc)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)).isEqualByComparingTo("504.00");
+        assertThat(creees.getAllValues().getLast().getDateEcheance()).isEqualTo(LocalDate.of(2027, 11, 5));
+    }
+
     // ---- franchiseParFormule ----
 
     @Test

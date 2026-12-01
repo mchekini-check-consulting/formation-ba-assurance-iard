@@ -44,15 +44,116 @@ class EcheancierServiceTest {
     @Mock
     private AvenantRepository avenants;
 
+    @Mock
+    private net.checkconsulting.assuranceiard.api.repository.SuiviPrelevementRepository suivi;
+
     private EcheancierService service;
 
     @BeforeEach
     void preparer() {
-        service = new EcheancierService(echeances, avenants, donneesContrat, new PremierPrelevementService(), HORLOGE);
+        service = new EcheancierService(echeances, avenants, donneesContrat, new PremierPrelevementService(), HORLOGE,
+                suivi);
     }
 
     private static LocalDate date(int annee, int mois, int jour) {
         return LocalDate.of(annee, mois, jour);
+    }
+
+    @Test
+    void us64Ac5ContratEnregistreSeulesLesEcheancesEnBaseSontAffichees() {
+        when(suivi.estEnregistre(ID)).thenReturn(true);
+        when(echeances.findByContratIdOrderByDateEcheanceDescIdDesc(ID)).thenReturn(List.of(
+                enregistree(date(2026, 12, 10), "A_VENIR"), enregistree(date(2026, 11, 10), "IMPAYEE"),
+                enregistree(date(2026, 10, 10), "PAYEE")));
+
+        // Résilié au 01/12 : plus rien à venir ensuite, le passé reste affiché. Aucun mois calculé.
+        Echeancier echeancier = service.de("RESILIATION_EN_COURS", habitation(EFFET, date(2026, 12, 1), 10));
+
+        assertThat(echeancier.echeances()).extracting(LigneEcheance::statut).containsExactly("IMPAYEE", "PAYEE");
+    }
+
+    @Test
+    void us64UnAvenantRecalculeLaPremiereEcheanceRegroupeeMoisParMois() {
+        when(suivi.estEnregistre(ID)).thenReturn(true);
+        net.checkconsulting.assuranceiard.api.model.Echeance regroupee = enregistree(date(2026, 4, 10), "A_VENIR");
+        regroupee.setMontantTtc(new BigDecimal("37.00"));
+        when(echeances.findByContratIdOrderByDateEcheanceDescIdDesc(ID))
+                .thenReturn(List.of(enregistree(date(2026, 5, 10), "A_VENIR"), regroupee));
+        net.checkconsulting.assuranceiard.api.model.Avenant avenant =
+                new net.checkconsulting.assuranceiard.api.model.Avenant();
+        avenant.setDateEffet(date(2026, 3, 20));
+        avenant.setPrimeAvantTtc(new BigDecimal("18.50"));
+        avenant.setPrimeApresTtc(new BigDecimal("21.00"));
+        when(avenants.findByContratIdAndStatutOrderByDateEffetAscIdAsc(ID, "ACCEPTE")).thenReturn(List.of(avenant));
+
+        Echeancier echeancier = service.de("ACTIF", contrat("HABITATION", EFFET, null, "MENSUEL", 10, "21.00",
+                List.of()));
+
+        // Mars à l'ancienne cotisation (18,50), avril à la nouvelle (21,00), puis mai à 21,00.
+        assertThat(echeancier.echeances()).extracting(LigneEcheance::montantTtc)
+                .usingElementComparator(BigDecimal::compareTo)
+                .containsExactly(new BigDecimal("21.00"), new BigDecimal("39.50"));
+    }
+
+    private LigneEcheance premiereEnregistree(String montant, boolean aLaSignature) {
+        LocalDate effet = date(2026, 12, 1);
+        net.checkconsulting.assuranceiard.api.model.Echeance premiere = enregistree(date(2027, 1, 5), "A_VENIR");
+        premiere.setMontantTtc(new BigDecimal(montant));
+        when(suivi.estEnregistre(ID)).thenReturn(true);
+        org.mockito.Mockito.lenient().when(suivi.enregistreeALaSignature(ID, effet)).thenReturn(aLaSignature);
+        when(echeances.findByContratIdOrderByDateEcheanceDescIdDesc(ID))
+                .thenReturn(List.of(enregistree(date(2027, 2, 5), "A_VENIR"), premiere));
+        List<LigneEcheance> lignes = service.de("ACTIF", habitation(effet, null, 5)).echeances();
+        // La mensualité suivante garde sa période d'un mois.
+        assertThat(lignes.getFirst().periodeDebut()).isEqualTo(date(2027, 2, 5));
+        return lignes.getLast();
+    }
+
+    @Test
+    void decisionPoLaPeriodeDeLEcheanceRegroupeeCouvreTousSesMois() {
+        LigneEcheance ligne = premiereEnregistree("37.00", true);
+
+        assertThat(ligne.periodeDebut()).isEqualTo(date(2026, 12, 1));
+        assertThat(ligne.periodeFin()).isEqualTo(date(2027, 2, 4));
+    }
+
+    @Test
+    void decisionPoUneEcheanceNonRegroupeeOuRattrapeeGardeSaPeriode() {
+        assertThat(premiereEnregistree("18.50", true).periodeDebut()).isEqualTo(date(2027, 1, 5));
+        assertThat(premiereEnregistree("37.00", false).periodeDebut()).isEqualTo(date(2027, 1, 5));
+    }
+
+    @Test
+    void us64Ac2UneAnneeCompleteCompteSesDouzeMensualites() {
+        when(avenants.findByContratIdAndStatutOrderByDateEffetAscIdAsc(ID, "ACCEPTE")).thenReturn(List.of());
+
+        List<LigneEcheance> lignes = service.anneeComplete(habitation(EFFET, null, 10), date(2027, 3, 1),
+                List.of(enregistree(date(2027, 3, 10), "A_VENIR")));
+
+        assertThat(lignes).hasSize(12).extracting(LigneEcheance::date)
+                .contains(date(2027, 3, 10), date(2028, 2, 10));
+    }
+
+    private static net.checkconsulting.assuranceiard.api.model.Echeance enregistree(LocalDate date,
+            String statut) {
+        net.checkconsulting.assuranceiard.api.model.Echeance echeance =
+                new net.checkconsulting.assuranceiard.api.model.Echeance();
+        echeance.setDateEcheance(date);
+        echeance.setMontantTtc(new BigDecimal("18.50"));
+        echeance.setStatut(statut);
+        return echeance;
+    }
+
+    @Test
+    void us64Ac1LeNombreDEcheancesDeLaPremiereAnneeDependDeLaDateDeSignature() {
+        when(echeances.findByContratIdOrderByDateEcheanceDescIdDesc(ID)).thenReturn(List.of());
+        // Signé le 15/02 : premier prélèvement le 10/03, les 12 mensualités tiennent dans l'année. Signé le 28/02 :
+        // le délai de 14 jours repousse le premier au 10/04, l'année n'en compte que 11.
+        when(donneesContrat.dateSignature(ID))
+                .thenReturn(Optional.of(date(2026, 2, 15)), Optional.of(date(2026, 2, 28)));
+
+        assertThat(service.de("ACTIF", habitation(EFFET, null, 10)).echeances()).hasSize(12);
+        assertThat(service.de("ACTIF", habitation(EFFET, null, 10)).echeances()).hasSize(11);
     }
 
     @Test

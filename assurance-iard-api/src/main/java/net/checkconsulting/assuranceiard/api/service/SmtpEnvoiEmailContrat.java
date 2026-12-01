@@ -58,7 +58,8 @@ public class SmtpEnvoiEmailContrat implements EnvoiEmailContrat {
                     + "Vous trouverez ci-joint votre mandat de prélèvement SEPA et\n"
                     + "l'échéancier de vos cotisations pour votre contrat auto n° " + numeroContrat + ".\n"
                     + "Le premier prélèvement aura lieu le " + premierPrelevement.format(FORMAT_DATE)
-                    + ", pour un montant de " + montantFormate + " €.\n\n"
+                    + ", pour un montant de " + montantFormate + " €.\n"
+                    + MandatService.MENTION_JOUR_NON_OUVRE + "\n\n"
                     + "Ce document vaut pré-notification des prélèvements SEPA.\n"
                     + "Votre contrat est en attente de signature : retrouvez-le dans votre espace client.\n\n"
                     + "L'équipe Assur'Easy");

@@ -30,6 +30,9 @@ public class MandatService {
     public static final String CREANCIER = "Assur'Easy";
     /** PROVISOIRE : identifiant créancier SEPA fictif, à remplacer par le vrai ICS d'Assur'Easy. */
     public static final String ICS = "FR00ZZZ000000";
+    /** US-64 : à faire figurer dans tout échéancier (e-mail et PDF). */
+    public static final String MENTION_JOUR_NON_OUVRE =
+            "Si ce jour n'est pas ouvré, le prélèvement a lieu le jour ouvré suivant.";
 
     private static final int DELAI_MAX_JOURS = 90;
     private static final Set<Integer> JOURS_PRELEVEMENT = Set.of(5, 10, 15);

@@ -185,7 +185,10 @@ public class PaiementAutoService {
             log.info("layer=service Contrat auto déjà existant : contrat={}", c.getNumero());
             return new ContratAutoGenerationResponse(c.getNumero(), c.getStatut(), docId,
                     compte.getEmail(), souscripteur.getCivilite(), souscripteur.getPrenom(),
-                    souscripteur.getNom(), premPrel, c.getCotisationMensuelle());
+                    souscripteur.getNom(), premPrel,
+                    echeances.findByContratIdOrderByDateEcheanceAscIdAsc(c.getId()).stream().findFirst()
+                            .map(Echeance::getMontantTtc)
+                            .orElse(c.getCotisationMensuelle()));
         }
 
         LocalDate aujourd_hui = LocalDate.ofInstant(horloge.instant(), FRANCE);
@@ -233,8 +236,11 @@ public class PaiementAutoService {
         insererOptionsContrat(contratId, devis, vehicule, demande.dateDebut());
 
         // Créer les 12 échéances
-        creerEcheances(contratId, devis.getPrixMensuelTtc().setScale(2, RoundingMode.HALF_UP),
-                premierPrelevementDate, demande.jourPrelevement());
+        // US-64, décision PO : le premier prélèvement regroupe les mois que le délai de 14 jours a fait sauter.
+        BigDecimal montantPremier = creerEcheances(contratId,
+                devis.getPrixMensuelTtc().setScale(2, RoundingMode.HALF_UP), premierPrelevementDate,
+                demande.jourPrelevement(), PremierPrelevementService.mensualitesDuPremier(demande.dateDebut(),
+                        demande.jourPrelevement(), premierPrelevementDate));
 
         // Générer le PDF mandat SEPA
         Document doc = documentsService.generer(DemandeDocument.duContrat(
@@ -244,8 +250,7 @@ public class PaiementAutoService {
                 numeroContrat, mandat.getId(), doc.getId());
         return new ContratAutoGenerationResponse(numeroContrat, STATUT_EN_ATTENTE, doc.getId(),
                 compte.getEmail(), souscripteur.getCivilite(), souscripteur.getPrenom(),
-                souscripteur.getNom(), premierPrelevementDate,
-                devis.getPrixMensuelTtc().setScale(2, RoundingMode.HALF_UP));
+                souscripteur.getNom(), premierPrelevementDate, montantPremier);
     }
 
     // -------------------------------------------------------------------------
@@ -370,20 +375,24 @@ public class PaiementAutoService {
         return keyHolder.getKey().longValue();
     }
 
-    private void creerEcheances(Long contratId, BigDecimal montantMensuel, LocalDate premierPrelevementDate,
-            int jourPrelevement) {
+    /** Les échéances de l'année : 12 mensualités, les premières regroupées ; renvoie le premier montant. */
+    private BigDecimal creerEcheances(Long contratId, BigDecimal montantMensuel, LocalDate premierPrelevementDate,
+            int jourPrelevement, int mensualitesDuPremier) {
+        BigDecimal montantPremier = montantMensuel.multiply(BigDecimal.valueOf(mensualitesDuPremier));
         LocalDate dateEcheance = premierPrelevementDate;
-        for (int i = 0; i < 12; i++) {
+        for (int i = 0; i <= 12 - mensualitesDuPremier; i++) {
+            BigDecimal montant = i == 0 ? montantPremier : montantMensuel;
             Echeance e = new Echeance();
             e.setContratId(contratId);
             e.setDateEcheance(dateEcheance);
             // Prototype : pas de décomposition HT/taxe — montant TTC uniquement (simplification signalée)
-            e.setMontantHt(montantMensuel);
+            e.setMontantHt(montant);
             e.setTaxe(BigDecimal.ZERO);
-            e.setMontantTtc(montantMensuel);
+            e.setMontantTtc(montant);
             echeances.save(e);
             dateEcheance = nextDateEcheance(dateEcheance, jourPrelevement);
         }
+        return montantPremier;
     }
 
     private static LocalDate nextDateEcheance(LocalDate courant, int jourPrelevement) {

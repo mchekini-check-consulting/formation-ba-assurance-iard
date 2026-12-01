@@ -80,13 +80,13 @@ public class ModeleMandatSepaAuto implements ModeleDocument {
                 "Remboursement possible d'un prélèvement autorisé sous 8 semaines.",
                 "Remboursement possible sous 13 mois si le prélèvement n'a pas été autorisé."));
 
-        sections.add(sectionEcheancier(echeances, donnees.prixMensuelTtc()));
+        sections.add(sectionEcheancier(echeances));
 
         return new ContenuDocument("Mandat de prélèvement SEPA et échéancier",
                 donnees.numero(), sections);
     }
 
-    private ContenuDocument.Section sectionEcheancier(List<EcheanceData> echeances, BigDecimal montant) {
+    private ContenuDocument.Section sectionEcheancier(List<EcheanceData> echeances) {
         List<String> lignes = new ArrayList<>();
         for (EcheanceData e : echeances) {
             lignes.add(e.date().format(FORMAT_DATE)
@@ -95,7 +95,9 @@ public class ModeleMandatSepaAuto implements ModeleDocument {
         lignes.add("");
         lignes.add("Total annuel : "
                 + String.format(Locale.FRANCE, FORMAT_MONTANT,
-                        montant.multiply(BigDecimal.valueOf(echeances.size()))));
+                        echeances.stream().map(EcheanceData::montantTtc)
+                                .reduce(BigDecimal.ZERO, BigDecimal::add)));
+        lignes.add(MandatService.MENTION_JOUR_NON_OUVRE);
         lignes.add("Ce document vaut pré-notification des prélèvements SEPA.");
         lignes.add("Simplification du prototype : aucun prorata pour le premier prélèvement.");
         return new ContenuDocument.Section("Échéancier des prélèvements", lignes);

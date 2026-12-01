@@ -83,6 +83,10 @@ assurance:
   # RELANCES_PIECES_CRON="0 * * * * *" (chaque minute ; idempotent, une relance n'est jamais envoyée deux fois).
   relances-pieces:
     cron: ${RELANCES_PIECES_CRON:0 0 7 * * *}
+  # US-64 : échéances et prélèvements, chaque jour à 8 h (heure de Paris). Pour la recette en local :
+  # PRELEVEMENTS_CRON="0 * * * * *" (chaque minute ; idempotent, jamais deux prélèvements d'une échéance).
+  prelevements:
+    cron: ${PRELEVEMENTS_CRON:0 0 8 * * *}
   # T-03 : documents PDF générés. PROVISOIRE, À VALIDER PAR LE PO : mentions de l'assureur fictif, garanties
   # par formule et exclusions (valeurs fictives, modifiables ici sans toucher au code).
   documents:

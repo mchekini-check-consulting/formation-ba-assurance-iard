@@ -41,8 +41,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * US-22 : « Mes factures » (échéancier et factures de chaque contrat) et génération d'une facture à la demande (RG3 :
- * pas de génération automatique, backlog). Le contrôle d'accès d'US-04 est fait avant chaque route : ce service ne lit
+ * US-22 : « Mes factures » (échéancier et factures de chaque contrat) et génération d'une facture, à la demande ou
+ * après un prélèvement accepté (US-64). Le contrôle d'accès d'US-04 est fait avant chaque route : ce service ne lit
  * que les contrats du compte connecté ou le contrat déjà autorisé.
  * <ul>
  *   <li>RG4 : numéro FAC-AAAA-NNNNNN (année de génération, compteur de la table facture qui ne revient jamais en
@@ -63,6 +63,7 @@ public class FactureService {
 
     static final Set<String> STATUTS_HORS_VIGUEUR = Set.of("RESILIE", "RENONCE");
     static final String MOTIF = "Facture générée à la demande du client";
+    static final String MOTIF_PRELEVEMENT = "Facture générée après le prélèvement";
     /** Recette US-22 : pas de facture pour une échéance À venir (l'avis d'échéance viendra avec IA-245). */
     static final String MESSAGE_ECHEANCE_NON_PAYEE = "La facture d'une échéance est disponible une fois l'échéance payée.";
     static final String MESSAGE_ANNEE_NON_REGLEE = "Facture annuelle disponible quand l'année sera entièrement réglée.";
@@ -127,6 +128,31 @@ public class FactureService {
             throw new FactureImpossibleException(demande.periode() == DemandeFactureRequest.Periode.ECHEANCE
                     ? MESSAGE_ECHEANCE_NON_PAYEE : MESSAGE_ANNEE_NON_REGLEE);
         }
+        Creee creee = creer(contrat, donnees, periode, MOTIF);
+        return new FactureGenereeResponse(reponse(creee.facture(), creee.stockee()), creee.stockee(), false);
+    }
+
+    /**
+     * US-64, AC3 : la facture du mois d'une échéance prélevée ; celle qui couvre déjà ce mois est renvoyée telle
+     * quelle.
+     */
+    @LogMetier
+    @Transactional
+    public Facture pourPrelevement(long contratId, LocalDate dateEcheance) {
+        Contrat contrat = contrats.findById(contratId).orElseThrow(ContratInconnuException::new);
+        factures.verrouillerContrat(contratId);
+        DonneesContrat donnees = donneesContrat.lire(contratId).orElseThrow(ContratInconnuException::new);
+        Periode periode = periode(echeancier.de(contrat.getStatut(), donnees),
+                new DemandeFactureRequest(DemandeFactureRequest.Periode.ECHEANCE, dateEcheance));
+        return existante(factures.findByContratIdInOrderByPeriodeFinDescIdDesc(List.of(contratId)), periode)
+                .orElseGet(() -> creer(contrat, donnees, periode, MOTIF_PRELEVEMENT).facture());
+    }
+
+    /** Une facture créée, et si son PDF est stocké. */
+    private record Creee(Facture facture, boolean stockee) {
+    }
+
+    private Creee creer(Contrat contrat, DonneesContrat donnees, Periode periode, String motif) {
         RepartitionTaxe.Detail detail = calcul.detail(donnees, periode.montantTtc());
         long id = factures.reserverIdentifiant();
         Instant maintenant = horloge.instant();
@@ -134,13 +160,13 @@ public class FactureService {
         factures.inserer(id, numeroFacture, contrat.getId(), periode.debut(), periode.fin(), detail.montantHt(),
                 detail.taxe(), detail.montantTtc(), maintenant);
         Document document = documentsGeneres.generer(
-                new DemandeDocument(TypeDocument.FACTURE, contrat.getId(), numeroFacture, MOTIF));
+                new DemandeDocument(TypeDocument.FACTURE, contrat.getId(), numeroFacture, motif));
         Facture facture = factures.findById(id).orElseThrow();
         facture.setDocumentId(document.getId());
-        boolean disponible = Boolean.TRUE.equals(document.getStocke());
-        log.info("Facture générée : contrat={}, facture={}, periode={}, stocke={}", contrat.getId(), numeroFacture,
-                demande.periode(), disponible);
-        return new FactureGenereeResponse(reponse(facture, disponible), disponible, false);
+        boolean stockee = Boolean.TRUE.equals(document.getStocke());
+        log.info("Facture générée : contrat={}, facture={}, debut={}, stocke={}", contrat.getId(), numeroFacture,
+                periode.debut(), stockee);
+        return new Creee(facture, stockee);
     }
 
     /** RG4 : FAC-AAAA-NNNNNN. */

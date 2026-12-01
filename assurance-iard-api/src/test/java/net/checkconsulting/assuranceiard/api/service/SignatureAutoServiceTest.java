@@ -73,7 +73,9 @@ class SignatureAutoServiceTest {
     private final SignatureAutoService service = new SignatureAutoService(
             sessionService, contratsRepo, devisAutos, souscripteurs, donneesContrats, documents, documentContenus,
             preuves, historique, codeSignatureService, conditionsParticulieres, memoVehicule,
-            modeleCpAuto, emailService, fvaService, hamonService, documentsProps, horloge);
+            modeleCpAuto, emailService, fvaService, hamonService, documentsProps, horloge,
+            org.mockito.Mockito.mock(
+                    net.checkconsulting.assuranceiard.api.service.prelevement.EcheancierALaSignature.class));
 
     private final Compte compte = new Compte();
     private final Contrat contrat = new Contrat();
