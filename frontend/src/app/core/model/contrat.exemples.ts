@@ -59,4 +59,5 @@ export const FICHE_AUTO: FicheContrat = {
     { id: 12, version: 1, statut: 'REMPLACE', dateCreation: '2026-09-25T08:00:00Z', motif: 'SIGNATURE', genereLe: '2026-09-25T08:00:05Z', disponible: true },
   ],
   conditionsParticulieresAJour: false,
+  propositionCgActive: false,
 };

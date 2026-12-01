@@ -87,6 +87,34 @@
   font-size: 14px;
 }
 
+// US-67, AC2 : bandeau de proposition de nouvelles conditions générales.
+.cg-proposition {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px;
+  border-left: 4px solid #1a5fa8;
+  border-radius: 10px;
+  background: #e8f1fb;
+
+  p {
+    margin: 0;
+  }
+
+  &__label {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 15px;
+
+    input[type='checkbox'] {
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+  }
+}
+
 // US-21 : section « Versions » et message de confirmation de la régénération.
 .fiche__confirmation {
   margin: 0;

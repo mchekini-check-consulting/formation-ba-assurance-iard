@@ -34,6 +34,7 @@ import net.checkconsulting.assuranceiard.api.exception.MandatNonSigneException;
 import net.checkconsulting.assuranceiard.api.exception.SessionInvalideException;
 import net.checkconsulting.assuranceiard.api.service.ContratService;
 import net.checkconsulting.assuranceiard.api.service.EspaceClientService;
+import net.checkconsulting.assuranceiard.api.service.PropositionCgService;
 import net.checkconsulting.assuranceiard.api.service.document.RegenerationContratService;
 import net.checkconsulting.assuranceiard.api.dto.RegenerationResponse;
 import net.checkconsulting.assuranceiard.api.exception.RegenerationImpossibleException;
@@ -73,6 +74,9 @@ class ContratResourceTest {
 
     @MockitoBean
     private RegenerationContratService regenerationService;
+
+    @MockitoBean
+    private PropositionCgService propositionCgService;
 
     @MockitoBean
     private FactureService factureService;

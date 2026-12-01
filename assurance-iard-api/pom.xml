@@ -147,6 +147,8 @@
 						<CODE_BOUCHON_ACTIF>true</CODE_BOUCHON_ACTIF>
 						<!-- US-04 : comptes de recette (jamais en preprod ni en prod) -->
 						<DONNEES_TEST_ACTIVES>true</DONNEES_TEST_ACTIVES>
+						<!-- US-67 : PDFs réels des CG (voir DonneesRecetteUs67, distinct de DONNEES_TEST_ACTIVES) -->
+						<DONNEES_TEST_CG_PDFS>true</DONNEES_TEST_CG_PDFS>
 					</environmentVariables>
 				</configuration>
 			</plugin>

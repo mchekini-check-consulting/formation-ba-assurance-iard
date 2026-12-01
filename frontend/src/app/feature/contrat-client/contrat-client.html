@@ -46,6 +46,54 @@
           {{ message.texte }}
         </p>
       }
+      <!-- US-67, AC2 : proposition de nouvelles conditions générales -->
+      @if (f.propositionCgActive) {
+        <div class="cg-proposition" role="status">
+          <p><strong>Nouvelles conditions générales disponibles</strong> : votre assureur a mis à jour les conditions générales de votre contrat. Veuillez les lire et les accepter.</p>
+          @if (documentCgActuelle(); as cg) {
+            <p>
+              <button
+                type="button"
+                class="btn btn--contour"
+                [attr.aria-label]="'Télécharger : ' + cg.libelle"
+                (click)="telecharger(cg)"
+              >
+                Télécharger les nouvelles conditions générales (PDF)
+              </button>
+              @if (messages()[cg.id]; as message) {
+                <span class="mes-devis__erreur fiche__message" role="status">{{ message }}</span>
+              }
+            </p>
+          }
+          <label class="cg-proposition__label">
+            <input
+              type="checkbox"
+              [checked]="cgAcceptee()"
+              (change)="cgAcceptee.set($any($event.target).checked)"
+            />
+            J'ai lu et j'accepte les nouvelles conditions générales
+          </label>
+          <div class="devis-ligne__actions">
+            <button
+              type="button"
+              class="btn"
+              [disabled]="!cgAcceptee() || acceptationCgEnCours()"
+              (click)="accepterCg()"
+            >
+              {{ acceptationCgEnCours() ? 'Acceptation en cours…' : 'Accepter' }}
+            </button>
+          </div>
+        </div>
+      }
+      @if (messageCgAcceptation(); as message) {
+        <p
+          class="fiche__confirmation"
+          [class.fiche__confirmation--erreur]="!message.succes"
+          [attr.role]="message.succes ? 'status' : 'alert'"
+        >
+          {{ message.texte }}
+        </p>
+      }
     </div>
 
     <div class="devis-ligne">
