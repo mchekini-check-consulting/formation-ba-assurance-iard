@@ -3,7 +3,8 @@
 --   habitation : AE-RECETTE-US64-H05 accepté, -H10 IBAN 0002, -H15 IBAN 0003
 --   auto       : AE-RECETTE-US64-A05 IBAN 0003, -A10 accepté, -A15 IBAN 0002
 -- Tous sur un compte dédié, prelevement.recette@assureasy.fr (même mot de passe que les autres comptes de recette).
--- Chacun a une échéance « Payée » le mois précédent et deux « À venir » ensuite. Un septième, habitation,
+-- Chacun a les 12 échéances de son année d'assurance, commencée deux mois avant l'échéance à prélever : les deux
+-- précédentes sont « Payée », celle-ci et les neuf suivantes « À venir ». Un septième, habitation,
 --   AE-RECETTE-US64-NVA (AC2) : première année payée ; la suivante commence au 5, 10 ou 15 situé entre 14 et 30 jours
 --   (au plus près de 20), pour que son échéancier annuel parte au prochain passage (30 jours avant le prélèvement).
 -- Les échéanciers sont déjà enregistrés (comme après une signature) : le rattrapage ne les touche pas.
@@ -138,11 +139,10 @@ BEGIN
         INSERT INTO echeance (contrat_id, date_echeance, montant_ht, taxe, montant_ttc, statut)
         SELECT v_contrat, mois.d,
                CASE WHEN v_cas.auto THEN 31.58 ELSE 16.97 END, CASE WHEN v_cas.auto THEN 10.42 ELSE 1.53 END,
-               CASE WHEN v_cas.auto THEN 42.00 ELSE 18.50 END, CASE WHEN (v_nouvelle AND mois.d < CURRENT_DATE) OR (NOT v_nouvelle AND mois.n < 0)
+               CASE WHEN v_cas.auto THEN 42.00 ELSE 18.50 END, CASE WHEN mois.d < (CASE WHEN v_nouvelle THEN CURRENT_DATE ELSE v_date END)
                     THEN 'PAYEE' ELSE 'A_VENIR' END
-        FROM (SELECT n, ((CASE WHEN v_nouvelle THEN v_effet ELSE v_date END) + MAKE_INTERVAL(months => n))::DATE AS d
-              FROM GENERATE_SERIES(CASE WHEN v_nouvelle THEN 0 ELSE -1 END,
-                                   CASE WHEN v_nouvelle THEN 11 ELSE 2 END) AS n) AS mois;
+        FROM (SELECT (v_effet + MAKE_INTERVAL(months => n))::DATE AS d
+              FROM GENERATE_SERIES(0, 11) AS n) AS mois;
 
         INSERT INTO echeancier_annuel (contrat_id, debut_annee, origine)
         VALUES (v_contrat, v_effet, 'SIGNATURE');

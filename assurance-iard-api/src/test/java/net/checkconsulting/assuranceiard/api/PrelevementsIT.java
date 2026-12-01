@@ -203,6 +203,23 @@ class PrelevementsIT {
     }
 
     @Test
+    void chaqueContratDeRecetteADouzeEcheancesDontDeuxPayees() {
+        copierLaRecette("DZE-", "UE-0");
+
+        for (String code : new String[] {"H05", "H10", "H15", "A05", "A10", "A15"}) {
+            long contrat = id("AE-DZE-" + code);
+            assertThat(compter("SELECT COUNT(*) FROM echeance WHERE contrat_id = ?", contrat)).isEqualTo(12);
+            assertThat(compter("SELECT COUNT(*) FROM echeance WHERE contrat_id = ? AND statut = 'PAYEE'", contrat))
+                    .isEqualTo(2);
+            assertThat(compter("SELECT COUNT(*) FROM echeance e JOIN contrat c ON c.id = e.contrat_id "
+                    + "WHERE c.id = ? AND e.date_echeance = c.date_effet", contrat)).isEqualTo(1);
+            assertThat(jdbc.queryForObject("SELECT SUM(montant_ttc) FROM echeance WHERE contrat_id = ?",
+                    java.math.BigDecimal.class, contrat))
+                    .isEqualByComparingTo(code.startsWith("H") ? "222.00" : "504.00");
+        }
+    }
+
+    @Test
     void ac5Ac6RattrapageSansPrelevementNiEmailEtAffichageInchange() {
         copierLaRecette("RAT-", "UC-0");
         for (String code : new String[] {"H05", "A10"}) {

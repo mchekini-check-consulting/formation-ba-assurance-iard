@@ -94,6 +94,18 @@ class EcheancierServiceTest {
     }
 
     @Test
+    void us64Ac1LeNombreDEcheancesDeLaPremiereAnneeDependDeLaDateDeSignature() {
+        when(echeances.findByContratIdOrderByDateEcheanceDescIdDesc(ID)).thenReturn(List.of());
+        // Signé le 15/02 : premier prélèvement le 10/03, les 12 mensualités tiennent dans l'année. Signé le 28/02 :
+        // le délai de 14 jours repousse le premier au 10/04, l'année n'en compte que 11.
+        when(donneesContrat.dateSignature(ID))
+                .thenReturn(Optional.of(date(2026, 2, 15)), Optional.of(date(2026, 2, 28)));
+
+        assertThat(service.de("ACTIF", habitation(EFFET, null, 10)).echeances()).hasSize(12);
+        assertThat(service.de("ACTIF", habitation(EFFET, null, 10)).echeances()).hasSize(11);
+    }
+
+    @Test
     void ac1EnAttenteDeSignaturePasDEcheancier() {
         Echeancier echeancier = service.de("EN_ATTENTE_DE_SIGNATURE", habitation(EFFET, null, 10));
 
