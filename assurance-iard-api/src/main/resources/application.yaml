@@ -74,6 +74,9 @@ assurance:
   donnees-test:
     actif: ${DONNEES_TEST_ACTIVES:false}
     mot-de-passe: ${DONNEES_TEST_MOT_DE_PASSE:Recette2026}
+    # US-67 : PDFs réels des CG (AUTO/HABITATION V1+V2). Distinct de DONNEES_TEST_ACTIVES pour ne pas
+    # perturber DocumentsGeneresIT qui valide les CG provisoires T-05.
+    cg-pdfs-reels: ${DONNEES_TEST_CG_PDFS:false}
   justificatifs:
     # Dossier local exclu de Git ; en ligne, dossier temporaire (voir helm.yaml).
     dossier: ${JUSTIFICATIFS_DOSSIER:justificatifs}

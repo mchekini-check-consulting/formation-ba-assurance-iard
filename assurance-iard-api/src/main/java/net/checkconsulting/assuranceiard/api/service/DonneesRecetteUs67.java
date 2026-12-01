@@ -26,14 +26,15 @@ import org.springframework.transaction.annotation.Transactional;
  * US-67 (recette) : compte dédié {@code recette.us67@assureasy.fr} avec trois contrats AUTO (signe_le dans
  * le passé) + CG AUTO et HABITATION V1 (REMPLACE, 1 an avant) + V2 (EN_VIGUEUR, récente) chargées depuis
  * les PDF réels de {@code recette/cg/}.
- * Exécuté après les données T-05 (ordre 9), avec le même interrupteur
- * ({@code DONNEES_TEST_ACTIVES=true} : local, dev, qualif ; jamais en preprod ni en prod).
+ * Exécuté après les données T-05 (ordre 9), avec son propre interrupteur
+ * ({@code DONNEES_TEST_CG_PDFS=true} : local, dev, qualif ; jamais en preprod ni en prod).
+ * Distinct de DONNEES_TEST_ACTIVES pour ne pas perturber DocumentsGeneresIT qui valide les CG provisoires T-05.
  * Rejouable : le compte, les contrats et les CG déjà présents ne sont pas recréés.
  */
 @Slf4j
 @Component
 @Order(DonneesRecette.ORDRE + 9)
-@ConditionalOnProperty(name = "assurance.donnees-test.actif", havingValue = "true")
+@ConditionalOnProperty(name = "assurance.donnees-test.cg-pdfs-reels", havingValue = "true")
 @RequiredArgsConstructor
 public class DonneesRecetteUs67 implements ApplicationRunner {
 
