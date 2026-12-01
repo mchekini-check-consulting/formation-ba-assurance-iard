@@ -257,6 +257,25 @@ class PrelevementsIT {
     }
 
     @Test
+    void decisionPoLeContratDeRecetteRegroupeEstPreleveEtFactureSurDeuxMois() {
+        copierLaRecette("GR-", "UG-0");
+        long contrat = id("AE-GR-GRP");
+        LocalDate effet = jdbc.queryForObject("SELECT date_effet FROM contrat WHERE id = ?", LocalDate.class,
+                contrat);
+        LocalDate premiere = effet.plusMonths(1).withDayOfMonth(5);
+        assertThat(compter("SELECT COUNT(*) FROM echeance WHERE contrat_id = ?", contrat)).isEqualTo(11);
+        assertThat(jdbc.queryForObject("SELECT SUM(montant_ttc) FROM echeance WHERE contrat_id = ?",
+                java.math.BigDecimal.class, contrat)).isEqualByComparingTo("222.00");
+
+        traitement.executer();
+
+        assertThat(compter("SELECT COUNT(*) FROM facture WHERE contrat_id = ? AND montant_ttc = 37.00 "
+                + "AND periode_debut = ? AND periode_fin = ?", contrat, effet,
+                premiere.plusMonths(1).minusDays(1))).isEqualTo(1);
+        assertThat(statut("AE-GR-GRP")).isEqualTo("ACTIF");
+    }
+
+    @Test
     void ac5Ac6RattrapageSansPrelevementNiEmailEtAffichageInchange() {
         copierLaRecette("RAT-", "UC-0");
         for (String code : new String[] {"H05", "A10"}) {

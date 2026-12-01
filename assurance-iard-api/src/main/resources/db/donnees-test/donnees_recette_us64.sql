@@ -7,6 +7,9 @@
 -- précédentes sont « Payée », celle-ci et les neuf suivantes « À venir ». Un septième, habitation,
 --   AE-RECETTE-US64-NVA (AC2) : première année payée ; la suivante commence au 5, 10 ou 15 situé entre 14 et 30 jours
 --   (au plus près de 20), pour que son échéancier annuel parte au prochain passage (30 jours avant le prélèvement).
+-- Un huitième, habitation, AE-RECETTE-US64-GRP (décision PO) : effet le 1er du mois précédant le dernier 5 atteint,
+--   première échéance de ce 5, jamais prélevée, regroupant deux mensualités (37,00 €), puis dix de 18,50 € ; IBAN
+--   accepté : sa facture couvre depuis la date d'effet.
 -- Les échéanciers sont déjà enregistrés (comme après une signature) : le rattrapage ne les touche pas.
 --
 -- Chargé seulement si DONNEES_TEST_ACTIVES=true (local, dev, qualif ; jamais en preprod ni en prod), après les comptes
@@ -29,6 +32,7 @@ DECLARE
     v_effet     DATE;
     v_jour      INTEGER;
     v_nouvelle  BOOLEAN;
+    v_groupee   BOOLEAN;
 BEGIN
     INSERT INTO compte (email, mot_de_passe_hash, date_creation, profil, civilite, nom, prenom, date_naissance,
                         telephone)
@@ -46,7 +50,8 @@ BEGIN
     FOR v_cas IN
         SELECT * FROM (VALUES ('H05', FALSE, 5, '0001'), ('H10', FALSE, 10, '0002'), ('H15', FALSE, 15, '0003'),
                               ('A05', TRUE, 5, '0003'), ('A10', TRUE, 10, '0001'), ('A15', TRUE, 15, '0002'),
-                              ('NVA', FALSE, NULL, '0001'))
+                              ('NVA', FALSE, NULL, '0001'),
+                              ('GRP', FALSE, 5, '0001'))
             AS cas(code, auto, jour, iban_fin)
     LOOP
         v_numero := 'AE-RECETTE-US64-' || v_cas.code;
@@ -54,6 +59,7 @@ BEGIN
         CONTINUE WHEN EXISTS (SELECT 1 FROM contrat WHERE numero = v_numero);
 
         v_nouvelle := v_cas.code = 'NVA';
+        v_groupee := v_cas.code = 'GRP';
         IF v_nouvelle THEN
             -- Premier prélèvement de la nouvelle année : à défaut d'un 5, 10 ou 15 à 14 jours ou plus, le plus proche.
             SELECT jours.d INTO v_date
@@ -71,6 +77,9 @@ BEGIN
                 v_date := (v_date - INTERVAL '1 month')::DATE;
             END IF;
             v_effet := (v_date - INTERVAL '2 months')::DATE;
+            IF v_groupee THEN
+                v_effet := (DATE_TRUNC('month', v_date) - INTERVAL '1 month')::DATE;
+            END IF;
         END IF;
 
         IF v_cas.auto THEN
@@ -126,7 +135,7 @@ BEGIN
             INSERT INTO mandat_sepa (dossier_id, compte_id, rum, titulaire, iban_debut, iban_fin, jour_prelevement,
                                      date_debut, date_premier_prelevement, date_creation, date_signature)
             VALUES (v_dossier, v_compte, v_rum, 'Dominique Martin', 'FR76', v_cas.iban_fin, v_jour, v_effet,
-                    v_effet, NOW(), NOW());
+                    CASE WHEN v_groupee THEN v_date ELSE v_effet END, NOW(), NOW());
 
             INSERT INTO contrat (dossier_id, numero, statut, adresse_logement, code_postal, ville, type_logement,
                                  surface, franchise, cotisation_mensuelle, cotisation_annuelle, resiliation_hamon,
@@ -138,11 +147,13 @@ BEGIN
 
         INSERT INTO echeance (contrat_id, date_echeance, montant_ht, taxe, montant_ttc, statut)
         SELECT v_contrat, mois.d,
-               CASE WHEN v_cas.auto THEN 31.58 ELSE 16.97 END, CASE WHEN v_cas.auto THEN 10.42 ELSE 1.53 END,
-               CASE WHEN v_cas.auto THEN 42.00 ELSE 18.50 END, CASE WHEN mois.d < (CASE WHEN v_nouvelle THEN CURRENT_DATE ELSE v_date END)
+               mois.nombre * CASE WHEN v_cas.auto THEN 31.58 ELSE 16.97 END,
+               mois.nombre * CASE WHEN v_cas.auto THEN 10.42 ELSE 1.53 END,
+               mois.nombre * CASE WHEN v_cas.auto THEN 42.00 ELSE 18.50 END, CASE WHEN mois.d < (CASE WHEN v_nouvelle THEN CURRENT_DATE ELSE v_date END)
                     THEN 'PAYEE' ELSE 'A_VENIR' END
-        FROM (SELECT (v_effet + MAKE_INTERVAL(months => n))::DATE AS d
-              FROM GENERATE_SERIES(0, 11) AS n) AS mois;
+        FROM (SELECT ((CASE WHEN v_groupee THEN v_date ELSE v_effet END) + MAKE_INTERVAL(months => n))::DATE AS d,
+                     CASE WHEN v_groupee AND n = 0 THEN 2 ELSE 1 END AS nombre
+              FROM GENERATE_SERIES(0, CASE WHEN v_groupee THEN 10 ELSE 11 END) AS n) AS mois;
 
         INSERT INTO echeancier_annuel (contrat_id, debut_annee, origine)
         VALUES (v_contrat, v_effet, 'SIGNATURE');
