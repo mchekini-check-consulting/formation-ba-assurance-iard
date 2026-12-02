@@ -45,6 +45,7 @@ import net.checkconsulting.assuranceiard.api.repository.DocumentRepository;
 import net.checkconsulting.assuranceiard.api.repository.DonneesContratRepository;
 import net.checkconsulting.assuranceiard.api.repository.FactureRepository;
 import net.checkconsulting.assuranceiard.api.repository.PermissionRepository;
+import net.checkconsulting.assuranceiard.api.repository.ProcedureImpayes;
 import net.checkconsulting.assuranceiard.api.repository.SinistreRepository;
 import net.checkconsulting.assuranceiard.api.repository.VehiculeRepository;
 import net.checkconsulting.assuranceiard.api.service.avenant.HistoriqueAvenants;
@@ -74,9 +75,10 @@ class EspaceClientServiceTest {
     private final DocumentsGeneresService documentsGeneres = mock(DocumentsGeneresService.class);
     private final HistoriqueAvenants historiqueAvenants = mock(HistoriqueAvenants.class);
     private final AcceptationCgRepository acceptationsCg = mock(AcceptationCgRepository.class);
+    private final ProcedureImpayes procedureImpayes = mock(ProcedureImpayes.class);
     private final EspaceClientService service = new EspaceClientService(sessions, permissions, contrats, devis,
             devisAuto, vehicules, factures, sinistres, documents, donnees, documentsGeneres, historiqueAvenants,
-            acceptationsCg, horloge);
+            acceptationsCg, procedureImpayes, horloge);
 
     private Compte compte;
 

@@ -15,11 +15,14 @@ import net.checkconsulting.assuranceiard.api.exception.GestionErreurs;
 import net.checkconsulting.assuranceiard.api.exception.SessionInvalideException;
 import net.checkconsulting.assuranceiard.api.model.Compte;
 import net.checkconsulting.assuranceiard.api.model.Profil;
+import net.checkconsulting.assuranceiard.api.repository.ContratRepository;
 import net.checkconsulting.assuranceiard.api.securite.ControleAccesAspect;
 import net.checkconsulting.assuranceiard.api.securite.ControleAccesService;
 import net.checkconsulting.assuranceiard.api.securite.JournalAccesRefuses;
 import net.checkconsulting.assuranceiard.api.service.PropositionCgService;
 import net.checkconsulting.assuranceiard.api.service.SessionService;
+import net.checkconsulting.assuranceiard.api.service.impaye.EtapesImpaye;
+import net.checkconsulting.assuranceiard.api.service.impaye.TraitementImpayes;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -46,6 +49,9 @@ class BatchRecetteResourceTest {
     @EnableAspectJAutoProxy(proxyTargetClass = true)
     static class TestConfig {
         @Bean PropositionCgService propositionCgService() { return mock(PropositionCgService.class); }
+        @Bean TraitementImpayes traitementImpayes()       { return mock(TraitementImpayes.class); }
+        @Bean EtapesImpaye etapesImpaye()                 { return mock(EtapesImpaye.class); }
+        @Bean ContratRepository contratRepository()       { return mock(ContratRepository.class); }
         @Bean SessionService sessionService()             { return mock(SessionService.class); }
         @Bean ControleAccesService controleAccesService() { return mock(ControleAccesService.class); }
         @Bean JournalAccesRefuses journal()               { return mock(JournalAccesRefuses.class); }
@@ -54,8 +60,9 @@ class BatchRecetteResourceTest {
             return new ControleAccesAspect(s, c);
         }
         @Bean GestionErreurs gestionErreurs() { return new GestionErreurs(); }
-        @Bean BatchRecetteResource batchRecetteResource(PropositionCgService svc) {
-            return new BatchRecetteResource(svc);
+        @Bean BatchRecetteResource batchRecetteResource(PropositionCgService svc, TraitementImpayes ti,
+                EtapesImpaye ei, ContratRepository cr) {
+            return new BatchRecetteResource(svc, ti, ei, cr);
         }
     }
 

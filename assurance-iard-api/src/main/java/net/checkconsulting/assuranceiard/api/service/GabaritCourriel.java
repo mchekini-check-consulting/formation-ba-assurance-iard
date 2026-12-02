@@ -20,7 +20,7 @@ import org.springframework.web.util.HtmlUtils;
 public final class GabaritCourriel {
 
     static final String EXPEDITEUR = "Assur'Easy";
-    static final String SIGNATURE = "L'équipe Assur'Easy";
+    public static final String SIGNATURE = "L'équipe Assur'Easy";
     private static final String PARAGRAPHE = "<p style=\"margin:0 0 16px;\">%s</p>";
 
     private GabaritCourriel() {
@@ -59,12 +59,12 @@ public final class GabaritCourriel {
         mailSender.send(message);
     }
 
-    static String salutation(String prenom) {
+    public static String salutation(String prenom) {
         return prenom == null || prenom.isBlank() ? "Bonjour," : "Bonjour " + prenom.trim() + ",";
     }
 
     /** Lien HTML vers l'espace client (adresse échappée). */
-    static String lienEspaceClient(String lien) {
+    public static String lienEspaceClient(String lien) {
         return "<a href=\"" + HtmlUtils.htmlEscape(lien) + "\" style=\"color:#A82B27;\">votre espace client</a>";
     }
 
@@ -72,7 +72,7 @@ public final class GabaritCourriel {
      * Le corps HTML : formule d'appel (échappée), puis les paragraphes, déjà en HTML (les valeurs qu'ils contiennent
      * sont échappées par l'appelant), puis la signature.
      */
-    static String html(String prenom, String... paragraphes) {
+    public static String html(String prenom, String... paragraphes) {
         String corps = Arrays.stream(paragraphes).map(PARAGRAPHE::formatted).collect(Collectors.joining("\n"));
         return """
                 <!DOCTYPE html>

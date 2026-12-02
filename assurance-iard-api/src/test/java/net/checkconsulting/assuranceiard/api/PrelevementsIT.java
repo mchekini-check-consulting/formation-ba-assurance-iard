@@ -257,6 +257,18 @@ class PrelevementsIT {
     }
 
     @Test
+    void rg5ContrasSuspenduEtResilieSontIgnores() {
+        copierLaRecette("EXC-", "UH-0");
+        jdbc.update("UPDATE contrat SET statut = 'SUSPENDU' WHERE numero = ?", "AE-EXC-H05");
+        jdbc.update("UPDATE contrat SET statut = 'RESILIE' WHERE numero = ?", "AE-EXC-A10");
+
+        traitement.executer();
+
+        assertThat(prelevements("AE-EXC-H05")).isZero();
+        assertThat(prelevements("AE-EXC-A10")).isZero();
+    }
+
+    @Test
     void decisionPoLeContratDeRecetteRegroupeEstPreleveEtFactureSurDeuxMois() {
         copierLaRecette("GR-", "UG-0");
         long contrat = id("AE-GR-GRP");

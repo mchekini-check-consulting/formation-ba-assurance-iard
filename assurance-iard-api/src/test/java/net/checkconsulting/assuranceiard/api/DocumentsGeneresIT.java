@@ -215,6 +215,6 @@ class DocumentsGeneresIT {
     @Test
     void leTelechargementDUnDocumentInconnuRepond404() throws Exception {
         telecharger(CLIENT_AUTO, 999_999L).andExpect(status().isNotFound());
-        assertThat(List.of(TypeDocument.values())).hasSize(12);
+        assertThat(List.of(TypeDocument.values())).hasSize(13);
     }
 }
