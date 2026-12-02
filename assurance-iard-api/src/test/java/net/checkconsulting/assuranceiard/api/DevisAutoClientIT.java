@@ -314,6 +314,17 @@ class DevisAutoClientIT {
                 WHERE f.contrat_id = ? AND d.type = 'FACTURE' AND d.reference = f.numero AND d.contrat_id = f.contrat_id
                   AND f.numero ~ '^FAC-2026-[0-9]{6}$'""", contrat)).isEqualTo(3);
         assertThat(compter("SELECT COUNT(DISTINCT numero) FROM facture WHERE contrat_id = ?", contrat)).isEqualTo(3);
+        // Un prélèvement accepté par échéance payée, relié à sa facture, un jour ouvré, déjà notifié.
+        assertThat(compter("""
+                SELECT COUNT(*) FROM prelevement p
+                JOIN echeance e ON e.id = p.echeance_id AND e.statut = 'PAYEE'
+                JOIN facture f ON f.id = p.facture_id AND f.periode_debut = e.date_echeance
+                JOIN contrat c ON c.id = p.contrat_id AND c.mandat_sepa_id = p.mandat_sepa_id
+                WHERE p.contrat_id = ? AND p.resultat = 'ACCEPTE' AND p.motif_rejet IS NULL
+                  AND p.montant_ttc = e.montant_ttc AND p.notifie_le IS NOT NULL
+                  AND EXTRACT(ISODOW FROM p.envoye_le)::INT < 6 AND p.envoye_le::DATE >= e.date_echeance
+                  AND f.generee_le = p.envoye_le""", contrat)).isEqualTo(3);
+        assertThat(compter("SELECT COUNT(*) FROM prelevement WHERE contrat_id = ?", contrat)).isEqualTo(3);
     }
 
     @Test
@@ -327,6 +338,10 @@ class DevisAutoClientIT {
     void unContratChargeAvantLaCorrectionEstRemisEnEtatSansEtreRecree() {
         donneesRecette.run(null);
         long contrat = jdbc.queryForObject("SELECT id FROM contrat WHERE numero = 'AE-RECETTE-US68-A'", Long.class);
+        jdbc.update("DELETE FROM prelevement WHERE contrat_id = ?", contrat);
+        jdbc.update("UPDATE facture SET document_id = NULL WHERE contrat_id = ?", contrat);
+        jdbc.update("DELETE FROM document WHERE contrat_id = ? AND type = 'FACTURE'", contrat);
+        jdbc.update("DELETE FROM facture WHERE contrat_id = ?", contrat);
         jdbc.update("DELETE FROM echeancier_annuel WHERE contrat_id = ?", contrat);
         jdbc.update("DELETE FROM echeance WHERE contrat_id = ?", contrat);
         jdbc.update("UPDATE contrat SET date_effet = DATE '2026-11-27', jour_prelevement = 5 WHERE id = ?", contrat);
@@ -349,6 +364,7 @@ class DevisAutoClientIT {
     void lesFacturesManquantesSontAjouteesSurUneBaseDejaChargeeSansDoublon() {
         donneesRecette.run(null);
         long contrat = jdbc.queryForObject("SELECT id FROM contrat WHERE numero = 'AE-RECETTE-US68-A'", Long.class);
+        jdbc.update("DELETE FROM prelevement WHERE contrat_id = ?", contrat);
         jdbc.update("UPDATE facture SET document_id = NULL WHERE contrat_id = ?", contrat);
         jdbc.update("DELETE FROM document WHERE contrat_id = ? AND type = 'FACTURE'", contrat);
         jdbc.update("DELETE FROM facture WHERE contrat_id = ?", contrat);

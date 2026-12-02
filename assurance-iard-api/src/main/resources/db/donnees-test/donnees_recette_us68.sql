@@ -10,7 +10,7 @@
 --   * deux devis habitation (un valide, un expiré) pour la non-régression.
 -- Le contrat est comme un contrat signé normalement : prélèvement le 5, le 10 ou le 15, 12 échéances de l'année
 -- (Payée jusqu'à aujourd'hui, À venir ensuite), échéancier annuel enregistré.
--- Ses échéances payées ont leurs factures (une par mois, PDF généré par l'application).
+-- Ses échéances payées ont leur prélèvement accepté et leur facture (une par mois, PDF généré par l'application).
 -- Un second compte (test.us68.autre@assureasy.fr) porte un devis auto valide : il sert à vérifier qu'un client ne
 -- voit jamais le devis d'un autre.
 --
@@ -193,7 +193,7 @@ BEGIN
         INSERT INTO echeancier_annuel (contrat_id, debut_annee, origine) VALUES (v_contrat, v_effet, 'SIGNATURE');
     END IF;
 
-    -- Factures des échéances payées du contrat, comme après un prélèvement accepté : une facture par mois, numéro
+    -- Factures et prélèvements acceptés des échéances payées du contrat, comme après un prélèvement accepté : une facture par mois, numéro
     -- FAC-AAAA-NNNNNN pris dans le compteur des factures, période du mois de l'échéance, PDF généré ensuite par
     -- l'application (document « FACTURE » pas encore stocké). 28,40 € TTC = 24,07 € HT + 4,33 € de taxe (taux auto
     -- 18 %), la répartition de l'application ; les échéances de recette d'origine (21,40 + 7,00) sont alignées dessus.
@@ -217,8 +217,24 @@ BEGIN
                                  document_id, generee_le)
             VALUES (v_facture, v_numero_fac, v_contrat, v_ech.date_echeance,
                     (v_ech.date_echeance + INTERVAL '1 month' - INTERVAL '1 day')::DATE, v_ech.montant_ht, v_ech.taxe,
-                    v_ech.montant_ttc, v_document, v_ech.date_echeance + TIME '08:00');
+                    v_ech.montant_ttc, v_document,
+                    v_ech.date_echeance + CASE EXTRACT(ISODOW FROM v_ech.date_echeance)::INT WHEN 6 THEN 2 WHEN 7 THEN 1 ELSE 0 END
+                    + TIME '08:00');
         END LOOP;
+
+        -- Le prélèvement accepté de chaque échéance payée, relié à sa facture : le traitement de 08h00 d'un jour ouvré
+        -- (un week-end, le lundi), notification déjà faite (rien n'est renvoyé).
+        INSERT INTO prelevement (echeance_id, contrat_id, mandat_sepa_id, montant_ttc, envoye_le, resultat, facture_id,
+                                 notifie_le)
+        SELECT e.id, e.contrat_id, c.mandat_sepa_id, e.montant_ttc, t.envoi, 'ACCEPTE', f.id, t.envoi + INTERVAL '2 minutes'
+        FROM echeance e
+        JOIN contrat c ON c.id = e.contrat_id
+        JOIN facture f ON f.contrat_id = e.contrat_id AND f.periode_debut = e.date_echeance
+        CROSS JOIN LATERAL (
+            SELECT e.date_echeance + CASE EXTRACT(ISODOW FROM e.date_echeance)::INT WHEN 6 THEN 2 WHEN 7 THEN 1 ELSE 0 END
+                   + TIME '08:00' AS envoi) t
+        WHERE e.contrat_id = v_contrat AND e.statut = 'PAYEE'
+          AND NOT EXISTS (SELECT 1 FROM prelevement p WHERE p.echeance_id = e.id);
     END IF;
 
     -- Ancien devis sans fiche souscripteur, qui utilise le même véhicule et le même conducteur que le contrat.
