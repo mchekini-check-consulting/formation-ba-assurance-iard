@@ -292,7 +292,7 @@ class ContratAutoIT {
                 anyString(), org.mockito.ArgumentMatchers.any(),
                 prenomCaptor.capture(), nomCaptor.capture(),
                 anyString(), org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.any());
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
 
         // Vérifier que les données viennent de souscripteur_auto (nom='Test'),
         // pas du compte (nom='Dupont')
@@ -317,7 +317,7 @@ class ContratAutoIT {
                 anyString(), org.mockito.ArgumentMatchers.any(),
                 prenomCaptor.capture(), nomCaptor.capture(),
                 anyString(), org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.any());
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
 
         assertThat(prenomCaptor.getValue()).isNotEqualToIgnoringCase("null");
         assertThat(nomCaptor.getValue()).isNotEqualToIgnoringCase("null");

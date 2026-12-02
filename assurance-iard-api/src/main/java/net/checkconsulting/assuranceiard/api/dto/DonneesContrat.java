@@ -41,7 +41,8 @@ public record DonneesContrat(
     public record Vehicule(String immatriculation, String marque, String modele, String version) {
     }
 
-    public record Conducteur(BigDecimal coefficientBonusMalus, Boolean estSouscripteur) {
+    /** US-69 : anneesAssurance permet d'appliquer RG5 (relevé d'information attendu uniquement si > 0). */
+    public record Conducteur(BigDecimal coefficientBonusMalus, Boolean estSouscripteur, Integer anneesAssurance) {
     }
 
     public record Tarif(BigDecimal franchise, BigDecimal cotisationMensuelle, BigDecimal cotisationAnnuelle,

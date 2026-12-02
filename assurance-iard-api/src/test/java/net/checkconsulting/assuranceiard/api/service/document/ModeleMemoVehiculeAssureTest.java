@@ -24,7 +24,7 @@ class ModeleMemoVehiculeAssureTest {
                 new DonneesContrat.Souscripteur("M.", "Jean", "Dupont"),
                 null,
                 new DonneesContrat.Vehicule(immatriculation, "Renault", "Clio", "1.0 TCe 90"),
-                new DonneesContrat.Conducteur(new BigDecimal("0.80"), null),
+                new DonneesContrat.Conducteur(new BigDecimal("0.80"), null, null),
                 new DonneesContrat.Tarif(new BigDecimal("300.00"), new BigDecimal("42.50"),
                         new BigDecimal("510.00"), LocalDate.of(2024, 2, 1), LocalDate.of(2025, 1, 31)),
                 new DonneesContrat.Paiement("MENSUEL", 5, "FR76 •••• 1234", "RUM-001"),

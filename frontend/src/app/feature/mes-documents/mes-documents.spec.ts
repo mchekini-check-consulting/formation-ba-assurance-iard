@@ -306,4 +306,99 @@ describe('MesDocuments (US-04, AC1)', () => {
     repondre({}, 500);
     expect(page.querySelector('[role="alert"]')).not.toBeNull();
   });
+
+  describe('US-69 : justificatifs auto', () => {
+    const NUM = 'AUTO-IT-2026-00042';
+    const docAuto = (id: number, categorie: string, nomFichier: string) => ({
+      id,
+      referenceDevis: null,
+      numeroContrat: NUM,
+      categorie,
+      typeDocument: 'espace-client',
+      nomFichier,
+      typeFichier: 'pdf',
+      taille: 1000,
+      statut: 'DISPONIBLE',
+    });
+    const pieceAuto = (categorie: string) => ({ referenceDevis: null, numeroContrat: NUM, categorie });
+    const ligneAFournir = (): HTMLElement => page.querySelector('.document--a-fournir')!;
+    const URL_DEPOT_AUTO = `/api/assurance-iard-api/documents/auto/${NUM}/permis`;
+
+    it('AC1 : affiche les pièces attendues non déposées dans le groupe du contrat auto', () => {
+      repondre([], 200, [pieceAuto('permis'), pieceAuto('carte_grise')]);
+
+      const groupes = Array.from(page.querySelectorAll('.documents__groupe'));
+      expect(groupes).toHaveLength(1);
+      expect(groupes[0].querySelector('h2')?.textContent?.trim()).toBe(`Contrat ${NUM}`);
+      const aFournir = Array.from(groupes[0].querySelectorAll('.document--a-fournir'));
+      expect(aFournir).toHaveLength(2);
+      expect(aFournir[0].querySelector('.document__type')?.textContent).toBe('Permis de conduire du conducteur principal');
+      expect(aFournir[0].querySelector('[role="status"]')?.textContent).toBe('Document à fournir');
+      expect(aFournir[0].querySelector('label')?.textContent?.trim()).toBe('Déposer');
+    });
+
+    it('AC2 : une pièce déposée (DISPONIBLE) affiche « Ouvrir » dans le même groupe', () => {
+      repondre([docAuto(10, 'carte_grise', 'carte-grise.pdf')], 200, [pieceAuto('permis')]);
+
+      const groupes = Array.from(page.querySelectorAll('.documents__groupe'));
+      expect(groupes).toHaveLength(1);
+      expect(groupes[0].querySelector('h2')?.textContent?.trim()).toBe(`Contrat ${NUM}`);
+      const ouvrir = groupes[0].querySelector('.document:not(.document--a-fournir) a');
+      expect(ouvrir?.textContent?.trim()).toBe('Ouvrir');
+      expect(ouvrir?.getAttribute('href')).toBe('/espace-client/documents/10');
+      expect(groupes[0].querySelector('.document--a-fournir')).not.toBeNull();
+    });
+
+    it('AC1 : « Déposer » appelle POST /documents/auto/{numero}/{categorie}', () => {
+      repondre([], 200, [pieceAuto('permis')]);
+
+      const choix = ligneAFournir().querySelector<HTMLInputElement>('input[type="file"]')!;
+      Object.defineProperty(choix, 'files', { value: [new File(['%PDF-1'], 'permis.pdf')], configurable: true });
+      choix.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+
+      const requete = http.expectOne(URL_DEPOT_AUTO);
+      expect(requete.request.method).toBe('POST');
+      requete.flush(docAuto(21, 'permis', 'permis.pdf'));
+      fixture.detectChanges();
+
+      expect(page.querySelector('.document--a-fournir')).toBeNull();
+      expect(page.querySelector('.document a')?.getAttribute('href')).toBe('/espace-client/documents/21');
+    });
+
+    it('AC3 : un fichier refusé affiche le message du serveur', () => {
+      repondre([], 200, [pieceAuto('permis')]);
+
+      const choix = ligneAFournir().querySelector<HTMLInputElement>('input[type="file"]')!;
+      Object.defineProperty(choix, 'files', { value: [new File(['texte'], 'virus.txt')], configurable: true });
+      choix.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+
+      http.expectOne(URL_DEPOT_AUTO).flush(
+        { detail: 'Ce format n\'est pas accepté. Déposez un fichier PDF, JPG ou PNG de 5 Mo maximum.' },
+        { status: 422, statusText: 'x' },
+      );
+      fixture.detectChanges();
+
+      expect(ligneAFournir().querySelector('[role="alert"]')?.textContent).toContain('PDF, JPG ou PNG de 5 Mo maximum');
+      expect(ligneAFournir().querySelector('label')?.textContent?.trim()).toBe('Déposer');
+    });
+
+    it('AC3 : un fichier trop grand affiche le message du serveur', () => {
+      repondre([], 200, [pieceAuto('permis')]);
+
+      const choix = ligneAFournir().querySelector<HTMLInputElement>('input[type="file"]')!;
+      Object.defineProperty(choix, 'files', { value: [new File(['%PDF-1'], 'gros.pdf')], configurable: true });
+      choix.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+
+      http.expectOne(URL_DEPOT_AUTO).flush(
+        { detail: 'Ce fichier dépasse 5 Mo.' },
+        { status: 422, statusText: 'x' },
+      );
+      fixture.detectChanges();
+
+      expect(ligneAFournir().querySelector('[role="alert"]')?.textContent).toBe('Ce fichier dépasse 5 Mo.');
+    });
+  });
 });

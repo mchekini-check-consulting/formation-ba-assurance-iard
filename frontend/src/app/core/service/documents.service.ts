@@ -51,11 +51,13 @@ export class DocumentsService {
     return this.http.get<PieceAFournir[]>(`${this.url}/a-fournir`).pipe(catchError(() => of<PieceAFournir[]>([])));
   }
 
-  /** Correctif US-17 : premier dépôt d'une pièce jamais déposée (PDF, JPG ou PNG, 5 Mo au plus). */
+  /** Correctif US-17 / US-69 : premier dépôt d'une pièce jamais déposée (PDF, JPG ou PNG, 5 Mo au plus). */
   deposerPiece(piece: PieceAFournir, fichier: File): Observable<ResultatDepot> {
     const formulaire = new FormData();
     formulaire.append('fichier', fichier, fichier.name);
-    const adresse = `${this.url}/a-fournir/${piece.referenceDevis}/${encodeURIComponent(piece.categorie)}`;
+    const adresse = piece.referenceDevis
+      ? `${this.url}/a-fournir/${piece.referenceDevis}/${encodeURIComponent(piece.categorie)}`
+      : `${this.url}/auto/${piece.numeroContrat}/${encodeURIComponent(piece.categorie)}`;
     return this.http.post<DocumentClient>(adresse, formulaire).pipe(
       map((document): ResultatDepot => ({ document })),
       catchError((erreur: HttpErrorResponse) => of<ResultatDepot>({ erreur: messageDepot(erreur) })),

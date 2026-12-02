@@ -3,6 +3,7 @@ package net.checkconsulting.assuranceiard.api.service;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import net.checkconsulting.assuranceiard.api.dto.DocumentResponse;
 import net.checkconsulting.assuranceiard.api.exception.DocumentAltereException;
@@ -60,7 +61,9 @@ public class DocumentService {
     @Transactional
     public List<DocumentResponse> lister(String authorization) {
         Compte compte = sessionService.compteConnecte(authorization);
-        return justificatifRepository.findByDossierCompteOrderByIdDesc(compte).stream()
+        return Stream.concat(
+                        justificatifRepository.findByDossierCompteOrderByIdDesc(compte).stream(),
+                        justificatifRepository.findByContratCompteOrderByIdDesc(compte).stream())
                 .map(DocumentService::versReponse)
                 .toList();
     }
@@ -95,8 +98,11 @@ public class DocumentService {
     }
 
     static DocumentResponse versReponse(Justificatif justificatif) {
-        return new DocumentResponse(justificatif.getId(), justificatif.getDossier().getReferenceDevis(),
+        return new DocumentResponse(
+                justificatif.getId(),
+                justificatif.getDossier() != null ? justificatif.getDossier().getReferenceDevis() : null,
                 justificatif.getCategorie(), justificatif.getTypeDocument(), justificatif.getNomFichier(),
-                justificatif.getTypeFichier(), justificatif.getTaille(), justificatif.getStatut());
+                justificatif.getTypeFichier(), justificatif.getTaille(), justificatif.getStatut(),
+                justificatif.getContrat() != null ? justificatif.getContrat().getNumero() : null);
     }
 }

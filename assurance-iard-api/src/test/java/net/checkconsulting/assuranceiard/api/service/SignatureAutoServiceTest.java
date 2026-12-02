@@ -17,7 +17,9 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
+import java.util.Map;
 import net.checkconsulting.assuranceiard.api.config.DocumentsProperties;
+import net.checkconsulting.assuranceiard.api.config.PiecesProperties;
 import net.checkconsulting.assuranceiard.api.dto.ContratAutoResponse;
 import net.checkconsulting.assuranceiard.api.dto.DonneesContrat;
 import net.checkconsulting.assuranceiard.api.dto.SignatureContratRequest;
@@ -68,12 +70,15 @@ class SignatureAutoServiceTest {
     private final FvaService fvaService = mock(FvaService.class);
     private final HamonService hamonService = mock(HamonService.class);
     private final DocumentsProperties documentsProps = new DocumentsProperties(null, null, null, null, null, null);
+    private final PiecesProperties pieces = new PiecesProperties(Map.of(
+            "permis", "Permis de conduire du conducteur principal",
+            "carte_grise", "Carte grise du véhicule assuré"));
     private final Clock horloge = Clock.fixed(MAINTENANT, ZoneId.of("Europe/Paris"));
 
     private final SignatureAutoService service = new SignatureAutoService(
             sessionService, contratsRepo, devisAutos, souscripteurs, donneesContrats, documents, documentContenus,
             preuves, historique, codeSignatureService, conditionsParticulieres, memoVehicule,
-            modeleCpAuto, emailService, fvaService, hamonService, documentsProps, horloge,
+            modeleCpAuto, emailService, fvaService, hamonService, documentsProps, pieces, horloge,
             org.mockito.Mockito.mock(
                     net.checkconsulting.assuranceiard.api.service.prelevement.EcheancierALaSignature.class));
 
@@ -207,7 +212,7 @@ class SignatureAutoServiceTest {
 
         verify(emailService).envoyerConfirmationSignature(
                 eq("jean@test.fr"), eq("M."), eq("Jean"), eq("Dupont"),
-                any(), any(), any());
+                any(), any(), any(), any());
     }
 
     @Test
@@ -220,7 +225,7 @@ class SignatureAutoServiceTest {
 
         var captor = org.mockito.ArgumentCaptor.forClass(String.class);
         verify(emailService).envoyerConfirmationSignature(
-                any(), captor.capture(), captor.capture(), captor.capture(), any(), any(), any());
+                any(), captor.capture(), captor.capture(), captor.capture(), any(), any(), any(), any());
     }
 
     @Test
@@ -235,7 +240,7 @@ class SignatureAutoServiceTest {
 
         verify(emailService).envoyerConfirmationSignature(
                 eq("jean@test.fr"), eq("M."), eq("Jean"), eq("Test"),
-                any(), any(), any());
+                any(), any(), any(), any());
     }
 
     // ---- helpers ----

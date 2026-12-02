@@ -14,5 +14,7 @@ public record DocumentResponse(
         String nomFichier,
         String typeFichier,
         int taille,
-        String statut) {
+        String statut,
+        /** US-69 : non null pour les justificatifs auto (pas de referenceDevis dans ce cas). */
+        String numeroContrat) {
 }

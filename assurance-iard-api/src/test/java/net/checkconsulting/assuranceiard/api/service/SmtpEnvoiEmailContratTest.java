@@ -12,6 +12,7 @@ import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -62,7 +63,7 @@ class SmtpEnvoiEmailContratTest {
 
         service.envoyerConfirmationSignature(
                 "client@example.com", "Mme", "Camille", "Martin",
-                "AUTO-2026-000001", null, null);
+                "AUTO-2026-000001", null, null, List.of());
 
         verify(mailSender).send(any(MimeMessage.class));
         assertThat(texteEmail(mime)).contains("Bonjour Mme Camille Martin,");
@@ -77,7 +78,7 @@ class SmtpEnvoiEmailContratTest {
 
         service.envoyerConfirmationSignature(
                 "client@example.com", "Mme", prenom, "Martin",
-                "AUTO-2026-000001", null, null);
+                "AUTO-2026-000001", null, null, List.of());
 
         assertThat(texteEmail(mime)).startsWith("Bonjour,");
     }
@@ -89,7 +90,7 @@ class SmtpEnvoiEmailContratTest {
 
         service.envoyerConfirmationSignature(
                 "client@example.com", null, null, null,
-                "AUTO-2026-000001", null, null);
+                "AUTO-2026-000001", null, null, List.of());
 
         assertThat(texteEmail(mime))
                 .doesNotContainIgnoringCase("null");

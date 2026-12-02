@@ -54,7 +54,7 @@ class CatalogueGarantiesTest {
                 new DonneesContrat.Souscripteur("madame", "Camille", "Durand"),
                 new DonneesContrat.Logement("appartement", 55, "3 rue de la Recette", "33000", "Bordeaux"),
                 new DonneesContrat.Vehicule("AB-003-CD", "Renault", "Clio", "V TCe 90"),
-                new DonneesContrat.Conducteur(new BigDecimal("0.68"), true),
+                new DonneesContrat.Conducteur(new BigDecimal("0.68"), true, null),
                 new DonneesContrat.Tarif(new BigDecimal("500"), new BigDecimal("47.50"), new BigDecimal("570.00"),
                         LocalDate.of(2026, 9, 27), null),
                 new DonneesContrat.Paiement("MENSUEL", 5, "•••• 7788", "AE-RUM-RECETTE-A"), null, souscrites);

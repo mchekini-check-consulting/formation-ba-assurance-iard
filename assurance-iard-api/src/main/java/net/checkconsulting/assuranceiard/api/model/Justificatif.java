@@ -17,6 +17,8 @@ import lombok.Setter;
 /**
  * US-13 : description d'un fichier déposé. IA-241 : le fichier lui-même est en base (justificatif_contenu), sous
  * cleStockage ; son empreinte SHA-256 est vérifiée à chaque lecture.
+ * US-69 : un justificatif peut être rattaché soit à un dossier_souscription (habitation), soit directement à un
+ * contrat (auto). Exactement l'un des deux est renseigné (contrainte ck_justificatif_rattachement en base).
  */
 @Entity
 @Table(name = "justificatif")
@@ -34,11 +36,17 @@ public class Justificatif {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "dossier_id", nullable = false)
+    /** Habitation seulement ; null pour un justificatif auto. */
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "dossier_id")
     private DossierSouscription dossier;
 
-    @Column(nullable = false, length = 10)
+    /** US-69 : auto seulement ; null pour un justificatif habitation. */
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "contrat_id")
+    private Contrat contrat;
+
+    @Column(nullable = false, length = 20)
     private String categorie;
 
     @Column(name = "type_document", nullable = false, length = 20)

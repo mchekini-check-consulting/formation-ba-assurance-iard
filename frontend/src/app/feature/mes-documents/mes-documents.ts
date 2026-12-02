@@ -80,7 +80,8 @@ export class MesDocuments {
   protected readonly depotPieceEnCours = signal<string | null>(null);
   protected readonly messagesPiece = signal<Record<string, string>>({});
 
-  /** Groupes dans l'ordre du serveur (premier document de chaque souscription), puis les pièces à fournir. */
+  /** Groupes dans l'ordre du serveur (premier document de chaque souscription), puis les pièces à fournir.
+   * Habitation : groupé par referenceDevis (UUID). Auto : groupé par numeroContrat. */
   protected readonly groupes = computed<GroupeDocuments[]>(() => {
     const contrats = this.contratsParDevis();
     const groupes = new Map<string, GroupeDocuments>();
@@ -97,10 +98,13 @@ export class MesDocuments {
       return groupes.get(reference)!;
     };
     for (const document of this.liste() ?? []) {
-      groupe(document.referenceDevis ?? '').documents.push(document);
+      // Auto : groupé par numeroContrat ; habitation : groupé par referenceDevis
+      const cle = document.numeroContrat ?? document.referenceDevis ?? '';
+      groupe(cle, document.numeroContrat ?? undefined).documents.push(document);
     }
     for (const piece of this.aFournir()) {
-      groupe(piece.referenceDevis, piece.numeroContrat).aFournir.push(piece);
+      // Auto : referenceDevis null → clé = numeroContrat ; habitation : clé = referenceDevis
+      groupe(piece.referenceDevis ?? piece.numeroContrat, piece.numeroContrat).aFournir.push(piece);
     }
     return [...groupes.values()];
   });

@@ -58,11 +58,11 @@ public interface ContratRepository extends JpaRepository<Contrat, Long> {
     List<Contrat> enAttenteEffetAvant(@Param("date") LocalDate date);
 
     /**
-     * US-17 : contrats habitation signés et en cours, à examiner par le traitement des relances de pièces manquantes
-     * (résiliés, renoncés ou en attente de signature exclus).
+     * US-17/US-69 : contrats signés et en cours à examiner par le traitement des relances (habitation et auto).
+     * Résiliés, renoncés ou en attente de signature exclus.
      */
     @Query("""
-            SELECT c.id FROM Contrat c WHERE c.dossier IS NOT NULL AND c.dateDepartRelances IS NOT NULL
+            SELECT c.id FROM Contrat c WHERE c.dateDepartRelances IS NOT NULL
             AND c.statut IN ('EN_ATTENTE_EFFET', 'ACTIF', 'ACTIF_JUSTIFICATIFS_ATTENDUS', 'AVENANT_EN_ATTENTE',
                              'IMPAYE', 'SUSPENDU')
             ORDER BY c.id""")
