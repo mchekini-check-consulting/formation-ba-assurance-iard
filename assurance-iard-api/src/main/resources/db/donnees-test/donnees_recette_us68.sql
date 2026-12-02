@@ -154,10 +154,14 @@ BEGIN
         VALUES (v_contrat, NULL, 'ACTIF', v_signe, 'Données de recette US-68', 'SYSTEME');
     END IF;
 
-    -- Reprise d'un contrat chargé avant cette correction (effet un 27, sans échéances) : mêmes dates que ci-dessus, sans
-    -- recréer le contrat ; ses échéances n'existaient pas. Un contrat qui a déjà ses échéances n'est pas touché.
+    -- Reprise d'un contrat chargé avant cette correction (effet un 27, échéancier de « rattrapage » créé par
+    -- l'application) : mêmes dates que ci-dessus, sans recréer le contrat. Ses échéances (toutes « À venir », jamais
+    -- prélevées) sont remplacées par les 12 de l'année d'assurance. Un contrat déjà prélevé ou déjà signé normalement
+    -- (échéancier d'origine « SIGNATURE ») n'est pas touché.
     SELECT c.id INTO v_contrat FROM contrat c
-    WHERE c.numero = 'AE-RECETTE-US68-A' AND NOT EXISTS (SELECT 1 FROM echeance e WHERE e.contrat_id = c.id);
+    WHERE c.numero = 'AE-RECETTE-US68-A'
+      AND NOT EXISTS (SELECT 1 FROM echeancier_annuel a WHERE a.contrat_id = c.id AND a.origine = 'SIGNATURE')
+      AND NOT EXISTS (SELECT 1 FROM prelevement p WHERE p.contrat_id = c.id);
     IF v_contrat IS NOT NULL THEN
         v_creation := v_signe - INTERVAL '2 days';
         UPDATE mandat_sepa SET jour_prelevement = v_prelev, date_debut = v_effet, date_premier_prelevement = v_effet,
@@ -172,6 +176,9 @@ BEGIN
                            date_creation = v_signe
         WHERE id = v_contrat;
         UPDATE historique_statut_contrat SET change_le = v_signe WHERE contrat_id = v_contrat;
+
+        DELETE FROM echeancier_annuel WHERE contrat_id = v_contrat;
+        DELETE FROM echeance WHERE contrat_id = v_contrat;
 
         INSERT INTO echeance (contrat_id, date_echeance, montant_ht, taxe, montant_ttc, statut)
         SELECT v_contrat, (v_effet + MAKE_INTERVAL(months => n))::DATE, 21.40, 7.00, 28.40,

@@ -309,6 +309,13 @@ class DevisAutoClientIT {
         jdbc.update("DELETE FROM echeancier_annuel WHERE contrat_id = ?", contrat);
         jdbc.update("DELETE FROM echeance WHERE contrat_id = ?", contrat);
         jdbc.update("UPDATE contrat SET date_effet = DATE '2026-11-27', jour_prelevement = 5 WHERE id = ?", contrat);
+        // État réel d'une base locale : l'application a créé un échéancier de « rattrapage » (effet un 27, 12 échéances).
+        jdbc.update("INSERT INTO echeancier_annuel (contrat_id, debut_annee, origine) VALUES (?, DATE '2026-11-27', "
+                + "'RATTRAPAGE')", contrat);
+        jdbc.update("""
+                INSERT INTO echeance (contrat_id, date_echeance, montant_ht, taxe, montant_ttc, statut)
+                SELECT ?, DATE '2026-12-05' + MAKE_INTERVAL(months => n), 21.40, 7.00, 28.40, 'A_VENIR'
+                FROM GENERATE_SERIES(0, 11) AS n""", contrat);
 
         donneesRecette.run(null);
         donneesRecette.run(null);
