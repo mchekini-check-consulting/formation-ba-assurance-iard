@@ -110,6 +110,25 @@ describe('DocumentsService (IA-241)', () => {
     });
   });
 
+  describe('US-69 : pièce auto jamais déposée', () => {
+    const pieceAuto: PieceAFournir = { referenceDevis: null, numeroContrat: 'AUTO-2026-00042', categorie: 'permis' };
+    const URL_AUTO = '/api/assurance-iard-api/documents/auto/AUTO-2026-00042/permis';
+
+    it('dépose sur la route auto quand referenceDevis est null', () => {
+      let resultat: ResultatDepot | undefined;
+      service.deposerPiece(pieceAuto, fichier).subscribe((r) => (resultat = r));
+      const requete = http.expectOne(URL_AUTO);
+      expect(requete.request.method).toBe('POST');
+      expect(((requete.request.body as FormData).get('fichier') as File).name).toBe('quittance.pdf');
+      requete.flush({ id: 20, statut: 'DISPONIBLE', numeroContrat: 'AUTO-2026-00042' } as DocumentClient);
+      expect(resultat).toEqual({ document: { id: 20, statut: 'DISPONIBLE', numeroContrat: 'AUTO-2026-00042' } });
+    });
+
+    it('identifie une pièce auto par son numéro de contrat', () => {
+      expect(clePiece(pieceAuto)).toBe('AUTO-2026-00042:permis');
+    });
+  });
+
   it('reconnaît un document perdu', () => {
     expect(estPerdu({ statut: 'FICHIER_PERDU' } as DocumentClient)).toBe(true);
     expect(estPerdu({ statut: 'DISPONIBLE' } as DocumentClient)).toBe(false);

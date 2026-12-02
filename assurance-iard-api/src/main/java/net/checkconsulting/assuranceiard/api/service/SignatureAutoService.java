@@ -3,12 +3,13 @@ package net.checkconsulting.assuranceiard.api.service;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.checkconsulting.assuranceiard.api.config.DocumentsProperties;
+import net.checkconsulting.assuranceiard.api.config.PiecesProperties;
 import net.checkconsulting.assuranceiard.api.dto.ContratAutoResponse;
 import net.checkconsulting.assuranceiard.api.dto.DonneesContrat;
 import net.checkconsulting.assuranceiard.api.dto.EnvoyerCodeSignatureResponse;
@@ -58,10 +59,7 @@ public class SignatureAutoService {
     private static final String ACTIF_JUSTIFICATIFS = "ACTIF_JUSTIFICATIFS_ATTENDUS";
     private static final ZoneId FRANCE = ZoneId.of("Europe/Paris");
 
-    private static final List<String> JUSTIFICATIFS_AUTO = List.of(
-            "Permis de conduire du conducteur principal",
-            "Carte grise du véhicule assuré");
-    private static final String JUSTIFICATIF_RIB = "RIB récent du titulaire du compte bancaire";
+    // US-69 : liste des justificatifs dans PiecesProperties (application.yaml, configurable sans toucher au code).
 
     private final SessionService sessionService;
     private final ContratRepository contratsRepo;
@@ -80,6 +78,7 @@ public class SignatureAutoService {
     private final FvaService fvaService;
     private final HamonService hamonService;
     private final DocumentsProperties documentsProps;
+    private final PiecesProperties pieces;
     private final Clock horloge;
     private final EcheancierALaSignature echeancierALaSignature;
 
@@ -133,6 +132,7 @@ public class SignatureAutoService {
 
         contrat.setStatut(nouveauStatut);
         contrat.setSigneLe(horloge.instant());
+        contrat.setDateDepartRelances(horloge.instant());
         contrat = contratsRepo.save(contrat);
 
         // Historique
@@ -182,6 +182,9 @@ public class SignatureAutoService {
         final boolean hamonApplicable = Boolean.TRUE.equals(contrat.getResiliationHamon());
         final String immatriculation = vehiculeImmatriculation(contrat);
         final LocalDate dateEffet = contrat.getDateEffet();
+        final List<String> justificatifs = donneesContrats.lire(contrat.getId())
+                .map(d -> justificatifsAuto(d.conducteur()))
+                .orElseGet(() -> justificatifsAuto(null));
 
         // Enregistrer les CP et mémo (doivent être créés avant l'email)
         conditionsParticulieres.creerApresSignature(contratId);
@@ -189,7 +192,7 @@ public class SignatureAutoService {
 
         // After-commit : FVA, Hamon, email (après CP et mémo)
         executerApresCommit(() -> postSignature(contratId, email, civilite, prenom, nom, numero,
-                hamonApplicable, immatriculation, dateEffet, devisAutoId));
+                hamonApplicable, immatriculation, dateEffet, devisAutoId, justificatifs));
         // US-64, AC1 : échéances de l'année d'assurance enregistrées, après la signature.
         echeancierALaSignature.apresSignature(contratId);
 
@@ -252,7 +255,7 @@ public class SignatureAutoService {
                 ancien != null ? ancien.numero() : null,
                 cpId, memoId, mandatId,
                 cgId(donnees), ipidId(donnees), ficheConseilId(contrat.getDevisAutoId()),
-                justificatifsAuto(contrat),
+                justificatifsAuto(conducteur),
                 documentsProps.exclusionsDe(donnees.formule()));
     }
 
@@ -274,12 +277,18 @@ public class SignatureAutoService {
                 .map(Document::getId).orElse(null);
     }
 
-    private List<String> justificatifsAuto(Contrat contrat) {
-        List<String> justificatifs = new ArrayList<>(JUSTIFICATIFS_AUTO);
-        if (Boolean.TRUE.equals(contrat.getResiliationHamon())) {
-            justificatifs.add(JUSTIFICATIF_RIB);
-        }
-        return justificatifs;
+    /**
+     * US-69 : liste des justificatifs attendus depuis la configuration.
+     * RG5 : "releve_info" est exclu si le conducteur n'a pas d'ancienneté d'assurance (null ou 0).
+     */
+    private List<String> justificatifsAuto(DonneesContrat.Conducteur conducteur) {
+        boolean avecReleve = conducteur != null
+                && conducteur.anneesAssurance() != null
+                && conducteur.anneesAssurance() > 0;
+        return pieces.auto().entrySet().stream()
+                .filter(e -> !PiecesProperties.RELEVE_INFO.equals(e.getKey()) || avecReleve)
+                .map(Map.Entry::getValue)
+                .toList();
     }
 
     private String nomConducteur(DonneesContrat.Conducteur conducteur, DonneesContrat.Souscripteur souscripteur) {
@@ -292,7 +301,7 @@ public class SignatureAutoService {
     @SuppressWarnings("PMD.AvoidCatchingGenericException")
     private void postSignature(long contratId, String email, String civilite, String prenom,
             String nom, String numero, boolean hamonApplicable, String immatriculation,
-            LocalDate dateEffet, Long devisAutoId) {
+            LocalDate dateEffet, Long devisAutoId, List<String> justificatifs) {
         // FVA
         try {
             fvaService.declarer(contratId, immatriculation);
@@ -324,7 +333,8 @@ public class SignatureAutoService {
                     TypeDocument.MEMO_VEHICULE.name()));
             byte[] pdfCp = pdfBytes(idDoc(docs, TypeDocument.CONDITIONS_PARTICULIERES.name()));
             byte[] pdfMemo = pdfBytes(idDoc(docs, TypeDocument.MEMO_VEHICULE.name()));
-            emailService.envoyerConfirmationSignature(email, civilite, prenom, nom, numero, pdfCp, pdfMemo);
+            emailService.envoyerConfirmationSignature(email, civilite, prenom, nom, numero, pdfCp, pdfMemo,
+                    justificatifs);
         } catch (RuntimeException e) {
             log.warn("layer=service Email confirmation non envoyé : contrat={}", contratId);
         }

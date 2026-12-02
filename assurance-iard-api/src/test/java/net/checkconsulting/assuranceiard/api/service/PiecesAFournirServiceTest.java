@@ -8,9 +8,13 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import net.checkconsulting.assuranceiard.api.config.PiecesProperties;
 import net.checkconsulting.assuranceiard.api.dto.DocumentResponse;
 import net.checkconsulting.assuranceiard.api.dto.PieceAFournirResponse;
 import net.checkconsulting.assuranceiard.api.exception.DocumentInconnuException;
@@ -21,7 +25,9 @@ import net.checkconsulting.assuranceiard.api.model.Contrat;
 import net.checkconsulting.assuranceiard.api.model.DossierSouscription;
 import net.checkconsulting.assuranceiard.api.model.Justificatif;
 import net.checkconsulting.assuranceiard.api.repository.ContratRepository;
+import net.checkconsulting.assuranceiard.api.repository.DonneesContratRepository;
 import net.checkconsulting.assuranceiard.api.repository.DossierSouscriptionRepository;
+import net.checkconsulting.assuranceiard.api.repository.HistoriqueStatutContratRepository;
 import net.checkconsulting.assuranceiard.api.repository.JustificatifRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,9 +46,13 @@ class PiecesAFournirServiceTest {
     private final DossierSouscriptionRepository dossiers = mock(DossierSouscriptionRepository.class);
     private final JustificatifRepository justificatifs = mock(JustificatifRepository.class);
     private final StockageJustificatifs stockage = mock(StockageJustificatifs.class);
-    private final PiecesManquantes piecesManquantes = new PiecesManquantes(justificatifs);
+    private final PiecesManquantes piecesManquantes = new PiecesManquantes(
+            justificatifs, mock(PiecesProperties.class), mock(DonneesContratRepository.class));
     private final PiecesAFournirService service = new PiecesAFournirService(sessions, contrats, dossiers,
-            justificatifs, stockage, piecesManquantes);
+            justificatifs, stockage, piecesManquantes, mock(PiecesProperties.class),
+            mock(DonneesContratRepository.class),
+            mock(HistoriqueStatutContratRepository.class),
+            Clock.fixed(Instant.parse("2026-12-01T10:00:00Z"), ZoneId.of("Europe/Paris")));
 
     private final Compte client = new Compte();
     private final DossierSouscription dossier = new DossierSouscription();

@@ -2,6 +2,7 @@ package net.checkconsulting.assuranceiard.api.service;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 /** Envoie les e-mails liés au contrat (US-16, US-31). */
 public interface EnvoiEmailContrat {
@@ -18,9 +19,12 @@ public interface EnvoiEmailContrat {
             byte[] pdfMandatSepa);
 
     /**
-     * US-33 : confirmation de signature — envoie les CP et le mémo véhicule en PJ.
+     * US-33 / US-69 : confirmation de signature — envoie les CP et le mémo véhicule en PJ, et liste
+     * les pièces à fournir (depuis la config, RG5 déjà appliqué par l'appelant).
      * @param civilite civilité du souscripteur (« M. » / « Mme ») ou null
+     * @param justificatifs libellés des pièces attendues (liste vide si aucune)
      */
     void envoyerConfirmationSignature(String destinataire, String civilite, String prenom, String nom,
-            String numeroContrat, byte[] pdfConditionsParticulieres, byte[] pdfMemoVehicule);
+            String numeroContrat, byte[] pdfConditionsParticulieres, byte[] pdfMemoVehicule,
+            List<String> justificatifs);
 }

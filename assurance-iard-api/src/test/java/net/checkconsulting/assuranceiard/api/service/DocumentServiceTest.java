@@ -76,7 +76,7 @@ class DocumentServiceTest {
         when(justificatifRepository.findByDossierCompteOrderByIdDesc(compte)).thenReturn(List.of(justificatif));
 
         assertThat(service.lister("Bearer jeton")).containsExactly(new DocumentResponse(
-                5L, REFERENCE, "identite", "passeport", "passeport.pdf", "pdf", 3, Justificatif.DISPONIBLE));
+                5L, REFERENCE, "identite", "passeport", "passeport.pdf", "pdf", 3, Justificatif.DISPONIBLE, null));
     }
 
     @Test

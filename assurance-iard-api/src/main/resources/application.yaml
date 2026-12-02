@@ -80,6 +80,14 @@ assurance:
   justificatifs:
     # Dossier local exclu de Git ; en ligne, dossier temporaire (voir helm.yaml).
     dossier: ${JUSTIFICATIFS_DOSSIER:justificatifs}
+  # US-69 : pièces justificatives attendues par produit (catégorie → libellé, dans l'ordre d'affichage).
+  # Liste configurable : ajouter/retirer une pièce sans toucher au code.
+  # RG5 : "releve_info" n'est demandé que si conducteur.annees_assurance > 0 (filtré côté service).
+  pieces:
+    auto:
+      permis: "Permis de conduire du conducteur principal"
+      carte_grise: "Carte grise du véhicule assuré"
+      releve_info: "Relevé d'information de votre précédent assureur"
   mail:
     from: ${MAIL_FROM:noreply@assureasy.fr}
   # US-17 : relances des pièces manquantes, chaque jour à 7 h (heure de Paris). Pour la recette en local :

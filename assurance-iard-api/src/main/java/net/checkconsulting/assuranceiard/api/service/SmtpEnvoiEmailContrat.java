@@ -5,6 +5,7 @@ import jakarta.mail.internet.MimeMessage;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -74,20 +75,24 @@ public class SmtpEnvoiEmailContrat implements EnvoiEmailContrat {
 
     @Override
     public void envoyerConfirmationSignature(String destinataire, String civilite, String prenom, String nom,
-            String numeroContrat, byte[] pdfConditionsParticulieres, byte[] pdfMemoVehicule) {
+            String numeroContrat, byte[] pdfConditionsParticulieres, byte[] pdfMemoVehicule,
+            List<String> justificatifs) {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setFrom(mailFrom);
             helper.setTo(destinataire);
             helper.setSubject("Votre contrat auto est signé – Assur'Easy");
+            String listePieces = justificatifs.isEmpty() ? ""
+                    : "\nPour activer votre couverture, déposez dans votre espace client :\n"
+                    + justificatifs.stream().map(p -> "  • " + p).reduce("", (a, b) -> a + "\n" + b) + "\n";
             helper.setText(
                     formuleDappel(civilite, prenom, nom) + "\n\n"
                     + "Félicitations ! Votre contrat auto n° " + numeroContrat + " est maintenant signé.\n\n"
                     + "Vous trouverez ci-joint :\n"
                     + "  • vos Conditions Particulières\n"
-                    + "  • votre Mémo véhicule assuré\n\n"
-                    + "Pensez à déposer vos justificatifs dans votre espace client pour activer votre couverture.\n\n"
+                    + "  • votre Mémo véhicule assuré\n"
+                    + listePieces + "\n"
                     + "L'équipe Assur'Easy");
             if (pdfConditionsParticulieres != null) {
                 helper.addAttachment("conditions-particulieres-" + numeroContrat + ".pdf",

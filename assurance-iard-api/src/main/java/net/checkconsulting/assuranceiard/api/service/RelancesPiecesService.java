@@ -125,7 +125,7 @@ public class RelancesPiecesService {
         }
         // Envoyé après l'enregistrement : si l'envoi échoue, la transaction annule l'enregistrement et la relance
         // sera retentée au prochain passage.
-        Compte client = contrat.getDossier().getCompte();
+        Compte client = contrat.getDossier() != null ? contrat.getDossier().getCompte() : contrat.getCompte();
         envoi.envoyer(client.getEmail(), contrat.getNumero(), etat.pieces(),
                 proprietes.urlFrontend() + PAGE_MES_DOCUMENTS);
         return Resultat.RELANCE;

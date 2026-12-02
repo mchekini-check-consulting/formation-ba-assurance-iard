@@ -31,7 +31,7 @@ public class DonneesContratRepository {
                    CASE WHEN sa.id IS NULL THEN co.ville       ELSE sa.ville       END AS ville_souscripteur,
                    c.type_logement, c.surface, c.adresse_logement, c.code_postal, c.ville,
                    v.immatriculation, v.marque, v.modele, v.version,
-                   cd.coefficient_bonus_malus, cd.est_souscripteur,
+                   cd.coefficient_bonus_malus, cd.est_souscripteur, cd.annees_assurance,
                    c.franchise, c.cotisation_mensuelle, c.cotisation_annuelle, c.date_effet, c.date_fin,
                    c.frequence_paiement, c.jour_prelevement, m.iban_masque, m.rum,
                    rh.ancien_assureur, rh.ancien_numero
@@ -121,7 +121,8 @@ public class DonneesContratRepository {
                 new DonneesContrat.Vehicule(ligne.getString("immatriculation"), ligne.getString("marque"),
                         ligne.getString("modele"), ligne.getString("version")),
                 new DonneesContrat.Conducteur(ligne.getBigDecimal("coefficient_bonus_malus"),
-                        ligne.getObject("est_souscripteur", Boolean.class)),
+                        ligne.getObject("est_souscripteur", Boolean.class),
+                        ligne.getObject("annees_assurance", Integer.class)),
                 new DonneesContrat.Tarif(ligne.getBigDecimal("franchise"), ligne.getBigDecimal("cotisation_mensuelle"),
                         ligne.getBigDecimal("cotisation_annuelle"), date(ligne, "date_effet"),
                         date(ligne, "date_fin")),

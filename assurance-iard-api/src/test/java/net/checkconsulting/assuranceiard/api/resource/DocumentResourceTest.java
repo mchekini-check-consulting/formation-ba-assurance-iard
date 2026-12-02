@@ -45,7 +45,7 @@ class DocumentResourceTest {
     @Test
     void listeMesDocuments() throws Exception {
         when(documentService.lister("Bearer jeton")).thenReturn(List.of(new DocumentResponse(
-                5L, UUID.randomUUID(), "identite", "passeport", "passeport.pdf", "pdf", 3, "FICHIER_PERDU")));
+                5L, UUID.randomUUID(), "identite", "passeport", "passeport.pdf", "pdf", 3, "FICHIER_PERDU", null)));
 
         mockMvc.perform(get("/documents").header(HttpHeaders.AUTHORIZATION, "Bearer jeton"))
                 .andExpect(status().isOk())
@@ -86,7 +86,7 @@ class DocumentResourceTest {
     void ia241DeposeANouveauUnDocumentPerdu() throws Exception {
         when(documentService.redeposer(org.mockito.ArgumentMatchers.eq(5L), org.mockito.ArgumentMatchers.any()))
                 .thenReturn(new DocumentResponse(
-                        5L, UUID.randomUUID(), "domicile", "quittance", "quittance.png", "png", 8, "DISPONIBLE"));
+                        5L, UUID.randomUUID(), "domicile", "quittance", "quittance.png", "png", 8, "DISPONIBLE", null));
 
         mockMvc.perform(multipart("/documents/5/fichier")
                         .file(new MockMultipartFile("fichier", "quittance.png", null, new byte[] {1})))
@@ -124,7 +124,7 @@ class DocumentResourceTest {
                 org.mockito.ArgumentMatchers.eq(reference), org.mockito.ArgumentMatchers.eq("domicile"),
                 org.mockito.ArgumentMatchers.any()))
                 .thenReturn(new DocumentResponse(
-                        12L, reference, "domicile", "espace-client", "facture.pdf", "pdf", 8, "DISPONIBLE"));
+                        12L, reference, "domicile", "espace-client", "facture.pdf", "pdf", 8, "DISPONIBLE", null));
 
         mockMvc.perform(multipart("/documents/a-fournir/{reference}/domicile", reference)
                         .file(new MockMultipartFile("fichier", "facture.pdf", null, new byte[] {1}))

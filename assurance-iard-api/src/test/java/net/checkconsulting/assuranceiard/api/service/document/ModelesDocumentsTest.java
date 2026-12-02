@@ -42,7 +42,7 @@ class ModelesDocumentsTest {
                 new DonneesContrat.Souscripteur("madame", "Alice", "Martin"),
                 new DonneesContrat.Logement("appartement", 55, "3 rue de la Recette", "33000", "Bordeaux"),
                 new DonneesContrat.Vehicule(null, null, null, null),
-                new DonneesContrat.Conducteur(null, null),
+                new DonneesContrat.Conducteur(null, null, null),
                 new DonneesContrat.Tarif(new BigDecimal("300.00"), new BigDecimal("18.50"), new BigDecimal("222.00"),
                         LocalDate.of(2026, 3, 9), null),
                 new DonneesContrat.Paiement("MENSUEL", 5, "•••• 4821", "AE-RUM-2026-K7M2QX"),
@@ -56,7 +56,7 @@ class ModelesDocumentsTest {
                 new DonneesContrat.Souscripteur("monsieur", "David", "Leroy"),
                 new DonneesContrat.Logement(null, null, null, null, null),
                 new DonneesContrat.Vehicule("AB-123-CD", "Renault", "Clio", "V TCe 90"),
-                new DonneesContrat.Conducteur(new BigDecimal("0.68"), true),
+                new DonneesContrat.Conducteur(new BigDecimal("0.68"), true, null),
                 new DonneesContrat.Tarif(new BigDecimal("500.00"), new BigDecimal("54.90"), new BigDecimal("658.80"),
                         LocalDate.of(2026, 12, 1), LocalDate.of(2027, 6, 30)),
                 new DonneesContrat.Paiement("ANNUEL", null, null, null),
@@ -171,7 +171,7 @@ class ModelesDocumentsTest {
         DonneesContrat base = contratAuto();
         DonneesContrat contrat = new DonneesContrat(base.id(), base.numero(), base.produit(), "INCONNUE",
                 base.souscripteur(), base.logement(), new DonneesContrat.Vehicule(null, "Peugeot", "208", null),
-                new DonneesContrat.Conducteur(null, false), base.tarif(),
+                new DonneesContrat.Conducteur(null, false, null), base.tarif(),
                 new DonneesContrat.Paiement("MENSUEL", null, null, null), null, base.options());
         when(contrats.lire(2L)).thenReturn(Optional.of(contrat));
 

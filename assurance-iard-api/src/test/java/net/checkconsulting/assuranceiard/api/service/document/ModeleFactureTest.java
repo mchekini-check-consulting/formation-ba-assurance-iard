@@ -62,7 +62,7 @@ class ModeleFactureTest {
         return new DonneesContrat(5L, "AE-RECETTE-1", "HABITATION", "confort",
                 new DonneesContrat.Souscripteur("madame", "Alice", "Martin"),
                 new DonneesContrat.Logement("appartement", 45, "1 rue A", "75001", "Paris"),
-                new DonneesContrat.Vehicule(null, null, null, null), new DonneesContrat.Conducteur(null, null),
+                new DonneesContrat.Vehicule(null, null, null, null), new DonneesContrat.Conducteur(null, null, null),
                 new DonneesContrat.Tarif(new BigDecimal("300"), new BigDecimal("18.50"), new BigDecimal("222.00"),
                         LocalDate.of(2026, 3, 1), null),
                 new DonneesContrat.Paiement("MENSUEL", 10, "•••• 4821", "RUM"), null,

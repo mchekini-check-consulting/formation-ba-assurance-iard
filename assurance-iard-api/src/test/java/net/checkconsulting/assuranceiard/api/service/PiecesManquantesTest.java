@@ -6,9 +6,11 @@ import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.util.List;
+import net.checkconsulting.assuranceiard.api.config.PiecesProperties;
 import net.checkconsulting.assuranceiard.api.model.Contrat;
 import net.checkconsulting.assuranceiard.api.model.DossierSouscription;
 import net.checkconsulting.assuranceiard.api.model.Justificatif;
+import net.checkconsulting.assuranceiard.api.repository.DonneesContratRepository;
 import net.checkconsulting.assuranceiard.api.repository.JustificatifRepository;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +21,8 @@ class PiecesManquantesTest {
     private static final Instant PERTE = Instant.parse("2026-11-20T10:00:00Z");
 
     private final JustificatifRepository justificatifs = mock(JustificatifRepository.class);
-    private final PiecesManquantes pieces = new PiecesManquantes(justificatifs);
+    private final PiecesManquantes pieces = new PiecesManquantes(
+            justificatifs, mock(PiecesProperties.class), mock(DonneesContratRepository.class));
     private final DossierSouscription dossier = new DossierSouscription();
 
     private Contrat contrat() {

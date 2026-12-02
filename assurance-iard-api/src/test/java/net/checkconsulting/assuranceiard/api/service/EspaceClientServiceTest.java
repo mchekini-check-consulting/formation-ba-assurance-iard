@@ -397,7 +397,7 @@ class EspaceClientServiceTest {
             DonneesContrat.Vehicule vehicule) {
         return new DonneesContrat(contrat.getId(), contrat.getNumero(), contrat.getProduit(), contrat.getFormule(),
                 new DonneesContrat.Souscripteur("madame", "Camille", "Durand"), logement, vehicule,
-                new DonneesContrat.Conducteur(new BigDecimal("0.68"), true),
+                new DonneesContrat.Conducteur(new BigDecimal("0.68"), true, null),
                 new DonneesContrat.Tarif(contrat.getFranchise(), contrat.getCotisationMensuelle(),
                         contrat.getCotisationAnnuelle(), contrat.getDateEffet(), null),
                 new DonneesContrat.Paiement("MENSUEL", 5, "•••• 7788", "AE-RUM-RECETTE-A"), null,

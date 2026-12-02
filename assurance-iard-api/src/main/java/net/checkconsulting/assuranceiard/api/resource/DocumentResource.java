@@ -84,6 +84,17 @@ public class DocumentResource {
         return piecesAFournir.deposer(authorization, reference, categorie, fichier);
     }
 
+    /** US-69 : dépôt d'un justificatif auto (permis, carte grise, relevé d'information) depuis « Mes documents ». */
+    @PostMapping(path = "/documents/auto/{numero}/{categorie}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Acces(rubrique = Rubrique.DOCUMENTS, droit = Droit.CREER)
+    @LogMetier(champs = {"resultat.statut"})
+    public DocumentResponse deposerAuto(
+            @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+            @PathVariable String numero, @PathVariable String categorie,
+            @RequestPart(DocumentService.CHAMP_FICHIER) MultipartFile fichier) {
+        return piecesAFournir.deposerAuto(authorization, numero, categorie, fichier);
+    }
+
     static MediaType typeMedia(String type) {
         return switch (type) {
             case "pdf" -> MediaType.APPLICATION_PDF;

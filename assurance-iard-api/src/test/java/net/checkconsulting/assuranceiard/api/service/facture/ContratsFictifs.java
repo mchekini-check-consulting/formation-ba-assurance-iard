@@ -20,7 +20,7 @@ final class ContratsFictifs {
                 new DonneesContrat.Souscripteur("madame", "Camille", "Durand"),
                 new DonneesContrat.Logement("appartement", 45, "12 rue des Lilas", "75001", "Paris"),
                 new DonneesContrat.Vehicule(null, null, null, null),
-                new DonneesContrat.Conducteur(null, null),
+                new DonneesContrat.Conducteur(null, null, null),
                 new DonneesContrat.Tarif(new BigDecimal("300.00"), parMois, parMois.multiply(BigDecimal.valueOf(12)),
                         effet, fin),
                 new DonneesContrat.Paiement(frequence, jour, "•••• 4821", "AE-RUM-1"),
