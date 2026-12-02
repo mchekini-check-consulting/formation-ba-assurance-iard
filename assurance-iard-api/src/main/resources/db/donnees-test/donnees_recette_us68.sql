@@ -8,6 +8,8 @@
 --   * un autre devis de plus de 3 ans, sans fiche souscripteur (donc invisible dans « Mes devis »), qui partage le
 --     véhicule et le conducteur du contrat : la purge le supprime mais garde le véhicule et le conducteur ;
 --   * deux devis habitation (un valide, un expiré) pour la non-régression.
+-- Le contrat est comme un contrat signé normalement : prélèvement le 5, le 10 ou le 15, 12 échéances de l'année
+-- (Payée jusqu'à aujourd'hui, À venir ensuite), échéancier annuel enregistré.
 -- Un second compte (test.us68.autre@assureasy.fr) porte un devis auto valide : il sert à vérifier qu'un client ne
 -- voit jamais le devis d'un autre.
 --
@@ -27,8 +29,23 @@ DECLARE
     v_jour       DATE := CURRENT_DATE;
     v_maintenant TIMESTAMPTZ := NOW();
     v_creation   TIMESTAMPTZ;
+    v_dernier    DATE;
+    v_effet      DATE;
+    v_prelev     INTEGER;
+    v_signe      TIMESTAMPTZ;
     v_ref        UUID;
 BEGIN
+    -- Contrat devenu contrat : comme un contrat signé normalement (RG1 d'US-64). Le jour de prélèvement est le 5, le 10
+    -- ou le 15 (le dernier atteint), la date d'effet tombe ce jour-là deux mois plus tôt, le contrat a signé 20 jours
+    -- avant son effet, et l'année d'assurance compte 12 échéances : « Payée » jusqu'à aujourd'hui, « À venir » ensuite.
+    SELECT g::DATE INTO v_dernier
+    FROM GENERATE_SERIES(CURRENT_DATE - 31, CURRENT_DATE, INTERVAL '1 day') AS g
+    WHERE EXTRACT(DAY FROM g) IN (5, 10, 15)
+    ORDER BY g DESC LIMIT 1;
+    v_prelev := EXTRACT(DAY FROM v_dernier);
+    v_effet := (v_dernier - INTERVAL '2 months')::DATE;
+    v_signe := v_maintenant - MAKE_INTERVAL(days => v_jour - (v_effet - 20));
+
     SELECT id INTO v_compte FROM compte WHERE email = 'test.us68@assureasy.fr';
     IF v_compte IS NULL THEN
         INSERT INTO compte (email, mot_de_passe_hash, date_creation, profil, civilite, nom, prenom, date_naissance,
@@ -92,12 +109,12 @@ BEGIN
 
     -- Devis auto devenu contrat (jamais purgé).
     IF NOT EXISTS (SELECT 1 FROM contrat WHERE numero = 'AE-RECETTE-US68-A') THEN
-        v_creation := v_maintenant - INTERVAL '12 days';
+        v_creation := v_signe - INTERVAL '2 days';
 
         INSERT INTO mandat_sepa (compte_id, rum, titulaire, iban_debut, iban_fin, bic, banque, jour_prelevement,
                                  date_debut, date_premier_prelevement, date_creation, date_signature, statut)
-        VALUES (v_compte, 'AE-RUM-US68-A', 'Sophie Leroy', 'FR76', '4455', 'AGRIFRPPXXX', 'Banque de recette', 5,
-                v_jour - 10, v_jour - 5, v_maintenant, v_maintenant, 'ACTIF')
+        VALUES (v_compte, 'AE-RUM-US68-A', 'Sophie Leroy', 'FR76', '4455', 'AGRIFRPPXXX', 'Banque de recette', v_prelev,
+                v_effet, v_effet, v_signe, v_signe, 'ACTIF')
         RETURNING id INTO v_mandat;
 
         INSERT INTO vehicule (immatriculation, marque, modele, version, energie, date_mise_circulation, usage,
@@ -129,12 +146,39 @@ BEGIN
                              jour_prelevement, mandat_sepa_id, vehicule_id, conducteur_principal_id,
                              devis_auto_id, signe_le, justificatifs_recus, date_creation)
         VALUES ('AE-RECETTE-US68-A', 'AUTO', v_compte, 'ACTIF', 'TIERS', 0.00, 28.40, 340.80, FALSE,
-                v_jour - 5, 'MENSUEL', 5, v_mandat, v_vehicule, v_conducteur, v_devis_auto, v_creation, TRUE,
-                v_creation)
+                v_effet, 'MENSUEL', v_prelev, v_mandat, v_vehicule, v_conducteur, v_devis_auto, v_signe, TRUE,
+                v_signe)
         RETURNING id INTO v_contrat;
 
         INSERT INTO historique_statut_contrat (contrat_id, statut_avant, statut_apres, change_le, motif, auteur)
-        VALUES (v_contrat, NULL, 'ACTIF', v_creation, 'Données de recette US-68', 'SYSTEME');
+        VALUES (v_contrat, NULL, 'ACTIF', v_signe, 'Données de recette US-68', 'SYSTEME');
+    END IF;
+
+    -- Reprise d'un contrat chargé avant cette correction (effet un 27, sans échéances) : mêmes dates que ci-dessus, sans
+    -- recréer le contrat ; ses échéances n'existaient pas. Un contrat qui a déjà ses échéances n'est pas touché.
+    SELECT c.id INTO v_contrat FROM contrat c
+    WHERE c.numero = 'AE-RECETTE-US68-A' AND NOT EXISTS (SELECT 1 FROM echeance e WHERE e.contrat_id = c.id);
+    IF v_contrat IS NOT NULL THEN
+        v_creation := v_signe - INTERVAL '2 days';
+        UPDATE mandat_sepa SET jour_prelevement = v_prelev, date_debut = v_effet, date_premier_prelevement = v_effet,
+                               date_creation = v_signe, date_signature = v_signe
+        WHERE id = (SELECT mandat_sepa_id FROM contrat WHERE id = v_contrat);
+        UPDATE devis_auto SET date_creation = v_creation, date_modification = v_creation,
+                              date_fin_validite = v_creation::DATE + 30
+        WHERE id = (SELECT devis_auto_id FROM contrat WHERE id = v_contrat);
+        UPDATE souscripteur_auto SET date_creation = v_creation, date_modification = v_creation
+        WHERE devis_auto_id = (SELECT devis_auto_id FROM contrat WHERE id = v_contrat);
+        UPDATE contrat SET date_effet = v_effet, jour_prelevement = v_prelev, signe_le = v_signe,
+                           date_creation = v_signe
+        WHERE id = v_contrat;
+        UPDATE historique_statut_contrat SET change_le = v_signe WHERE contrat_id = v_contrat;
+
+        INSERT INTO echeance (contrat_id, date_echeance, montant_ht, taxe, montant_ttc, statut)
+        SELECT v_contrat, (v_effet + MAKE_INTERVAL(months => n))::DATE, 21.40, 7.00, 28.40,
+               CASE WHEN (v_effet + MAKE_INTERVAL(months => n))::DATE <= CURRENT_DATE THEN 'PAYEE' ELSE 'A_VENIR' END
+        FROM GENERATE_SERIES(0, 11) AS n;
+
+        INSERT INTO echeancier_annuel (contrat_id, debut_annee, origine) VALUES (v_contrat, v_effet, 'SIGNATURE');
     END IF;
 
     -- Ancien devis sans fiche souscripteur, qui utilise le même véhicule et le même conducteur que le contrat.

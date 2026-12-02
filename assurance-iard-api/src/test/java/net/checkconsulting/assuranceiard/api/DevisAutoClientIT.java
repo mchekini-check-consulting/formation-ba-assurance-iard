@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.io.IOException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import net.checkconsulting.assuranceiard.api.model.AccesRefuse;
 import net.checkconsulting.assuranceiard.api.repository.AccesRefuseRepository;
@@ -16,6 +17,7 @@ import net.checkconsulting.assuranceiard.api.securite.TypeRessource;
 import net.checkconsulting.assuranceiard.api.service.ConservationDevisAutoService;
 import net.checkconsulting.assuranceiard.api.service.DonneesRecetteUs68;
 import net.checkconsulting.assuranceiard.api.service.SessionService;
+import net.checkconsulting.assuranceiard.api.utils.EcheanceAnnuelle;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
@@ -255,6 +257,64 @@ class DevisAutoClientIT {
 
         assertThat(compter("SELECT COUNT(*) FROM devis_auto WHERE id = ?", devisContrat)).isEqualTo(1);
         jdbc.update("UPDATE devis_auto SET date_modification = NOW() - INTERVAL '12 days' WHERE id = ?", devisContrat);
+    }
+
+    private void verifierContratSigneNormalement() {
+        long contrat = jdbc.queryForObject("SELECT id FROM contrat WHERE numero = 'AE-RECETTE-US68-A'", Long.class);
+        int jour = compter("SELECT jour_prelevement FROM contrat WHERE id = ?", contrat);
+        assertThat(jour).isIn(5, 10, 15);
+        assertThat(compter("SELECT EXTRACT(DAY FROM date_effet)::INT FROM contrat WHERE id = ?", contrat))
+                .isEqualTo(jour);
+        assertThat(compter("""
+                SELECT m.jour_prelevement FROM mandat_sepa m JOIN contrat c ON c.mandat_sepa_id = m.id
+                WHERE c.id = ?""", contrat)).isEqualTo(jour);
+        // 12 échéances de l'année d'assurance, toutes un 5, 10 ou 15, mensuelles, 28,40 € TTC chacune.
+        assertThat(compter("SELECT COUNT(*) FROM echeance WHERE contrat_id = ?", contrat)).isEqualTo(12);
+        assertThat(compter("SELECT COUNT(*) FROM echeance WHERE contrat_id = ? AND EXTRACT(DAY FROM date_echeance) = ?",
+                contrat, jour)).isEqualTo(12);
+        assertThat(compter("SELECT COUNT(DISTINCT date_echeance) FROM echeance WHERE contrat_id = ?", contrat))
+                .isEqualTo(12);
+        assertThat(compter("SELECT COUNT(*) FROM echeance WHERE contrat_id = ? AND montant_ttc = 28.40", contrat))
+                .isEqualTo(12);
+        assertThat(compter("""
+                SELECT COUNT(*) FROM echeance WHERE contrat_id = ?
+                AND statut = CASE WHEN date_echeance <= CURRENT_DATE THEN 'PAYEE' ELSE 'A_VENIR' END""", contrat))
+                .isEqualTo(12);
+        assertThat(compter("SELECT COUNT(*) FROM echeance WHERE contrat_id = ? AND date_echeance = "
+                + "(SELECT date_effet FROM contrat WHERE id = ?)", contrat, contrat)).isEqualTo(1);
+        assertThat(compter("SELECT COUNT(*) FROM echeancier_annuel WHERE contrat_id = ? AND origine = 'SIGNATURE'",
+                contrat)).isEqualTo(1);
+        // Le contrat est signé avant son effet, et son devis avant sa signature.
+        assertThat(compter("SELECT COUNT(*) FROM contrat WHERE id = ? AND signe_le::DATE < date_effet", contrat))
+                .isEqualTo(1);
+        assertThat(compter("""
+                SELECT COUNT(*) FROM contrat c JOIN devis_auto d ON d.id = c.devis_auto_id
+                WHERE c.id = ? AND d.date_creation < c.signe_le""", contrat)).isEqualTo(1);
+        // Sur le tableau de bord, la prochaine échéance est donc elle aussi un 5, un 10 ou un 15.
+        LocalDate effet = jdbc.queryForObject("SELECT date_effet FROM contrat WHERE id = ?", LocalDate.class, contrat);
+        assertThat(EcheanceAnnuelle.prochaine(effet, null, LocalDate.now()).getDayOfMonth()).isEqualTo(jour);
+    }
+
+    @Test
+    void leContratDeRecetteEstCommeUnContratSigneNormalement() {
+        donneesRecette.run(null);
+
+        verifierContratSigneNormalement();
+    }
+
+    @Test
+    void unContratChargeAvantLaCorrectionEstRemisEnEtatSansEtreRecree() {
+        donneesRecette.run(null);
+        long contrat = jdbc.queryForObject("SELECT id FROM contrat WHERE numero = 'AE-RECETTE-US68-A'", Long.class);
+        jdbc.update("DELETE FROM echeancier_annuel WHERE contrat_id = ?", contrat);
+        jdbc.update("DELETE FROM echeance WHERE contrat_id = ?", contrat);
+        jdbc.update("UPDATE contrat SET date_effet = DATE '2026-11-27', jour_prelevement = 5 WHERE id = ?", contrat);
+
+        donneesRecette.run(null);
+        donneesRecette.run(null);
+
+        verifierContratSigneNormalement();
+        assertThat(compter("SELECT COUNT(*) FROM contrat WHERE numero = 'AE-RECETTE-US68-A'")).isEqualTo(1);
     }
 
     @Test
