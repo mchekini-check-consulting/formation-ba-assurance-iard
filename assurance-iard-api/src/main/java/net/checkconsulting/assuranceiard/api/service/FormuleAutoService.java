@@ -38,6 +38,11 @@ public class FormuleAutoService {
             "INTER", new BigDecimal("400"),
             "TR", new BigDecimal("500"));
 
+    /** US-68 : franchise propre à une formule (vide pour la formule Tiers, sans objet). */
+    static BigDecimal franchiseDe(String formule) {
+        return FRANCHISE_PAR_FORMULE.get(formule);
+    }
+
     private final DevisAutoRepository devisAutos;
     private final VehiculeRepository vehicules;
     private final ConducteurRepository conducteurs;

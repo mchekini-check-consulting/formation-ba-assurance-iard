@@ -64,7 +64,7 @@ class DonneesTestT05IT {
                 SELECT DISTINCT e.statut FROM echeance e JOIN contrat c ON c.id = e.contrat_id
                 WHERE c.numero = 'AE-RECETTE-1'""", String.class))
                 .containsExactlyInAnyOrder("PAYEE", "A_VENIR");
-        assertThat(compter("SELECT COUNT(*) FROM facture")).isEqualTo(1);
+        assertThat(compter("SELECT COUNT(*) FROM facture WHERE numero LIKE 'FAC-RECETTE-%'")).isEqualTo(1);
         assertThat(compter("SELECT COUNT(*) FROM avenant a JOIN contrat c ON c.id = a.contrat_id"
                 + " WHERE a.statut = 'EN_ATTENTE' AND c.produit = 'HABITATION'")).isEqualTo(1);
         assertThat(jdbc.queryForList("SELECT statut FROM sinistre WHERE description LIKE '%recette T-05%'",

@@ -15,6 +15,7 @@ import net.checkconsulting.assuranceiard.api.repository.DocumentRepository;
 import net.checkconsulting.assuranceiard.api.repository.DossierSouscriptionRepository;
 import net.checkconsulting.assuranceiard.api.repository.JustificatifRepository;
 import net.checkconsulting.assuranceiard.api.repository.SinistreRepository;
+import net.checkconsulting.assuranceiard.api.repository.SouscripteurAutoRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.core.annotation.AnnotatedElementUtils;
@@ -85,7 +86,8 @@ class RoutesDeclareesTest {
                 new ProprietairesContratNumero(mock(ContratRepository.class)).type(),
                 new ProprietairesDocument(mock(JustificatifRepository.class)).type(),
                 new ProprietairesDocumentContrat(mock(DocumentRepository.class)).type(),
-                new ProprietairesSinistre(mock(SinistreRepository.class)).type());
+                new ProprietairesSinistre(mock(SinistreRepository.class)).type(),
+                new ProprietairesDevisAuto(mock(SouscripteurAutoRepository.class)).type());
 
         assertThat(controlees).containsExactlyInAnyOrderElementsOf(attendues);
     }

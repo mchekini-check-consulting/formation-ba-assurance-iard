@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { logementVide } from '../../core/model/devis';
+import { DevisAutoResume } from '../../core/model/devis-auto-client';
 import { DevisEnregistre, RepriseDevis } from '../../core/model/devis-enregistre';
 import { reponsesVides } from '../../core/model/recommandation';
 import { DevisService } from '../../core/service/devis.service';
@@ -27,6 +28,39 @@ describe('MesDevis', () => {
     dateFinValidite: '2026-12-05',
     expire: false,
   };
+  const auto: DevisAutoResume = {
+    id: 7,
+    numero: 'DA-2026-000007',
+    marque: 'Renault',
+    modele: 'Clio',
+    formule: 'Intermédiaire',
+    prixMensuel: 41.5,
+    dateFinValidite: '2026-12-20',
+    dateCreation: '2026-11-20T10:00:00Z',
+    expire: false,
+    devenuContrat: false,
+    numeroContrat: null,
+  };
+  const souscrit: DevisAutoResume = {
+    ...auto,
+    id: 9,
+    marque: 'Toyota',
+    modele: 'Yaris',
+    formule: 'Tiers',
+    dateFinValidite: '2026-09-23',
+    dateCreation: '2026-08-24T10:00:00Z',
+    expire: false,
+    devenuContrat: true,
+    numeroContrat: 'AE-RECETTE-US68-A',
+  };
+  const autoExpire: DevisAutoResume = {
+    ...auto,
+    id: 8,
+    numero: 'DA-2026-000008',
+    dateFinValidite: '2026-01-05',
+    dateCreation: '2026-12-01T10:00:00Z',
+    expire: true,
+  };
   const expire: DevisEnregistre = { ...valide, reference: 'ref-2', expire: true, dateFinValidite: '2026-01-05' };
   const reprise: RepriseDevis = {
     reference: 'ref-2',
@@ -40,8 +74,9 @@ describe('MesDevis', () => {
     dateFinValidite: '2026-12-05',
   };
 
-  const afficher = (liste: DevisEnregistre[]): void => {
+  const afficher = (liste: DevisEnregistre[], autos: DevisAutoResume[] = []): void => {
     http.expectOne('/api/assurance-iard-api/devis/enregistres').flush(liste);
+    http.expectOne('/api/assurance-iard-api/devis/auto-enregistres').flush(autos);
     fixture.detectChanges();
   };
   const cliquer = (texte: string, rang = 0): void => {
@@ -95,6 +130,7 @@ describe('MesDevis', () => {
 
   it('signale un échec de chargement', () => {
     http.expectOne('/api/assurance-iard-api/devis/enregistres').flush(null, { status: 500, statusText: 'Erreur' });
+    http.expectOne('/api/assurance-iard-api/devis/auto-enregistres').flush([]);
     fixture.detectChanges();
     expect(page.querySelector('[role="alert"]')?.textContent).toContain('pas pu être chargés');
   });
@@ -151,5 +187,103 @@ describe('MesDevis', () => {
     fixture.detectChanges();
     expect(page.querySelectorAll('.devis-ligne')).toHaveLength(1);
     expect(page.querySelector('[role="alert"]')?.textContent).toContain('pas pu être supprimé');
+  });
+
+  describe('US-68 : devis auto', () => {
+    const titres = (): string[] =>
+      Array.from(page.querySelectorAll('.devis-ligne h2')).map((t) => t.textContent?.replace(/s+/g, ' ').trim() ?? '');
+
+    it('AC1 : affiche la mention Auto, le véhicule, la formule, le prix mensuel et la fin de validité', () => {
+      afficher([], [auto]);
+      const ligne = page.querySelector('.devis-ligne--auto')!;
+      expect(ligne.textContent).toContain('Auto');
+      expect(ligne.textContent).toContain('Renault Clio');
+      expect(ligne.textContent).toContain('Formule Intermédiaire');
+      expect(ligne.textContent).toContain('41,50');
+      expect(ligne.textContent).toContain('Fin de validité : 20/12/2026');
+      expect(ligne.querySelector('.badge:not(.badge--produit)')?.textContent?.trim()).toBe('Valide');
+    });
+
+    it('AC1 : mélange habitation et auto, du plus récent au plus ancien', () => {
+      const recent = { ...valide, reference: 'ref-r', dateCreation: '2026-11-25T10:00:00Z' };
+      const ancien = { ...valide, reference: 'ref-a', dateCreation: '2026-11-01T10:00:00Z' };
+      afficher([ancien, recent], [auto]);
+      const produits = Array.from(page.querySelectorAll('.devis-ligne')).map((l) =>
+        l.classList.contains('devis-ligne--auto') ? 'auto' : 'habitation',
+      );
+      expect(produits).toEqual(['habitation', 'auto', 'habitation']);
+    });
+
+    it('AC2 : un devis auto expiré passe après les devis valides, avec sa mention et « Refaire un devis auto »', () => {
+      afficher([valide], [autoExpire, auto]);
+      const lignes = Array.from(page.querySelectorAll('.devis-ligne'));
+      expect(lignes).toHaveLength(3);
+      expect(lignes[2].textContent).toContain('Expiré, prix plus garanti');
+      expect(lignes[2].textContent).toContain('Refaire un devis auto');
+      expect(lignes[2].textContent).toContain('Voir le détail');
+    });
+
+    it('un devis devenu contrat affiche « Souscrit – contrat … », jamais « Expiré » ni « Refaire »', () => {
+      afficher([], [souscrit]);
+      const ligne = page.querySelector('.devis-ligne--auto')!;
+      expect(ligne.textContent).toContain('Souscrit – contrat AE-RECETTE-US68-A');
+      expect(ligne.textContent).not.toContain('Expiré');
+      expect(ligne.textContent).not.toContain('Refaire un devis auto');
+      expect(ligne.textContent).not.toContain('Reprendre');
+      expect(Array.from(ligne.querySelectorAll('a, button')).map((b) => b.textContent?.trim())).toEqual([
+        'Voir le détail',
+        'Télécharger le PDF',
+      ]);
+    });
+
+    it('un devis souscrit ne passe pas après les devis valides, même ancien', () => {
+      afficher([], [souscrit, autoExpire, auto]);
+      const lignes = Array.from(page.querySelectorAll('.devis-ligne--auto'));
+      expect(lignes).toHaveLength(3);
+      expect(lignes[1].textContent).toContain('Toyota');
+      expect(lignes[1].textContent).not.toContain('Expiré');
+      expect(lignes[2].textContent).toContain('Expiré, prix plus garanti');
+    });
+
+    it('AC3 : un devis auto n’a pas de bouton Reprendre ; un devis valide n’a pas « Refaire »', () => {
+      afficher([], [auto]);
+      const ligne = page.querySelector('.devis-ligne--auto')!;
+      expect(ligne.textContent).not.toContain('Reprendre');
+      expect(ligne.textContent).not.toContain('Refaire un devis auto');
+      expect(ligne.textContent).toContain('Voir le détail');
+      expect(ligne.textContent).toContain('Télécharger le PDF');
+    });
+
+    it('propose deux boutons de nouveau devis, même sans devis', () => {
+      afficher([]);
+      const liens = Array.from(page.querySelectorAll('.mes-devis__nouveau a'));
+      expect(liens.map((a) => a.textContent?.trim())).toEqual(['Nouveau devis habitation', 'Nouveau devis auto']);
+      expect(liens.map((a) => a.getAttribute('href'))).toEqual(['/devis/logement', '/devis-auto/vehicule']);
+    });
+
+    it('AC4 : télécharge le PDF du devis auto', () => {
+      const enregistrer = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:pdf');
+      vi.spyOn(URL, 'revokeObjectURL').mockReturnValue();
+      afficher([], [auto]);
+      cliquer('Télécharger le PDF');
+      http.expectOne('/api/assurance-iard-api/devis/auto-enregistres/7/pdf').flush(new Blob(['pdf']));
+      expect(enregistrer).toHaveBeenCalled();
+    });
+
+    it('signale un PDF impossible à télécharger', () => {
+      afficher([], [auto]);
+      cliquer('Télécharger le PDF');
+      http.expectOne('/api/assurance-iard-api/devis/auto-enregistres/7/pdf').flush(null, { status: 404, statusText: 'Inconnu' });
+      fixture.detectChanges();
+      expect(page.querySelector('[role="alert"]')?.textContent).toContain('pas pu être téléchargé');
+    });
+
+    it('garde les devis habitation si les devis auto ne se chargent pas', () => {
+      http.expectOne('/api/assurance-iard-api/devis/enregistres').flush([valide]);
+      http.expectOne('/api/assurance-iard-api/devis/auto-enregistres').flush(null, { status: 500, statusText: 'Erreur' });
+      fixture.detectChanges();
+      expect(titres()).toEqual(['Formule Confort']);
+      expect(page.querySelector('[role="alert"]')?.textContent).toContain('pas pu être chargés');
+    });
   });
 });

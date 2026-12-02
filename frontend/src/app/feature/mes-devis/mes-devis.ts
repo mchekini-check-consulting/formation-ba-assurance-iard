@@ -1,11 +1,32 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
+import {
+  ADRESSE_NOUVEAU_DEVIS_AUTO,
+  ADRESSE_NOUVEAU_DEVIS_HABITATION,
+  DevisAutoResume,
+  MENTION_DEVIS_AUTO_EXPIRE,
+  mentionSouscrit,
+} from '../../core/model/devis-auto-client';
 import { DevisEnregistre, MENTION_CONSERVATION, formaterDate, messageReprise } from '../../core/model/devis-enregistre';
 import { FORMULES, formaterPrix } from '../../core/model/recommandation';
+import { DevisAutoClientService } from '../../core/service/devis-auto-client.service';
+import { enregistrerFichier } from '../../core/service/documents-contrat.service';
 import { DevisEnregistreService } from '../../core/service/devis-enregistre.service';
 import { DevisService } from '../../core/service/devis.service';
 
-/** US-12 : les devis du client connecté. */
+/** Une ligne de la liste : un devis habitation ou un devis auto (US-68). */
+export type LigneDevis =
+  | { produit: 'HABITATION'; devis: DevisEnregistre; creation: string }
+  | { produit: 'AUTO'; devis: DevisAutoResume; creation: string };
+
+const MESSAGE_CHARGEMENT = "Vos devis n'ont pas pu être chargés. Réessayez dans quelques instants.";
+const NOM_PDF_AUTO = 'devis-auto-assureasy.pdf';
+
+/**
+ * US-12 : les devis du client connecté. US-68 : les devis auto sont mélangés aux devis habitation, du plus récent au
+ * plus ancien ; un devis auto expiré passe après les autres.
+ */
 @Component({
   selector: 'iard-mes-devis',
   imports: [RouterLink],
@@ -14,26 +35,51 @@ import { DevisService } from '../../core/service/devis.service';
 })
 export class MesDevis {
   private readonly service = inject(DevisEnregistreService);
+  private readonly serviceAuto = inject(DevisAutoClientService);
   private readonly devis = inject(DevisService);
   private readonly router = inject(Router);
 
-  protected readonly liste = signal<DevisEnregistre[] | null>(null);
+  protected readonly habitations = signal<DevisEnregistre[]>([]);
+  protected readonly autos = signal<DevisAutoResume[]>([]);
+  protected readonly lignes = computed<LigneDevis[]>(() => {
+    const toutes: LigneDevis[] = [
+      ...this.habitations().map((devis): LigneDevis => ({ produit: 'HABITATION', devis, creation: devis.dateCreation ?? '' })),
+      ...this.autos().map((devis): LigneDevis => ({ produit: 'AUTO', devis, creation: devis.dateCreation })),
+    ];
+    return toutes.sort((a, b) => rang(a) - rang(b) || b.creation.localeCompare(a.creation));
+  });
   protected readonly chargement = signal(true);
   protected readonly erreur = signal<string | null>(null);
-  /** Devis dont la suppression attend une confirmation. */
+  /** Devis habitation dont la suppression attend une confirmation. */
   protected readonly aConfirmer = signal<string | null>(null);
 
   protected readonly MENTION_CONSERVATION = MENTION_CONSERVATION;
+  protected readonly MENTION_EXPIRE = MENTION_DEVIS_AUTO_EXPIRE;
+  protected readonly ADRESSE_AUTO = ADRESSE_NOUVEAU_DEVIS_AUTO;
+  protected readonly ADRESSE_HABITATION = ADRESSE_NOUVEAU_DEVIS_HABITATION;
+  protected readonly mentionSouscrit = mentionSouscrit;
   protected readonly formaterDate = formaterDate;
   protected readonly formaterPrix = formaterPrix;
 
   constructor() {
-    this.service.lister().subscribe((liste) => {
+    forkJoin([this.service.lister(), this.serviceAuto.lister()]).subscribe(([habitations, autos]) => {
       this.chargement.set(false);
-      this.liste.set(liste);
-      if (liste === null) {
-        this.erreur.set("Vos devis n'ont pas pu être chargés. Réessayez dans quelques instants.");
+      this.habitations.set(habitations ?? []);
+      this.autos.set(autos ?? []);
+      if (habitations === null || autos === null) {
+        this.erreur.set(MESSAGE_CHARGEMENT);
       }
+    });
+  }
+
+  protected telechargerAuto(devis: DevisAutoResume): void {
+    this.erreur.set(null);
+    this.serviceAuto.telechargerPdf(devis.id).subscribe((fichier) => {
+      if (fichier === null) {
+        this.erreur.set("Le PDF n'a pas pu être téléchargé. Réessayez dans quelques instants.");
+        return;
+      }
+      enregistrerFichier(fichier, NOM_PDF_AUTO);
     });
   }
 
@@ -74,7 +120,12 @@ export class MesDevis {
         this.erreur.set("Ce devis n'a pas pu être supprimé. Réessayez dans quelques instants.");
         return;
       }
-      this.liste.update((liste) => liste?.filter((ligne) => ligne.reference !== reference) ?? null);
+      this.habitations.update((liste) => liste.filter((ligne) => ligne.reference !== reference));
     });
   }
+}
+
+/** Un devis auto expiré passe après tous les autres devis ; les autres gardent leur ordre (le plus récent d'abord). */
+function rang(ligne: LigneDevis): number {
+  return ligne.produit === 'AUTO' && ligne.devis.expire && !ligne.devis.devenuContrat ? 1 : 0;
 }

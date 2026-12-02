@@ -70,7 +70,8 @@ public class ModeleIPIDauto implements ModeleDocument {
                 "IPID-AUTO-" + codeFormule, sections, true);
     }
 
-    private List<String> garantiesPrincipales(String code) {
+    /** Garanties incluses dans une formule auto (réutilisées par le devis auto, US-68). */
+    public static List<String> garantiesPrincipales(String code) {
         List<String> g = new ArrayList<>();
         g.add("Responsabilité civile (obligatoire).");
         g.add("Défense pénale et recours.");
