@@ -1,6 +1,6 @@
 package net.checkconsulting.assuranceiard.api.model;
 
-/** T-05 : les 12 valeurs autorisées de document.type, avec le libellé affiché dans le pied de page des PDF. */
+/** Les 13 valeurs autorisées de document.type, avec le libellé affiché dans le pied de page des PDF. */
 public enum TypeDocument {
     CONDITIONS_PARTICULIERES("Conditions particulières"),
     CONDITIONS_GENERALES("Conditions générales"),
@@ -13,7 +13,8 @@ public enum TypeDocument {
     MEMO_VEHICULE("Mémo véhicule assuré"),
     ATTESTATION("Attestation"),
     DEVIS("Devis"),
-    DECLARATION_SINISTRE("Déclaration de sinistre");
+    DECLARATION_SINISTRE("Déclaration de sinistre"),
+    MISE_EN_DEMEURE("Mise en demeure");
 
     private final String libelle;
 

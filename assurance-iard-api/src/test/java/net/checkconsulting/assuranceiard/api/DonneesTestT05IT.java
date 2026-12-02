@@ -60,7 +60,9 @@ class DonneesTestT05IT {
                 SELECT d.version || ' ' || d.statut FROM document d JOIN contrat c ON c.id = d.contrat_id
                 WHERE c.numero = 'AE-RECETTE-1' AND d.type = 'CONDITIONS_PARTICULIERES' ORDER BY d.version""",
                 String.class)).containsExactly("1 REMPLACE", "2 EN_VIGUEUR");
-        assertThat(jdbc.queryForList("SELECT DISTINCT statut FROM echeance", String.class))
+        assertThat(jdbc.queryForList("""
+                SELECT DISTINCT e.statut FROM echeance e JOIN contrat c ON c.id = e.contrat_id
+                WHERE c.numero = 'AE-RECETTE-1'""", String.class))
                 .containsExactlyInAnyOrder("PAYEE", "A_VENIR");
         assertThat(compter("SELECT COUNT(*) FROM facture")).isEqualTo(1);
         assertThat(compter("SELECT COUNT(*) FROM avenant a JOIN contrat c ON c.id = a.contrat_id"
@@ -79,7 +81,7 @@ class DonneesTestT05IT {
                 + " (SELECT 1 FROM contrat WHERE compte_id = c.id) AND c.profil IN ('PROSPECT', 'ASSURE')"))
                 .isGreaterThanOrEqualTo(1);
         // Les 4 comptes de recette d'US-04 ne sont pas dupliqués.
-        assertThat(compter("SELECT COUNT(*) FROM compte WHERE email LIKE 'recette.%'")).isEqualTo(6);
+        assertThat(compter("SELECT COUNT(*) FROM compte WHERE email LIKE 'recette.%'")).isEqualTo(7);
         assertThat(jdbc.queryForObject("SELECT iban_masque FROM mandat_sepa WHERE rum = 'AE-RUM-RECETTE-1'",
                 String.class)).isEqualTo("•••• 0189");
     }

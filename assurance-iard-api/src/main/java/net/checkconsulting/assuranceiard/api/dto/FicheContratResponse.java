@@ -30,7 +30,8 @@ public record FicheContratResponse(
         List<Version> versionsConditionsParticulieres,
         boolean conditionsParticulieresAJour,
         List<AvenantResponse> avenants,
-        boolean propositionCgActive) {
+        boolean propositionCgActive,
+        ProcedureImpaye procedureImpaye) {
 
     /** Compatibilité (fiches sans avenant ni proposition CG) : historique vide, bannière CG absente. */
     public FicheContratResponse(String numero, UUID referenceDevis, String produit, String statut, String formule,
@@ -40,7 +41,7 @@ public record FicheContratResponse(
             List<Version> versionsConditionsParticulieres, boolean conditionsParticulieresAJour) {
         this(numero, referenceDevis, produit, statut, formule, logement, vehicule, franchise, garanties,
                 cotisationMensuelle, cotisationAnnuelle, dateEffet, dateEcheance, dateFin, paiement, documents,
-                versionsConditionsParticulieres, conditionsParticulieresAJour, List.of(), false);
+                versionsConditionsParticulieres, conditionsParticulieresAJour, List.of(), false, null);
     }
 
     /** Compatibilité (fiches avec avenants mais sans proposition CG). */
@@ -52,7 +53,19 @@ public record FicheContratResponse(
             List<AvenantResponse> avenants) {
         this(numero, referenceDevis, produit, statut, formule, logement, vehicule, franchise, garanties,
                 cotisationMensuelle, cotisationAnnuelle, dateEffet, dateEcheance, dateFin, paiement, documents,
-                versionsConditionsParticulieres, conditionsParticulieresAJour, avenants, false);
+                versionsConditionsParticulieres, conditionsParticulieresAJour, avenants, false, null);
+    }
+
+    /** Compatibilité (fiches avec avenants et proposition CG, sans procédure d'impayé). */
+    public FicheContratResponse(String numero, UUID referenceDevis, String produit, String statut, String formule,
+            Logement logement, Vehicule vehicule, BigDecimal franchise, List<Garantie> garanties,
+            BigDecimal cotisationMensuelle, BigDecimal cotisationAnnuelle, LocalDate dateEffet,
+            LocalDate dateEcheance, LocalDate dateFin, Paiement paiement, List<Document> documents,
+            List<Version> versionsConditionsParticulieres, boolean conditionsParticulieresAJour,
+            List<AvenantResponse> avenants, boolean propositionCgActive) {
+        this(numero, referenceDevis, produit, statut, formule, logement, vehicule, franchise, garanties,
+                cotisationMensuelle, cotisationAnnuelle, dateEffet, dateEcheance, dateFin, paiement, documents,
+                versionsConditionsParticulieres, conditionsParticulieresAJour, avenants, propositionCgActive, null);
     }
 
     public record Logement(String type, Integer surface, String adresse, String codePostal, String ville) {
@@ -82,5 +95,16 @@ public record FicheContratResponse(
      */
     public record Version(Long id, Integer version, String statut, Instant dateCreation, String motif,
             Instant genereLe, boolean disponible) {
+    }
+
+    /** US-65, AC6 : procédure d'impayé active, ou null si aucune. */
+    public record ProcedureImpaye(
+            BigDecimal montantDu,
+            Instant relanceLe,
+            Instant miseEnDemeureLe,
+            Instant suspensionLe,
+            Instant resiliationLe,
+            Instant regulariseeLe,
+            Instant garantiesReprisesLe) {
     }
 }

@@ -31,6 +31,7 @@ import net.checkconsulting.assuranceiard.api.model.Vehicule;
 import net.checkconsulting.assuranceiard.api.repository.AcceptationCgRepository;
 import net.checkconsulting.assuranceiard.api.repository.ContratRepository;
 import net.checkconsulting.assuranceiard.api.repository.DevisAutoRepository;
+import net.checkconsulting.assuranceiard.api.repository.ProcedureImpayes;
 import net.checkconsulting.assuranceiard.api.repository.DevisEnregistreRepository;
 import net.checkconsulting.assuranceiard.api.repository.DocumentRepository;
 import net.checkconsulting.assuranceiard.api.repository.DonneesContratRepository;
@@ -78,6 +79,7 @@ public class EspaceClientService {
     private final DocumentsGeneresService documentsGeneres;
     private final HistoriqueAvenants historiqueAvenants;
     private final AcceptationCgRepository acceptationsCg;
+    private final ProcedureImpayes proceduresImpayes;
     private final Clock horloge;
 
     /** US-04, AC1 / US-18 : « Mes contrats », habitation et auto. */
@@ -129,6 +131,12 @@ public class EspaceClientService {
                 TypeDocument.CONDITIONS_PARTICULIERES.name());
 
         boolean propositionCgActive = acceptationsCg.existsByContratIdAndEtat(contrat.getId(), "PROPOSE");
+        FicheContratResponse.ProcedureImpaye procedureImpaye = proceduresImpayes.activeParContrat(contrat.getId())
+                .map(proc -> new FicheContratResponse.ProcedureImpaye(
+                        proc.getMontantDu(), proc.getRelanceLe(), proc.getMiseEnDemeureLe(),
+                        proc.getSuspensionLe(), proc.getResiliationLe(), proc.getRegulariseeLe(),
+                        proc.getGarantiesReprisesLe()))
+                .orElse(null);
         return new FicheContratResponse(
                 contrat.getNumero(),
                 contrat.getDossier() == null ? null : contrat.getDossier().getReferenceDevis(),
@@ -155,7 +163,8 @@ public class EspaceClientService {
                 versions.stream().filter(document -> EN_VIGUEUR.equals(document.getStatut())).findFirst()
                         .map(documentsGeneres::contenuAJour).orElse(false),
                 historiqueAvenants.duContrat(contrat.getId()),
-                propositionCgActive);
+                propositionCgActive,
+                procedureImpaye);
     }
 
     /** US-21, AC2 : une version des conditions particulières, avec la date de production de son PDF. */

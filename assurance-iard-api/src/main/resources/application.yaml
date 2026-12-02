@@ -151,6 +151,11 @@ assurance:
       "[ASSISTANCE_0KM]": 0.09
       "[ASSISTANCE_PANNE]": 0.09
 
+  # US-65 : traitement des impayés, chaque jour à 3 h (heure de Paris). Pour la recette en local :
+  # IMPAYES_CRON="0 * * * * *" (chaque minute ; idempotent, jamais deux étapes le même jour).
+  impayes:
+    cron: ${IMPAYES_CRON:0 0 3 * * *}
+
   # US-24 : déclaration de sinistre.
   sinistres:
     # AC10 : numéro d'assistance 24h/24 (conservé, décision PO du 27/11/2026).
