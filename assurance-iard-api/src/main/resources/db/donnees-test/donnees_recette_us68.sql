@@ -10,6 +10,7 @@
 --   * deux devis habitation (un valide, un expiré) pour la non-régression.
 -- Le contrat est comme un contrat signé normalement : prélèvement le 5, le 10 ou le 15, 12 échéances de l'année
 -- (Payée jusqu'à aujourd'hui, À venir ensuite), échéancier annuel enregistré.
+-- Ses échéances payées ont leurs factures (une par mois, PDF généré par l'application).
 -- Un second compte (test.us68.autre@assureasy.fr) porte un devis auto valide : il sert à vérifier qu'un client ne
 -- voit jamais le devis d'un autre.
 --
@@ -33,6 +34,10 @@ DECLARE
     v_effet      DATE;
     v_prelev     INTEGER;
     v_signe      TIMESTAMPTZ;
+    v_ech        RECORD;
+    v_document   BIGINT;
+    v_facture    BIGINT;
+    v_numero_fac TEXT;
     v_ref        UUID;
 BEGIN
     -- Contrat devenu contrat : comme un contrat signé normalement (RG1 d'US-64). Le jour de prélèvement est le 5, le 10
@@ -181,11 +186,39 @@ BEGIN
         DELETE FROM echeance WHERE contrat_id = v_contrat;
 
         INSERT INTO echeance (contrat_id, date_echeance, montant_ht, taxe, montant_ttc, statut)
-        SELECT v_contrat, (v_effet + MAKE_INTERVAL(months => n))::DATE, 21.40, 7.00, 28.40,
+        SELECT v_contrat, (v_effet + MAKE_INTERVAL(months => n))::DATE, 24.07, 4.33, 28.40,
                CASE WHEN (v_effet + MAKE_INTERVAL(months => n))::DATE <= CURRENT_DATE THEN 'PAYEE' ELSE 'A_VENIR' END
         FROM GENERATE_SERIES(0, 11) AS n;
 
         INSERT INTO echeancier_annuel (contrat_id, debut_annee, origine) VALUES (v_contrat, v_effet, 'SIGNATURE');
+    END IF;
+
+    -- Factures des échéances payées du contrat, comme après un prélèvement accepté : une facture par mois, numéro
+    -- FAC-AAAA-NNNNNN pris dans le compteur des factures, période du mois de l'échéance, PDF généré ensuite par
+    -- l'application (document « FACTURE » pas encore stocké). 28,40 € TTC = 24,07 € HT + 4,33 € de taxe (taux auto
+    -- 18 %), la répartition de l'application ; les échéances de recette d'origine (21,40 + 7,00) sont alignées dessus.
+    -- Une échéance qui a déjà sa facture n'en reçoit pas de seconde.
+    SELECT id INTO v_contrat FROM contrat WHERE numero = 'AE-RECETTE-US68-A';
+    IF v_contrat IS NOT NULL THEN
+        UPDATE echeance SET montant_ht = 24.07, taxe = 4.33
+        WHERE contrat_id = v_contrat AND montant_ht = 21.40 AND taxe = 7.00;
+        FOR v_ech IN
+            SELECT e.* FROM echeance e
+            WHERE e.contrat_id = v_contrat AND e.statut = 'PAYEE'
+              AND NOT EXISTS (SELECT 1 FROM facture f WHERE f.contrat_id = v_contrat AND f.periode_debut = e.date_echeance)
+            ORDER BY e.date_echeance
+        LOOP
+            v_facture := NEXTVAL(PG_GET_SERIAL_SEQUENCE('facture', 'id'));
+            v_numero_fac := 'FAC-' || EXTRACT(YEAR FROM v_ech.date_echeance)::INT || '-' || LPAD(v_facture::TEXT, 6, '0');
+            INSERT INTO document (contrat_id, type, reference, version, statut, motif, stocke)
+            VALUES (v_contrat, 'FACTURE', v_numero_fac, 1, 'EN_VIGUEUR', 'Facture générée après le prélèvement', FALSE)
+            RETURNING id INTO v_document;
+            INSERT INTO facture (id, numero, contrat_id, periode_debut, periode_fin, montant_ht, taxe, montant_ttc,
+                                 document_id, generee_le)
+            VALUES (v_facture, v_numero_fac, v_contrat, v_ech.date_echeance,
+                    (v_ech.date_echeance + INTERVAL '1 month' - INTERVAL '1 day')::DATE, v_ech.montant_ht, v_ech.taxe,
+                    v_ech.montant_ttc, v_document, v_ech.date_echeance + TIME '08:00');
+        END LOOP;
     END IF;
 
     -- Ancien devis sans fiche souscripteur, qui utilise le même véhicule et le même conducteur que le contrat.

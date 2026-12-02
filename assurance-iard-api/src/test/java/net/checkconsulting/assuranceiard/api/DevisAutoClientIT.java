@@ -284,6 +284,7 @@ class DevisAutoClientIT {
                 .isEqualTo(12);
         assertThat(compter("SELECT COUNT(*) FROM echeance WHERE contrat_id = ? AND date_echeance = "
                 + "(SELECT date_effet FROM contrat WHERE id = ?)", contrat, contrat)).isEqualTo(1);
+        verifierFactures(contrat);
         assertThat(compter("SELECT COUNT(*) FROM echeancier_annuel WHERE contrat_id = ? AND origine = 'SIGNATURE'",
                 contrat)).isEqualTo(1);
         // Le contrat est signé avant son effet, et son devis avant sa signature.
@@ -295,6 +296,84 @@ class DevisAutoClientIT {
         // Sur le tableau de bord, la prochaine échéance est donc elle aussi un 5, un 10 ou un 15.
         LocalDate effet = jdbc.queryForObject("SELECT date_effet FROM contrat WHERE id = ?", LocalDate.class, contrat);
         assertThat(EcheanceAnnuelle.prochaine(effet, null, LocalDate.now()).getDayOfMonth()).isEqualTo(jour);
+    }
+
+    /** Une facture par échéance payée, comme après un prélèvement accepté ; aucune pour les échéances à venir. */
+    private void verifierFactures(long contrat) {
+        assertThat(compter("SELECT COUNT(*) FROM echeance WHERE contrat_id = ? AND statut = 'PAYEE'", contrat))
+                .isEqualTo(3);
+        assertThat(compter("SELECT COUNT(*) FROM facture WHERE contrat_id = ?", contrat)).isEqualTo(3);
+        assertThat(compter("""
+                SELECT COUNT(*) FROM facture f JOIN echeance e ON e.contrat_id = f.contrat_id
+                  AND e.date_echeance = f.periode_debut AND e.statut = 'PAYEE'
+                WHERE f.contrat_id = ? AND f.periode_fin = f.periode_debut + INTERVAL '1 month' - INTERVAL '1 day'
+                  AND f.montant_ttc = e.montant_ttc AND f.montant_ht = 24.07 AND f.taxe = 4.33
+                  AND f.montant_ttc = f.montant_ht + f.taxe""", contrat)).isEqualTo(3);
+        assertThat(compter("""
+                SELECT COUNT(*) FROM facture f JOIN document d ON d.id = f.document_id
+                WHERE f.contrat_id = ? AND d.type = 'FACTURE' AND d.reference = f.numero AND d.contrat_id = f.contrat_id
+                  AND f.numero ~ '^FAC-2026-[0-9]{6}
+        donneesRecette.run(null);
+
+        verifierContratSigneNormalement();
+    }
+
+    @Test
+    void unContratChargeAvantLaCorrectionEstRemisEnEtatSansEtreRecree() {
+        donneesRecette.run(null);
+        long contrat = jdbc.queryForObject("SELECT id FROM contrat WHERE numero = 'AE-RECETTE-US68-A'", Long.class);
+        jdbc.update("DELETE FROM echeancier_annuel WHERE contrat_id = ?", contrat);
+        jdbc.update("DELETE FROM echeance WHERE contrat_id = ?", contrat);
+        jdbc.update("UPDATE contrat SET date_effet = DATE '2026-11-27', jour_prelevement = 5 WHERE id = ?", contrat);
+        // État réel d'une base locale : l'application a créé un échéancier de « rattrapage » (effet un 27, 12 échéances).
+        jdbc.update("INSERT INTO echeancier_annuel (contrat_id, debut_annee, origine) VALUES (?, DATE '2026-11-27', "
+                + "'RATTRAPAGE')", contrat);
+        jdbc.update("""
+                INSERT INTO echeance (contrat_id, date_echeance, montant_ht, taxe, montant_ttc, statut)
+                SELECT ?, DATE '2026-12-05' + MAKE_INTERVAL(months => n), 21.40, 7.00, 28.40, 'A_VENIR'
+                FROM GENERATE_SERIES(0, 11) AS n""", contrat);
+
+        donneesRecette.run(null);
+        donneesRecette.run(null);
+
+        verifierContratSigneNormalement();
+        assertThat(compter("SELECT COUNT(*) FROM contrat WHERE numero = 'AE-RECETTE-US68-A'")).isEqualTo(1);
+    }
+
+    @Test
+    void lesFacturesManquantesSontAjouteesSurUneBaseDejaChargeeSansDoublon() {
+        donneesRecette.run(null);
+        long contrat = jdbc.queryForObject("SELECT id FROM contrat WHERE numero = 'AE-RECETTE-US68-A'", Long.class);
+        jdbc.update("UPDATE facture SET document_id = NULL WHERE contrat_id = ?", contrat);
+        jdbc.update("DELETE FROM document WHERE contrat_id = ? AND type = 'FACTURE'", contrat);
+        jdbc.update("DELETE FROM facture WHERE contrat_id = ?", contrat);
+        jdbc.update("UPDATE echeance SET montant_ht = 21.40, taxe = 7.00 WHERE contrat_id = ?", contrat);
+
+        donneesRecette.run(null);
+        donneesRecette.run(null);
+
+        verifierFactures(contrat);
+        assertThat(compter("SELECT COUNT(*) FROM echeance WHERE contrat_id = ? AND montant_ht = 24.07 AND taxe = 4.33",
+                contrat)).isEqualTo(12);
+    }
+
+    @Test
+    void leScriptDeRecetteEstRejouableSansDoublon() {
+        donneesRecette.run(null);
+        donneesRecette.run(null);
+
+        for (String cas : List.of("VALIDE", "EXPIRE", "CONTRAT", "AUTRE")) {
+            assertThat(compter("SELECT COUNT(*) FROM devis_auto WHERE ancien_assureur = ?", MARQUEUR + cas))
+                    .as(cas).isEqualTo(1);
+        }
+        assertThat(compter("SELECT COUNT(*) FROM contrat WHERE numero = 'AE-RECETTE-US68-A'")).isEqualTo(1);
+        assertThat(compter("SELECT COUNT(*) FROM compte WHERE email IN (?, ?)", SOPHIE, PAUL)).isEqualTo(2);
+        assertThat(compter("SELECT COUNT(*) FROM devis_enregistre WHERE adresse LIKE 'Recette US-68 habitation%'"))
+                .isEqualTo(2);
+    }
+}
+""", contrat)).isEqualTo(3);
+        assertThat(compter("SELECT COUNT(DISTINCT numero) FROM facture WHERE contrat_id = ?", contrat)).isEqualTo(3);
     }
 
     @Test
