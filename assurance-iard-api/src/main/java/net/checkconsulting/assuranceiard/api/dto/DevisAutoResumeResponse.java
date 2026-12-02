@@ -4,7 +4,10 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 
-/** US-68 : une ligne de « Mes devis » pour un devis auto. */
+/**
+ * US-68 : une ligne de « Mes devis » pour un devis auto. Un devis devenu contrat n'est jamais « expiré » : il porte le
+ * numéro de son contrat.
+ */
 public record DevisAutoResumeResponse(
         Long id,
         String numero,
@@ -15,5 +18,6 @@ public record DevisAutoResumeResponse(
         LocalDate dateFinValidite,
         Instant dateCreation,
         boolean expire,
-        boolean devenuContrat) {
+        boolean devenuContrat,
+        String numeroContrat) {
 }

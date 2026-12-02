@@ -12,7 +12,11 @@
   @if (devis(); as d) {
     <p class="devis-auto-detail__numero">
       Devis n° {{ d.numero }}
-      <span class="badge" [class.badge--expire]="d.expire">{{ d.expire ? MENTION_EXPIRE : 'Valide' }}</span>
+      @if (d.devenuContrat) {
+        <span class="badge badge--souscrit">{{ mentionSouscrit(d.numeroContrat) }}</span>
+      } @else {
+        <span class="badge" [class.badge--expire]="d.expire">{{ d.expire ? MENTION_EXPIRE : 'Valide' }}</span>
+      }
     </p>
 
     <h2 class="serif">Véhicule</h2>
@@ -60,7 +64,7 @@
 
     <div class="devis-auto-detail__actions">
       <button type="button" class="btn" (click)="telecharger()">Télécharger le PDF</button>
-      @if (d.expire) {
+      @if (d.expire && !d.devenuContrat) {
         <a class="btn btn--contour" [routerLink]="ADRESSE_AUTO">Refaire un devis auto</a>
       }
       <a class="btn btn--contour" routerLink="/espace-client/devis">Retour à Mes devis</a>

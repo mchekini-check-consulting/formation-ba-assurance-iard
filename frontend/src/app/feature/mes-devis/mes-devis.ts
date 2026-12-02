@@ -6,6 +6,7 @@ import {
   ADRESSE_NOUVEAU_DEVIS_HABITATION,
   DevisAutoResume,
   MENTION_DEVIS_AUTO_EXPIRE,
+  mentionSouscrit,
 } from '../../core/model/devis-auto-client';
 import { DevisEnregistre, MENTION_CONSERVATION, formaterDate, messageReprise } from '../../core/model/devis-enregistre';
 import { FORMULES, formaterPrix } from '../../core/model/recommandation';
@@ -56,6 +57,7 @@ export class MesDevis {
   protected readonly MENTION_EXPIRE = MENTION_DEVIS_AUTO_EXPIRE;
   protected readonly ADRESSE_AUTO = ADRESSE_NOUVEAU_DEVIS_AUTO;
   protected readonly ADRESSE_HABITATION = ADRESSE_NOUVEAU_DEVIS_HABITATION;
+  protected readonly mentionSouscrit = mentionSouscrit;
   protected readonly formaterDate = formaterDate;
   protected readonly formaterPrix = formaterPrix;
 
@@ -125,5 +127,5 @@ export class MesDevis {
 
 /** Un devis auto expiré passe après tous les autres devis ; les autres gardent leur ordre (le plus récent d'abord). */
 function rang(ligne: LigneDevis): number {
-  return ligne.produit === 'AUTO' && ligne.devis.expire ? 1 : 0;
+  return ligne.produit === 'AUTO' && ligne.devis.expire && !ligne.devis.devenuContrat ? 1 : 0;
 }

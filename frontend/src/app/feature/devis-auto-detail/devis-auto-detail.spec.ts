@@ -22,6 +22,7 @@ describe('DevisAutoDetailPage', () => {
     dateFinValidite: '2026-12-20',
     expire: false,
     devenuContrat: false,
+    numeroContrat: null,
   };
   let fixture: ComponentFixture<DevisAutoDetailPage>;
   let page: HTMLElement;
@@ -80,6 +81,15 @@ describe('DevisAutoDetailPage', () => {
     afficher({ ...detail, expire: true });
     expect(page.textContent).toContain('Expiré, prix plus garanti');
     expect(page.textContent).toContain('Refaire un devis auto');
+  });
+
+  it('devis devenu contrat : « Souscrit – contrat … », ni « Expiré » ni « Refaire », PDF conservé', () => {
+    afficher({ ...detail, expire: false, devenuContrat: true, numeroContrat: 'AE-RECETTE-US68-A' });
+    const texte = page.textContent ?? '';
+    expect(texte).toContain('Souscrit – contrat AE-RECETTE-US68-A');
+    expect(texte).not.toContain('Expiré, prix plus garanti');
+    expect(texte).not.toContain('Refaire un devis auto');
+    expect(texte).toContain('Télécharger le PDF');
   });
 
   it('refus ou devis inconnu : message clair et retour à Mes devis', () => {

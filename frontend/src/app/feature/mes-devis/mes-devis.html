@@ -25,7 +25,11 @@
               <span class="badge badge--produit">Auto</span>
               {{ ligne.devis.marque }} {{ ligne.devis.modele }}
             </h2>
-            <span class="badge" [class.badge--expire]="ligne.devis.expire">{{ ligne.devis.expire ? MENTION_EXPIRE : 'Valide' }}</span>
+            @if (ligne.devis.devenuContrat) {
+              <span class="badge badge--souscrit">{{ mentionSouscrit(ligne.devis.numeroContrat) }}</span>
+            } @else {
+              <span class="badge" [class.badge--expire]="ligne.devis.expire">{{ ligne.devis.expire ? MENTION_EXPIRE : 'Valide' }}</span>
+            }
           </div>
           <p>Formule {{ ligne.devis.formule }}</p>
           <p>

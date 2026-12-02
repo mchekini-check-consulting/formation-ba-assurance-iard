@@ -107,6 +107,8 @@ class DevisAutoClientIT {
                 .andExpect(jsonPath("$[?(@.marque == 'Peugeot')].expire").value(false))
                 .andExpect(jsonPath("$[?(@.marque == 'Citroën')].expire").value(true))
                 .andExpect(jsonPath("$[?(@.marque == 'Toyota')].devenuContrat").value(true))
+                .andExpect(jsonPath("$[?(@.marque == 'Toyota')].numeroContrat").value("AE-RECETTE-US68-A"))
+                .andExpect(jsonPath("$[?(@.marque == 'Toyota')].expire").value(false))
                 .andExpect(jsonPath("$[?(@.marque == 'Dacia')]").isEmpty());
 
         mockMvc.perform(get(CHEMIN).header(HttpHeaders.AUTHORIZATION, jeton(PAUL)))

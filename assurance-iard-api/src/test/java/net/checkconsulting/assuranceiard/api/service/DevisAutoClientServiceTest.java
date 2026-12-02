@@ -89,7 +89,7 @@ class DevisAutoClientServiceTest {
         when(souscripteurs.findByDevisAutoId(ID)).thenReturn(Optional.of(souscripteur));
         when(vehicules.findById(10L)).thenReturn(Optional.of(vehicule));
         when(conducteurs.findById(20L)).thenReturn(Optional.of(conducteur));
-        when(contrats.devisAutoTransformes(List.of(ID))).thenReturn(List.of());
+        when(contrats.findByDevisAutoIdIn(List.of(ID))).thenReturn(List.of());
         when(contrats.findByDevisAutoId(ID)).thenReturn(Optional.empty());
     }
 
@@ -125,12 +125,29 @@ class DevisAutoClientServiceTest {
     }
 
     @Test
-    void unDevisDevenuContratEstSignale() {
-        when(contrats.devisAutoTransformes(List.of(ID))).thenReturn(List.of(ID));
-        when(contrats.findByDevisAutoId(ID)).thenReturn(Optional.of(new Contrat()));
+    void unDevisDevenuContratPorteLeNumeroDeSonContratEtNEstJamaisExpire() {
+        Contrat contrat = new Contrat();
+        contrat.setDevisAutoId(ID);
+        contrat.setNumero("AE-RECETTE-US68-A");
+        when(contrats.findByDevisAutoIdIn(List.of(ID))).thenReturn(List.of(contrat));
+        when(contrats.findByDevisAutoId(ID)).thenReturn(Optional.of(contrat));
+        devis.setDateFinValidite(LocalDate.of(2026, 9, 23));
 
-        assertThat(service.lister(JETON).getFirst().devenuContrat()).isTrue();
-        assertThat(service.detail(JETON, ID).devenuContrat()).isTrue();
+        DevisAutoResumeResponse ligne = service.lister(JETON).getFirst();
+        DevisAutoDetailResponse detail = service.detail(JETON, ID);
+
+        assertThat(ligne.devenuContrat()).isTrue();
+        assertThat(ligne.numeroContrat()).isEqualTo("AE-RECETTE-US68-A");
+        assertThat(ligne.expire()).as("la fin de validité est dépassée mais le devis est souscrit").isFalse();
+        assertThat(detail.devenuContrat()).isTrue();
+        assertThat(detail.numeroContrat()).isEqualTo("AE-RECETTE-US68-A");
+        assertThat(detail.expire()).isFalse();
+    }
+
+    @Test
+    void unDevisSansContratNAPasDeNumeroDeContrat() {
+        assertThat(service.lister(JETON).getFirst().numeroContrat()).isNull();
+        assertThat(service.detail(JETON, ID).numeroContrat()).isNull();
     }
 
     @Test

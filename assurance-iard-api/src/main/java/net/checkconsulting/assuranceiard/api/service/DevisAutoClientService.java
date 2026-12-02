@@ -6,11 +6,10 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Arrays;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import net.checkconsulting.assuranceiard.api.dto.DevisAutoDetailResponse;
 import net.checkconsulting.assuranceiard.api.dto.DevisAutoResumeResponse;
@@ -18,6 +17,7 @@ import net.checkconsulting.assuranceiard.api.exception.DevisInconnuException;
 import net.checkconsulting.assuranceiard.api.logging.LogMetier;
 import net.checkconsulting.assuranceiard.api.model.Compte;
 import net.checkconsulting.assuranceiard.api.model.Conducteur;
+import net.checkconsulting.assuranceiard.api.model.Contrat;
 import net.checkconsulting.assuranceiard.api.model.DevisAuto;
 import net.checkconsulting.assuranceiard.api.model.SouscripteurAuto;
 import net.checkconsulting.assuranceiard.api.model.Vehicule;
@@ -70,9 +70,10 @@ public class DevisAutoClientService {
         if (devis.isEmpty()) {
             return List.of();
         }
-        Set<Long> transformes = new HashSet<>(
-                contrats.devisAutoTransformes(devis.stream().map(DevisAuto::getId).toList()));
-        return devis.stream().map(un -> resume(un, transformes.contains(un.getId()))).toList();
+        Map<Long, String> contratsDesDevis = new HashMap<>();
+        contrats.findByDevisAutoIdIn(devis.stream().map(DevisAuto::getId).toList())
+                .forEach(contrat -> contratsDesDevis.putIfAbsent(contrat.getDevisAutoId(), contrat.getNumero()));
+        return devis.stream().map(un -> resume(un, contratsDesDevis.get(un.getId()))).toList();
     }
 
     @LogMetier
@@ -93,8 +94,8 @@ public class DevisAutoClientService {
                 .orElseThrow(DevisInconnuException::new);
         Vehicule vehicule = vehicules.findById(devis.getVehiculeId()).orElseThrow(DevisInconnuException::new);
         Conducteur conducteur = conducteurs.findById(devis.getConducteurId()).orElseThrow(DevisInconnuException::new);
-        boolean transforme = contrats.findByDevisAutoId(id).isPresent();
-        return new Dossier(detail(devis, vehicule, conducteur, souscripteur, transforme), souscripteur);
+        String numeroContrat = contrats.findByDevisAutoId(id).map(Contrat::getNumero).orElse(null);
+        return new Dossier(detail(devis, vehicule, conducteur, souscripteur, numeroContrat), souscripteur);
     }
 
     /** « DA-2026-000042 » : l'année de création et le numéro technique du devis. */
@@ -102,16 +103,16 @@ public class DevisAutoClientService {
         return String.format("DA-%d-%06d", devis.getDateCreation().atZone(FRANCE).getYear(), devis.getId());
     }
 
-    private DevisAutoResumeResponse resume(DevisAuto devis, boolean transforme) {
+    private DevisAutoResumeResponse resume(DevisAuto devis, String numeroContrat) {
         Optional<Vehicule> vehicule = vehicules.findById(devis.getVehiculeId());
         return new DevisAutoResumeResponse(devis.getId(), numero(devis),
                 vehicule.map(Vehicule::getMarque).orElse(""), vehicule.map(Vehicule::getModele).orElse(""),
                 MiseEnForme.formule(devis.getFormuleChoisie()), devis.getPrixMensuelTtc(), devis.getDateFinValidite(),
-                devis.getDateCreation(), estExpire(devis), transforme);
+                devis.getDateCreation(), estExpire(devis, numeroContrat), numeroContrat != null, numeroContrat);
     }
 
     private DevisAutoDetailResponse detail(DevisAuto devis, Vehicule vehicule, Conducteur conducteur,
-            SouscripteurAuto souscripteur, boolean transforme) {
+            SouscripteurAuto souscripteur, String numeroContrat) {
         String formule = devis.getFormuleChoisie();
         return new DevisAutoDetailResponse(devis.getId(), numero(devis),
                 new DevisAutoDetailResponse.Vehicule(vehicule.getMarque(), vehicule.getModele(), vehicule.getVersion(),
@@ -120,7 +121,7 @@ public class DevisAutoClientService {
                         conducteur.getDatePermis(), conducteur.getCoefficientBonusMalus()),
                 MiseEnForme.formule(formule), ModeleIPIDauto.garantiesPrincipales(formule), options(devis),
                 franchise(formule), devis.getPrixMensuelTtc(), annuel(devis), devis.getDateCreation(),
-                devis.getDateFinValidite(), estExpire(devis), transforme);
+                devis.getDateFinValidite(), estExpire(devis, numeroContrat), numeroContrat != null, numeroContrat);
     }
 
     /**
@@ -155,7 +156,9 @@ public class DevisAutoClientService {
                 : devis.getPrixMensuelTtc().multiply(MOIS_PAR_AN).setScale(2, RoundingMode.HALF_UP);
     }
 
-    private boolean estExpire(DevisAuto devis) {
-        return LocalDate.ofInstant(horloge.instant(), FRANCE).isAfter(devis.getDateFinValidite());
+    /** Un devis devenu contrat n'est jamais expiré : son prix n'a plus à être garanti. */
+    private boolean estExpire(DevisAuto devis, String numeroContrat) {
+        return numeroContrat == null
+                && LocalDate.ofInstant(horloge.instant(), FRANCE).isAfter(devis.getDateFinValidite());
     }
 }

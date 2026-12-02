@@ -20,7 +20,8 @@ public record DevisAutoDetailResponse(
         Instant dateCreation,
         LocalDate dateFinValidite,
         boolean expire,
-        boolean devenuContrat) {
+        boolean devenuContrat,
+        String numeroContrat) {
 
     public record Vehicule(String marque, String modele, String version, String immatriculation) {
     }

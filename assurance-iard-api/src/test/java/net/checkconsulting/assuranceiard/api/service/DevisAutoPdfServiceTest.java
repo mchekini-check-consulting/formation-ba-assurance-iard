@@ -36,7 +36,7 @@ class DevisAutoPdfServiceTest {
                         new BigDecimal("0.80")),
                 "Intermédiaire", List.of("Responsabilité civile (obligatoire).", "Bris de glace."), options,
                 "400 € (selon votre formule)", new BigDecimal("39.90"), new BigDecimal("478.80"),
-                Instant.parse("2026-11-27T10:00:00Z"), LocalDate.of(2026, 12, 27), false, false);
+                Instant.parse("2026-11-27T10:00:00Z"), LocalDate.of(2026, 12, 27), false, false, null);
     }
 
     private static SouscripteurAuto souscripteur() {
@@ -78,7 +78,7 @@ class DevisAutoPdfServiceTest {
                 new DevisAutoDetailResponse.Conducteur("Sophie Leroy", LocalDate.of(2009, 6, 15),
                         new BigDecimal("0.95")),
                 detail.formule(), detail.garanties(), detail.options(), detail.franchise(), detail.prixMensuel(),
-                detail.prixAnnuel(), detail.dateCreation(), detail.dateFinValidite(), false, false);
+                detail.prixAnnuel(), detail.dateCreation(), detail.dateFinValidite(), false, false, null);
 
         String contenu = texte(service.generer(new DevisAutoClientService.Dossier(avec, souscripteur())));
         String entier = texte(service.generer(new DevisAutoClientService.Dossier(
@@ -86,7 +86,7 @@ class DevisAutoPdfServiceTest {
                         new DevisAutoDetailResponse.Conducteur("Sophie Leroy", null, BigDecimal.ONE),
                         detail.formule(), detail.garanties(), detail.options(), detail.franchise(),
                         detail.prixMensuel(), detail.prixAnnuel(), detail.dateCreation(), detail.dateFinValidite(),
-                        false, false), souscripteur())));
+                        false, false, null), souscripteur())));
 
         assertThat(contenu).contains("Coefficient bonus-malus : 0,95").doesNotContain("0.95");
         assertThat(entier).contains("Coefficient bonus-malus : 1,00");
@@ -102,7 +102,7 @@ class DevisAutoPdfServiceTest {
             DevisAutoDetailResponse devis = new DevisAutoDetailResponse(modele.id(), modele.numero(),
                     modele.vehicule(), modele.conducteur(), modele.formule(), beaucoup, modele.options(),
                     modele.franchise(), modele.prixMensuel(), modele.prixAnnuel(), modele.dateCreation(),
-                    modele.dateFinValidite(), false, false);
+                    modele.dateFinValidite(), false, false, null);
             byte[] pdf = service.generer(new DevisAutoClientService.Dossier(devis, souscripteur()));
 
             try (PDDocument document = Loader.loadPDF(pdf)) {
@@ -140,7 +140,7 @@ class DevisAutoPdfServiceTest {
                 new DevisAutoDetailResponse.Conducteur("Sophie Leroy", null, null),
                 "Tiers", List.of("Responsabilité civile (obligatoire)."), List.of(), "Aucune franchise",
                 new BigDecimal("28.40"), new BigDecimal("340.80"), Instant.parse("2026-11-27T10:00:00Z"),
-                LocalDate.of(2026, 12, 27), false, false);
+                LocalDate.of(2026, 12, 27), false, false, null);
 
         String contenu = texte(service.generer(new DevisAutoClientService.Dossier(sansDetail, souscripteur())));
 

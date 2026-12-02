@@ -39,6 +39,19 @@ describe('MesDevis', () => {
     dateCreation: '2026-11-20T10:00:00Z',
     expire: false,
     devenuContrat: false,
+    numeroContrat: null,
+  };
+  const souscrit: DevisAutoResume = {
+    ...auto,
+    id: 9,
+    marque: 'Toyota',
+    modele: 'Yaris',
+    formule: 'Tiers',
+    dateFinValidite: '2026-09-23',
+    dateCreation: '2026-08-24T10:00:00Z',
+    expire: false,
+    devenuContrat: true,
+    numeroContrat: 'AE-RECETTE-US68-A',
   };
   const autoExpire: DevisAutoResume = {
     ...auto,
@@ -208,6 +221,28 @@ describe('MesDevis', () => {
       expect(lignes[2].textContent).toContain('Expiré, prix plus garanti');
       expect(lignes[2].textContent).toContain('Refaire un devis auto');
       expect(lignes[2].textContent).toContain('Voir le détail');
+    });
+
+    it('un devis devenu contrat affiche « Souscrit – contrat … », jamais « Expiré » ni « Refaire »', () => {
+      afficher([], [souscrit]);
+      const ligne = page.querySelector('.devis-ligne--auto')!;
+      expect(ligne.textContent).toContain('Souscrit – contrat AE-RECETTE-US68-A');
+      expect(ligne.textContent).not.toContain('Expiré');
+      expect(ligne.textContent).not.toContain('Refaire un devis auto');
+      expect(ligne.textContent).not.toContain('Reprendre');
+      expect(Array.from(ligne.querySelectorAll('a, button')).map((b) => b.textContent?.trim())).toEqual([
+        'Voir le détail',
+        'Télécharger le PDF',
+      ]);
+    });
+
+    it('un devis souscrit ne passe pas après les devis valides, même ancien', () => {
+      afficher([], [souscrit, autoExpire, auto]);
+      const lignes = Array.from(page.querySelectorAll('.devis-ligne--auto'));
+      expect(lignes).toHaveLength(3);
+      expect(lignes[1].textContent).toContain('Toyota');
+      expect(lignes[1].textContent).not.toContain('Expiré');
+      expect(lignes[2].textContent).toContain('Expiré, prix plus garanti');
     });
 
     it('AC3 : un devis auto n’a pas de bouton Reprendre ; un devis valide n’a pas « Refaire »', () => {

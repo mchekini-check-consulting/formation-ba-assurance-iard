@@ -13,6 +13,8 @@ export interface DevisAutoResume {
   dateCreation: string;
   expire: boolean;
   devenuContrat: boolean;
+  /** Numéro du contrat si le devis est devenu contrat : il n'expire alors jamais. */
+  numeroContrat: string | null;
 }
 
 export interface DevisAutoDetail {
@@ -30,6 +32,13 @@ export interface DevisAutoDetail {
   dateFinValidite: string;
   expire: boolean;
   devenuContrat: boolean;
+  /** Numéro du contrat si le devis est devenu contrat : il n'expire alors jamais. */
+  numeroContrat: string | null;
+}
+
+/** Mention d'un devis devenu contrat. */
+export function mentionSouscrit(numeroContrat: string | null): string {
+  return numeroContrat ? `Souscrit – contrat ${numeroContrat}` : 'Souscrit';
 }
 
 export const MENTION_DEVIS_AUTO_EXPIRE = 'Expiré, prix plus garanti';

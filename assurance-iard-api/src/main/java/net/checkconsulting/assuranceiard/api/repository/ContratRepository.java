@@ -48,10 +48,9 @@ public interface ContratRepository extends JpaRepository<Contrat, Long> {
     @LogMetier
     Optional<Contrat> findByDevisAutoId(Long devisAutoId);
 
-    /** US-68 : parmi ces devis auto, ceux qui sont devenus un contrat. */
+    /** US-68 : parmi ces devis auto, les contrats issus d'eux (un devis devenu contrat n'a plus de prix à garantir). */
     @LogMetier
-    @Query("SELECT c.devisAutoId FROM Contrat c WHERE c.devisAutoId IN :devisAutoIds")
-    List<Long> devisAutoTransformes(@Param("devisAutoIds") Collection<Long> devisAutoIds);
+    List<Contrat> findByDevisAutoIdIn(Collection<Long> devisAutoIds);
 
     /** US-33 : contrats en attente d'effet dont la date d'effet est atteinte. */
     @LogMetier

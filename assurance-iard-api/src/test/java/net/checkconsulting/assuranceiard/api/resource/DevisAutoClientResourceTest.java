@@ -38,7 +38,7 @@ class DevisAutoClientResourceTest {
             new DevisAutoDetailResponse.Conducteur("Sophie Leroy", LocalDate.of(2009, 6, 15), new BigDecimal("0.80")),
             "Intermédiaire", List.of("Bris de glace."), List.of(), "400 € (selon votre formule)",
             new BigDecimal("39.90"), new BigDecimal("478.80"), Instant.parse("2026-11-27T10:00:00Z"),
-            LocalDate.of(2026, 12, 27), false, false);
+            LocalDate.of(2026, 12, 27), false, false, null);
 
     @Autowired
     private MockMvc mockMvc;
@@ -53,7 +53,7 @@ class DevisAutoClientResourceTest {
     void listeLesDevisAutoDuClient() throws Exception {
         when(service.lister(JETON)).thenReturn(List.of(new DevisAutoResumeResponse(42L, "DA-2026-000042", "Peugeot",
                 "208", "Intermédiaire", new BigDecimal("39.90"), LocalDate.of(2026, 12, 27),
-                Instant.parse("2026-11-27T10:00:00Z"), false, false)));
+                Instant.parse("2026-11-27T10:00:00Z"), false, false, null)));
 
         mockMvc.perform(get(CHEMIN).header(HttpHeaders.AUTHORIZATION, JETON))
                 .andExpect(status().isOk())
