@@ -29,14 +29,29 @@ public record ContenuDocument(String titre, String numero, List<Section> section
     }
 
     /** Un titre de section et ses lignes (une ligne trop longue passe à la ligne toute seule). */
-    public record Section(String titre, List<String> lignes) {
+    public record Section(String titre, List<String> lignes, boolean insecable) {
 
         public Section {
             lignes = List.copyOf(lignes);
         }
 
+        public Section(String titre, List<String> lignes) {
+            this(titre, lignes, false);
+        }
+
         public Section(String titre, String... lignes) {
-            this(titre, List.of(lignes));
+            this(titre, List.of(lignes), false);
+        }
+
+        /** US-68 : cette section ne se coupe jamais entre deux pages (titre et lignes restent ensemble). */
+        public static Section insecable(String titre, String... lignes) {
+            return new Section(titre, List.of(lignes), true);
+        }
+
+        /** Sans l'indicateur de mise en page : l'empreinte des documents déjà produits ne change pas. */
+        @Override
+        public String toString() {
+            return "Section[titre=" + titre + ", lignes=" + lignes + "]";
         }
     }
 }

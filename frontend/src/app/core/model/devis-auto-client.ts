@@ -40,3 +40,8 @@ export const ADRESSE_NOUVEAU_DEVIS_HABITATION = '/devis/logement';
 export function formaterDateIso(dateHeure: string): string {
   return dateHeure.slice(0, 10).split('-').reverse().join('/');
 }
+
+/** Coefficient bonus-malus à la française : 0,95 (deux décimales, virgule). */
+export function formaterBonusMalus(valeur: number): string {
+  return valeur.toFixed(2).replace('.', ',');
+}

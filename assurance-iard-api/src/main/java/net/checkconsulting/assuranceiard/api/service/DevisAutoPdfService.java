@@ -1,5 +1,6 @@
 package net.checkconsulting.assuranceiard.api.service;
 
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -64,7 +65,7 @@ public class DevisAutoPdfService {
                 new Section("Formule", "Formule " + devis.formule(), "Franchise : " + devis.franchise()),
                 new Section("Garanties incluses", devis.garanties()),
                 new Section("Options", devis.options().isEmpty() ? List.of(AUCUNE_OPTION) : devis.options()),
-                new Section("Cotisation TTC", MiseEnForme.montant(devis.prixMensuel()) + " par mois",
+                Section.insecable("Cotisation TTC", MiseEnForme.montant(devis.prixMensuel()) + " par mois",
                         MiseEnForme.montant(devis.prixAnnuel()) + " par an"),
                 new Section("Validité",
                         "Prix garanti jusqu'au " + MiseEnForme.date(devis.dateFinValidite()) + ".",
@@ -79,7 +80,7 @@ public class DevisAutoPdfService {
     }
 
     private static String bonusMalus(DevisAutoDetailResponse.Conducteur conducteur) {
-        return conducteur.bonusMalus() == null ? "non renseigné" : conducteur.bonusMalus().toPlainString();
+        return conducteur.bonusMalus() == null ? "non renseigné" : conducteur.bonusMalus().setScale(2, RoundingMode.HALF_UP).toPlainString().replace('.', ',');
     }
 
     private static String valeur(String texte) {

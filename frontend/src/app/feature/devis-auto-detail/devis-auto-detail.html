@@ -28,7 +28,7 @@
       <p>Permis obtenu le {{ formaterDate(d.conducteur.datePermis) }}</p>
     }
     @if (d.conducteur.bonusMalus !== null) {
-      <p>Bonus-malus : {{ d.conducteur.bonusMalus }}</p>
+      <p>Bonus-malus : {{ formaterBonusMalus(d.conducteur.bonusMalus) }}</p>
     }
 
     <h2 class="serif">Formule {{ d.formule }}</h2>

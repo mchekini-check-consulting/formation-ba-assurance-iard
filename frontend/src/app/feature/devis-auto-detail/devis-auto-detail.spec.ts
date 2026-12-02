@@ -53,7 +53,7 @@ describe('DevisAutoDetailPage', () => {
     afficher(detail);
     const texte = page.textContent ?? '';
     for (const attendu of [
-      'DA-2026-000007', 'Renault Clio', 'TCe 90', 'Camille Durand', '20/05/2010', 'Formule Intermédiaire',
+      'DA-2026-000007', 'Renault Clio', 'TCe 90', 'Camille Durand', '20/05/2010', 'Bonus-malus : 0,68', 'Formule Intermédiaire',
       'Bris de glace.', 'Assistance dès 0 km', '400 € (selon votre formule)', '41,50', '498,00',
       '20/11/2026', 'Fin de validité : 20/12/2026',
     ]) {
@@ -68,6 +68,12 @@ describe('DevisAutoDetailPage', () => {
     expect(page.textContent).toContain('Aucune option');
     expect(page.textContent).not.toContain('Bonus-malus');
     expect(page.textContent).not.toContain('Permis obtenu');
+  });
+
+  it('écrit le bonus-malus avec une virgule, sur deux décimales', () => {
+    afficher({ ...detail, conducteur: { ...detail.conducteur, bonusMalus: 0.95 } });
+    expect(page.textContent).toContain('Bonus-malus : 0,95');
+    expect(page.textContent).not.toContain('0.95');
   });
 
   it('AC2 : un devis expiré reste consultable avec sa mention et « Refaire un devis auto »', () => {

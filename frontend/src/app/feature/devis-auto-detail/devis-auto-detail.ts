@@ -4,6 +4,7 @@ import {
   ADRESSE_NOUVEAU_DEVIS_AUTO,
   DevisAutoDetail,
   MENTION_DEVIS_AUTO_EXPIRE,
+  formaterBonusMalus,
   formaterDateIso,
 } from '../../core/model/devis-auto-client';
 import { formaterDate } from '../../core/model/devis-enregistre';
@@ -30,6 +31,7 @@ export class DevisAutoDetailPage {
   protected readonly MENTION_EXPIRE = MENTION_DEVIS_AUTO_EXPIRE;
   protected readonly ADRESSE_AUTO = ADRESSE_NOUVEAU_DEVIS_AUTO;
   protected readonly formaterDate = formaterDate;
+  protected readonly formaterBonusMalus = formaterBonusMalus;
   protected readonly formaterDateIso = formaterDateIso;
   protected readonly formaterPrix = formaterPrix;
 
