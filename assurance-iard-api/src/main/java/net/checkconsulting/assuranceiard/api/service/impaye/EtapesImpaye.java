@@ -37,6 +37,8 @@ public class EtapesImpaye {
     static final String ACTIF = "ACTIF";
     static final String IMPAYEE = "IMPAYEE";
     static final String PAYEE = "PAYEE";
+    private static final String IMPAYE = "IMPAYE";
+    private static final String CHEMIN_CONTRAT = "/espace-client/contrats/";
     private static final String AUTEUR = "SYSTEME";
     private static final ZoneId FRANCE = ZoneId.of("Europe/Paris");
 
@@ -73,11 +75,11 @@ public class EtapesImpaye {
         proc.setCreeeLe(horloge.instant());
         procedures.saveAndFlush(proc);
 
-        tracerHistorique(contratId, "IMPAYE", "IMPAYE", "Relance impayé envoyée");
+        tracerHistorique(contratId, IMPAYE, IMPAYE, "Relance impayé envoyée");
 
         Destinataire dest = suivi.destinataire(contratId).orElseThrow();
         Contrat contrat = contrats.findById(contratId).orElseThrow();
-        String lien = proprietes.urlFrontend() + "/espace-client/contrats/" + contrat.getNumero();
+        String lien = proprietes.urlFrontend() + CHEMIN_CONTRAT + contrat.getNumero();
         mailRelance.envoyer(dest.email(), dest.prenom(), contrat.getNumero(), montant, lien);
     }
 
@@ -100,7 +102,7 @@ public class EtapesImpaye {
         proc.setMiseEnDemereDocId(document.getId());
         procedures.save(proc);
 
-        tracerHistorique(proc.getContratId(), "IMPAYE", "IMPAYE", "Mise en demeure envoyée");
+        tracerHistorique(proc.getContratId(), IMPAYE, IMPAYE, "Mise en demeure envoyée");
 
         Destinataire dest = suivi.destinataire(proc.getContratId()).orElseThrow();
         LocalDate aujourd_hui = LocalDate.ofInstant(horloge.instant(), FRANCE);
@@ -108,7 +110,7 @@ public class EtapesImpaye {
         LocalDate dateResiliation = dateSuspension.plusDays(10);
         byte[] pdf = Boolean.TRUE.equals(document.getStocke())
                 ? documentsGeneres.telecharger(document.getId()).contenu() : null;
-        String lien = proprietes.urlFrontend() + "/espace-client/contrats/" + contrat.getNumero();
+        String lien = proprietes.urlFrontend() + CHEMIN_CONTRAT + contrat.getNumero();
         mailMiseEnDemeure.envoyer(dest.email(), dest.prenom(), contrat.getNumero(), proc.getMontantDu(),
                 dateSuspension, dateResiliation, lien, pdf);
     }
@@ -135,7 +137,7 @@ public class EtapesImpaye {
 
         Destinataire dest = suivi.destinataire(proc.getContratId()).orElseThrow();
         LocalDate dateResiliation = LocalDate.ofInstant(horloge.instant(), FRANCE).plusDays(10);
-        String lien = proprietes.urlFrontend() + "/espace-client/contrats/" + contrat.getNumero();
+        String lien = proprietes.urlFrontend() + CHEMIN_CONTRAT + contrat.getNumero();
         mailSuspension.envoyer(dest.email(), dest.prenom(), contrat.getNumero(), proc.getMontantDu(),
                 dateResiliation, lien);
     }
@@ -160,7 +162,7 @@ public class EtapesImpaye {
         tracerHistorique(proc.getContratId(), avant, RESILIE, "Résiliation pour impayé");
 
         Destinataire dest = suivi.destinataire(proc.getContratId()).orElseThrow();
-        String lien = proprietes.urlFrontend() + "/espace-client/contrats/" + contrat.getNumero();
+        String lien = proprietes.urlFrontend() + CHEMIN_CONTRAT + contrat.getNumero();
         mailResiliation.envoyer(dest.email(), dest.prenom(), contrat.getNumero(), proc.getMontantDu(), lien);
     }
 
@@ -195,7 +197,7 @@ public class EtapesImpaye {
         tracerHistorique(contratId, avant, ACTIF, "Régularisation impayé");
 
         Destinataire dest = suivi.destinataire(contratId).orElseThrow();
-        String lien = proprietes.urlFrontend() + "/espace-client/contrats/" + contrat.getNumero();
+        String lien = proprietes.urlFrontend() + CHEMIN_CONTRAT + contrat.getNumero();
         mailRegularisation.envoyer(dest.email(), dest.prenom(), contrat.getNumero(),
                 proc.getMontantDu(), lendemain12h.toLocalDate(), lien);
     }
