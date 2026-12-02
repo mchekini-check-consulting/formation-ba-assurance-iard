@@ -44,12 +44,11 @@ public class PiecesAFournirService {
     static final String TYPE_DEPOT_ESPACE_CLIENT = "espace-client";
     /** Contrats terminés : plus aucune pièce à fournir. */
     private static final Set<String> TERMINES = Set.of("RESILIE", "RENONCE");
-    /** US-69 : statuts auto où des pièces justificatives sont attendues. */
-    private static final Set<String> STATUTS_PIECES_AUTO = Set.of("EN_ATTENTE_EFFET", "ACTIF_JUSTIFICATIFS_ATTENDUS");
-    private static final String CHAMP_CATEGORIE = "categorie";
-
     private static final String ACTIF_JUSTIFICATIFS = "ACTIF_JUSTIFICATIFS_ATTENDUS";
     private static final String ACTIF = "ACTIF";
+    /** US-69 : statuts auto où des pièces justificatives sont attendues. */
+    private static final Set<String> STATUTS_PIECES_AUTO = Set.of("EN_ATTENTE_EFFET", ACTIF_JUSTIFICATIFS);
+    private static final String CHAMP_CATEGORIE = "categorie";
 
     private final SessionService sessionService;
     private final ContratRepository contrats;
