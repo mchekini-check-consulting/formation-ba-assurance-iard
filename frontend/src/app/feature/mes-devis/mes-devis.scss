@@ -93,3 +93,21 @@
   color: var(--texte-doux);
   font-size: 15px;
 }
+
+// US-68 : boutons de nouveau devis, devis auto.
+.mes-devis__nouveau {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.badge--produit {
+  margin-right: 8px;
+  font-size: 14px;
+  vertical-align: middle;
+}
+
+.badge--souscrit {
+  border-color: #1f6b3a;
+  color: #1f6b3a;
+}

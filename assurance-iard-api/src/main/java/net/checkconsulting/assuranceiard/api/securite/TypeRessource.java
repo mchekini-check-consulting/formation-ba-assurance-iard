@@ -20,5 +20,7 @@ public enum TypeRessource {
     /** Document PDF généré (T-03 : conditions particulières...), identifié par son numéro dans la table document. */
     DOCUMENT_CONTRAT,
     /** Déclaration de sinistre (US-24), identifiée par son identifiant technique ; appartient au client du contrat. */
-    SINISTRE
+    SINISTRE,
+    /** Devis auto (US-68), identifié par son numéro technique ; appartient au compte de son souscripteur. */
+    DEVIS_AUTO
 }

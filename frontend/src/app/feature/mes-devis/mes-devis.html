@@ -1,50 +1,86 @@
 <section class="mes-devis" aria-labelledby="mes-devis-titre">
   <h1 id="mes-devis-titre" class="serif">Mes devis</h1>
 
+  <div class="mes-devis__nouveau">
+    <a class="btn" [routerLink]="ADRESSE_HABITATION">Nouveau devis habitation</a>
+    <a class="btn" [routerLink]="ADRESSE_AUTO">Nouveau devis auto</a>
+  </div>
+
   @if (erreur()) {
     <p class="mes-devis__erreur" role="alert">{{ erreur() }}</p>
   }
 
   @if (chargement()) {
     <p>Chargement de vos devis…</p>
-  } @else if (liste()?.length === 0) {
+  } @else if (lignes().length === 0) {
     <p>Vous n'avez pas encore de devis enregistré.</p>
-    <a class="btn" routerLink="/devis/logement">Faire un devis</a>
   }
 
   <ul class="mes-devis__liste">
-    @for (ligne of liste(); track ligne.reference) {
-      <li class="devis-ligne">
-        <div class="devis-ligne__entete">
-          <h2 class="serif avec-picto">
-            <img class="picto-formule" [src]="pictoFormule(ligne)" alt="" width="40" height="40" />
-            Formule {{ nomFormule(ligne) }}
-          </h2>
-          <span class="badge" [class.badge--expire]="ligne.expire">{{ ligne.expire ? 'Expiré' : 'Valide' }}</span>
-        </div>
-        <p>{{ ligne.adresse }}, {{ ligne.codePostal }} {{ ligne.ville }}</p>
-        <p>
-          <strong>{{ formaterPrix(ligne.prixMensuel) }}&#160;€/mois</strong>
-          ({{ formaterPrix(ligne.prixAnnuel) }}&#160;€/an)
-        </p>
-        <p>Fin de validité : {{ formaterDate(ligne.dateFinValidite) }}</p>
-        <div class="devis-ligne__actions">
-          @if (aConfirmer() === ligne.reference) {
-            <p class="devis-ligne__question">Supprimer définitivement ce devis ?</p>
-            <button type="button" class="btn" (click)="supprimer(ligne.reference)">Confirmer la suppression</button>
-            <button type="button" class="btn btn--contour" (click)="annulerSuppression()">Annuler</button>
-          } @else {
-            <button type="button" class="btn" (click)="reprendre(ligne.reference)">Reprendre</button>
-            <button type="button" class="btn btn--contour" (click)="demanderSuppression(ligne.reference)">
-              Supprimer
+    @for (ligne of lignes(); track ligne.produit + (ligne.produit === 'AUTO' ? ligne.devis.id : ligne.devis.reference)) {
+      @if (ligne.produit === 'AUTO') {
+        <li class="devis-ligne devis-ligne--auto">
+          <div class="devis-ligne__entete">
+            <h2 class="serif">
+              <span class="badge badge--produit">Auto</span>
+              {{ ligne.devis.marque }} {{ ligne.devis.modele }}
+            </h2>
+            @if (ligne.devis.devenuContrat) {
+              <span class="badge badge--souscrit">{{ mentionSouscrit(ligne.devis.numeroContrat) }}</span>
+            } @else {
+              <span class="badge" [class.badge--expire]="ligne.devis.expire">{{ ligne.devis.expire ? MENTION_EXPIRE : 'Valide' }}</span>
+            }
+          </div>
+          <p>Formule {{ ligne.devis.formule }}</p>
+          <p>
+            <strong>{{ formaterPrix(ligne.devis.prixMensuel) }}&#160;€/mois</strong>
+          </p>
+          <p>Fin de validité : {{ formaterDate(ligne.devis.dateFinValidite) }}</p>
+          <div class="devis-ligne__actions">
+            <a class="btn" [routerLink]="['/espace-client/devis/auto', ligne.devis.id]">Voir le détail</a>
+            <button type="button" class="btn btn--contour" (click)="telechargerAuto(ligne.devis)">
+              Télécharger le PDF
             </button>
-          }
-        </div>
-      </li>
+            @if (ligne.devis.expire) {
+              <a class="btn btn--contour" [routerLink]="ADRESSE_AUTO">Refaire un devis auto</a>
+            }
+          </div>
+        </li>
+      } @else {
+        <li class="devis-ligne">
+          <div class="devis-ligne__entete">
+            <h2 class="serif avec-picto">
+              <img class="picto-formule" [src]="pictoFormule(ligne.devis)" alt="" width="40" height="40" />
+              Formule {{ nomFormule(ligne.devis) }}
+            </h2>
+            <span class="badge" [class.badge--expire]="ligne.devis.expire">{{ ligne.devis.expire ? 'Expiré' : 'Valide' }}</span>
+          </div>
+          <p>{{ ligne.devis.adresse }}, {{ ligne.devis.codePostal }} {{ ligne.devis.ville }}</p>
+          <p>
+            <strong>{{ formaterPrix(ligne.devis.prixMensuel) }}&#160;€/mois</strong>
+            ({{ formaterPrix(ligne.devis.prixAnnuel) }}&#160;€/an)
+          </p>
+          <p>Fin de validité : {{ formaterDate(ligne.devis.dateFinValidite) }}</p>
+          <div class="devis-ligne__actions">
+            @if (aConfirmer() === ligne.devis.reference) {
+              <p class="devis-ligne__question">Supprimer définitivement ce devis ?</p>
+              <button type="button" class="btn" (click)="supprimer(ligne.devis.reference)">
+                Confirmer la suppression
+              </button>
+              <button type="button" class="btn btn--contour" (click)="annulerSuppression()">Annuler</button>
+            } @else {
+              <button type="button" class="btn" (click)="reprendre(ligne.devis.reference)">Reprendre</button>
+              <button type="button" class="btn btn--contour" (click)="demanderSuppression(ligne.devis.reference)">
+                Supprimer
+              </button>
+            }
+          </div>
+        </li>
+      }
     }
   </ul>
 
-  @if (liste()?.length) {
+  @if (lignes().length) {
     <p class="mes-devis__mention">{{ MENTION_CONSERVATION }}</p>
   }
 </section>

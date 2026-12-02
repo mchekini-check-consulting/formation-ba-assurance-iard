@@ -35,6 +35,16 @@ class GabaritPdfTest {
     }
 
     @Test
+    void uneSectionInsecableNeChangePasLEmpreinteDuContenu() {
+        ContenuDocument ordinaire = new ContenuDocument("Titre", "AE-1", List.of(new Section("Prix", "1 €", "2 €")));
+        ContenuDocument insecable = new ContenuDocument("Titre", "AE-1", List.of(Section.insecable("Prix", "1 €", "2 €")));
+
+        assertThat(GabaritPdf.empreinte(insecable)).isEqualTo(GabaritPdf.empreinte(ordinaire));
+        assertThat(insecable.sections().getFirst().insecable()).isTrue();
+        assertThat(ordinaire.sections().getFirst().insecable()).isFalse();
+    }
+
+    @Test
     void us21LePdfRetientSaDateDeProductionEtLEmpreinteDeSonContenu() {
         ContenuDocument contenu = new ContenuDocument("Conditions particulières", "AE-2026-000001",
                 List.of(new Section("Franchise", "300,00 €")));

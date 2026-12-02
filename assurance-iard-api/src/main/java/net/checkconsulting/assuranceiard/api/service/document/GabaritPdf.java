@@ -9,6 +9,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.GregorianCalendar;
 import java.util.HexFormat;
@@ -140,25 +141,30 @@ public class GabaritPdf {
                 }
                 y -= ChartePdf.ESPACE_SECTION / 2;
                 for (ContenuDocument.Section section : contenu.sections()) {
-                    section(section.titre(), section.lignes());
+                    section(section);
                 }
             } finally {
                 flux.close();
             }
         }
 
-        private void section(String titre, List<String> lignes) throws IOException {
-            placePour(2 * ChartePdf.INTERLIGNE);
+        private void section(ContenuDocument.Section section) throws IOException {
+            List<String> morceaux = new ArrayList<>();
+            for (String texte : section.lignes()) {
+                morceaux.addAll(charte.decouper(charte.lisible(texte), largeur));
+            }
+            // Une section insécable passe entière à la page suivante si elle ne tient pas sur celle-ci.
+            placePour(section.insecable()
+                    ? ChartePdf.INTERLIGNE + ChartePdf.ESPACE_SECTION / 2 + morceaux.size() * ChartePdf.INTERLIGNE
+                    : 2 * ChartePdf.INTERLIGNE);
             flux.setNonStrokingColor(ChartePdf.ROUGE);
-            charte.ligne(flux, charte.grasse(), ChartePdf.TAILLE_SECTION, y, charte.lisible(titre));
+            charte.ligne(flux, charte.grasse(), ChartePdf.TAILLE_SECTION, y, charte.lisible(section.titre()));
             y -= ChartePdf.INTERLIGNE + ChartePdf.ESPACE_SECTION / 2;
             flux.setNonStrokingColor(ChartePdf.TEXTE);
-            for (String texte : lignes) {
-                for (String morceau : charte.decouper(charte.lisible(texte), largeur)) {
-                    placePour(ChartePdf.INTERLIGNE);
-                    charte.ligne(flux, charte.normale(), ChartePdf.TAILLE_TEXTE, y, morceau);
-                    y -= ChartePdf.INTERLIGNE;
-                }
+            for (String morceau : morceaux) {
+                placePour(ChartePdf.INTERLIGNE);
+                charte.ligne(flux, charte.normale(), ChartePdf.TAILLE_TEXTE, y, morceau);
+                y -= ChartePdf.INTERLIGNE;
             }
             y -= ChartePdf.ESPACE_SECTION;
         }

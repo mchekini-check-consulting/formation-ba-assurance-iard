@@ -49,7 +49,7 @@ class DevisEnregistreResourceTest {
             """;
     private static final DevisEnregistreResponse REPONSE = new DevisEnregistreResponse(REFERENCE, "confort",
             "appartement", 60, "12 rue des Lilas", "75001", "Paris", new BigDecimal("14.72"),
-            new BigDecimal("176.64"), LocalDate.of(2026, 12, 5), false);
+            new BigDecimal("176.64"), LocalDate.of(2026, 12, 5), false, java.time.Instant.parse("2026-11-05T10:00:00Z"));
 
     @Autowired
     private MockMvc mockMvc;
