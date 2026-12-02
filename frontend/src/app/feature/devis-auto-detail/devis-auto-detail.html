@@ -1,0 +1,71 @@
+<section class="devis-auto-detail" aria-labelledby="devis-auto-titre">
+  <h1 id="devis-auto-titre" class="serif">Mon devis auto</h1>
+
+  @if (erreur()) {
+    <p class="devis-auto-detail__erreur" role="alert">{{ erreur() }}</p>
+  }
+
+  @if (chargement()) {
+    <p>Chargement de votre devis…</p>
+  }
+
+  @if (devis(); as d) {
+    <p class="devis-auto-detail__numero">
+      Devis n° {{ d.numero }}
+      <span class="badge" [class.badge--expire]="d.expire">{{ d.expire ? MENTION_EXPIRE : 'Valide' }}</span>
+    </p>
+
+    <h2 class="serif">Véhicule</h2>
+    <p>
+      {{ d.vehicule.marque }} {{ d.vehicule.modele }}@if (d.vehicule.version) {
+        {{ ' ' + d.vehicule.version }}
+      }
+    </p>
+
+    <h2 class="serif">Conducteur principal</h2>
+    <p>{{ d.conducteur.nom }}</p>
+    @if (d.conducteur.datePermis) {
+      <p>Permis obtenu le {{ formaterDate(d.conducteur.datePermis) }}</p>
+    }
+    @if (d.conducteur.bonusMalus !== null) {
+      <p>Bonus-malus : {{ d.conducteur.bonusMalus }}</p>
+    }
+
+    <h2 class="serif">Formule {{ d.formule }}</h2>
+    <p>Franchise : {{ d.franchise }}</p>
+    <h3 class="serif">Garanties incluses</h3>
+    <ul>
+      @for (garantie of d.garanties; track garantie) {
+        <li>{{ garantie }}</li>
+      }
+    </ul>
+    <h3 class="serif">Options choisies</h3>
+    @if (d.options.length === 0) {
+      <p>Aucune option.</p>
+    } @else {
+      <ul>
+        @for (option of d.options; track option) {
+          <li>{{ option }}</li>
+        }
+      </ul>
+    }
+
+    <h2 class="serif">Cotisation TTC</h2>
+    <p>
+      <strong>{{ formaterPrix(d.prixMensuel) }}&#160;€/mois</strong>
+      ({{ formaterPrix(d.prixAnnuel) }}&#160;€/an)
+    </p>
+    <p>Devis créé le {{ formaterDateIso(d.dateCreation) }}</p>
+    <p>Fin de validité : {{ formaterDate(d.dateFinValidite) }}</p>
+
+    <div class="devis-auto-detail__actions">
+      <button type="button" class="btn" (click)="telecharger()">Télécharger le PDF</button>
+      @if (d.expire) {
+        <a class="btn btn--contour" [routerLink]="ADRESSE_AUTO">Refaire un devis auto</a>
+      }
+      <a class="btn btn--contour" routerLink="/espace-client/devis">Retour à Mes devis</a>
+    </div>
+  } @else if (!chargement()) {
+    <a class="btn btn--contour" routerLink="/espace-client/devis">Retour à Mes devis</a>
+  }
+</section>

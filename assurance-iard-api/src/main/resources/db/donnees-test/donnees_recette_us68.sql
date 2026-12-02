@@ -1,0 +1,172 @@
+-- US-68 (IA-242, recette « Mes devis », PDF et purge RGPD des devis auto) : compte dédié test.us68@assureasy.fr
+-- (Sophie Leroy) avec :
+--   * un devis auto valide (créé il y a 5 jours, Peugeot 208, formule Intermédiaire, 2 options) ;
+--   * un devis auto expiré (créé il y a 45 jours, Citroën C3, Tous risques) ;
+--   * un devis auto sans contact depuis plus de 3 ans, À PURGER (Renault Twingo, avec fiche souscripteur, conducteur
+--     et véhicule) ;
+--   * un devis auto devenu contrat (AE-RECETTE-US68-A, Toyota Yaris) : jamais purgé ;
+--   * un autre devis de plus de 3 ans, sans fiche souscripteur (donc invisible dans « Mes devis »), qui partage le
+--     véhicule et le conducteur du contrat : la purge le supprime mais garde le véhicule et le conducteur ;
+--   * deux devis habitation (un valide, un expiré) pour la non-régression.
+-- Un second compte (test.us68.autre@assureasy.fr) porte un devis auto valide : il sert à vérifier qu'un client ne
+-- voit jamais le devis d'un autre.
+--
+-- Chargé seulement si DONNEES_TEST_ACTIVES=true (local, dev, qualif ; jamais en preprod ni en prod), jamais dans une
+-- migration. Rejouable : un cas déjà présent n'est jamais recréé ni modifié (un devis purgé est recréé au démarrage
+-- suivant). __MOT_DE_PASSE_HASH__ est remplacé au chargement par l'empreinte du mot de passe de recette commun.
+DO $$
+DECLARE
+    v_compte     BIGINT;
+    v_autre      BIGINT;
+    v_mandat     BIGINT;
+    v_vehicule   BIGINT;
+    v_conducteur BIGINT;
+    v_devis_auto BIGINT;
+    v_contrat    BIGINT;
+    v_cas        RECORD;
+    v_jour       DATE := CURRENT_DATE;
+    v_maintenant TIMESTAMPTZ := NOW();
+    v_creation   TIMESTAMPTZ;
+    v_ref        UUID;
+BEGIN
+    SELECT id INTO v_compte FROM compte WHERE email = 'test.us68@assureasy.fr';
+    IF v_compte IS NULL THEN
+        INSERT INTO compte (email, mot_de_passe_hash, date_creation, profil, civilite, nom, prenom, date_naissance,
+                            telephone)
+        VALUES ('test.us68@assureasy.fr', '__MOT_DE_PASSE_HASH__', v_maintenant, 'ASSURE', 'madame', 'Leroy',
+                'Sophie', DATE '1990-09-23', '0611223344')
+        RETURNING id INTO v_compte;
+    END IF;
+
+    SELECT id INTO v_autre FROM compte WHERE email = 'test.us68.autre@assureasy.fr';
+    IF v_autre IS NULL THEN
+        INSERT INTO compte (email, mot_de_passe_hash, date_creation, profil, civilite, nom, prenom, date_naissance,
+                            telephone)
+        VALUES ('test.us68.autre@assureasy.fr', '__MOT_DE_PASSE_HASH__', v_maintenant, 'ASSURE', 'monsieur',
+                'Bernard', 'Paul', DATE '1982-02-02', '0655443322')
+        RETURNING id INTO v_autre;
+    END IF;
+
+    -- Devis auto : un cas par ligne (marqueur, compte, créé il y a n jours, formule, options, mensuel, annuel,
+    -- marque, modèle, immatriculation, bonus-malus).
+    FOR v_cas IN
+        SELECT * FROM (VALUES
+            ('VALIDE',  v_compte, 5,    'INTER', 'ASSISTANCE_0KM,PROTECTION_CONDUCTEUR', 39.90, 478.80,
+             'Peugeot', '208',     'AE-068-VA', 0.80),
+            ('EXPIRE',  v_compte, 45,   'TR',    NULL,                                    62.50, 750.00,
+             'Citroën', 'C3',      'AE-068-EX', 0.95),
+            ('PURGE',   v_compte, 1135, 'TIERS', NULL,                                    31.00, 372.00,
+             'Renault', 'Twingo',  'AE-068-PU', 1.00),
+            ('AUTRE',   v_autre,  3,    'INTER', 'BRIS_GLACE',                            44.20, 530.40,
+             'Dacia',   'Sandero', 'AE-068-AU', 0.90)
+        ) AS cas(marqueur, compte, jours, formule, options, mensuel, annuel, marque, modele, immat, bonus_malus)
+    LOOP
+        CONTINUE WHEN EXISTS (SELECT 1 FROM devis_auto WHERE ancien_assureur = 'Recette US-68 : ' || v_cas.marqueur);
+        v_creation := v_maintenant - make_interval(days => v_cas.jours);
+
+        INSERT INTO vehicule (immatriculation, marque, modele, version, energie, date_mise_circulation, usage,
+                              km_annuel, stationnement, source)
+        VALUES (v_cas.immat, v_cas.marque, v_cas.modele, 'Recette US-68', 'ESSENCE', DATE '2021-03-01', 'PRIVE',
+                10000, 'GARAGE_FERME', 'PLAQUE')
+        RETURNING id INTO v_vehicule;
+
+        INSERT INTO conducteur (est_souscripteur, date_naissance, date_permis, coefficient_bonus_malus,
+                                annees_assurance, nb_sinistres_3_ans, eligible_en_ligne, conducteur_principal)
+        VALUES (TRUE, DATE '1990-09-23', DATE '2009-06-15', v_cas.bonus_malus, 12, 0, TRUE, 'MOI_MEME')
+        RETURNING id INTO v_conducteur;
+
+        INSERT INTO devis_auto (vehicule_id, conducteur_id, assure_vehicule, ancien_assureur,
+                                formule_choisie, options_choisies, prix_mensuel_ttc, prix_annuel_ttc,
+                                date_fin_validite, date_creation, date_modification)
+        VALUES (v_vehicule, v_conducteur, 'NON', 'Recette US-68 : ' || v_cas.marqueur,
+                v_cas.formule, v_cas.options, v_cas.mensuel, v_cas.annuel,
+                v_creation::DATE + 30, v_creation, v_creation)
+        RETURNING id INTO v_devis_auto;
+
+        INSERT INTO souscripteur_auto (devis_auto_id, compte_id, civilite, nom, prenom, date_naissance, telephone,
+                                       adresse, code_postal, ville, date_creation, date_modification)
+        SELECT v_devis_auto, c.id, c.civilite, c.nom, c.prenom, c.date_naissance, c.telephone,
+               '14 rue des Tulipes', '69003', 'Lyon', v_creation, v_creation
+        FROM compte c WHERE c.id = v_cas.compte;
+    END LOOP;
+
+    -- Devis auto devenu contrat (jamais purgé).
+    IF NOT EXISTS (SELECT 1 FROM contrat WHERE numero = 'AE-RECETTE-US68-A') THEN
+        v_creation := v_maintenant - INTERVAL '12 days';
+
+        INSERT INTO mandat_sepa (compte_id, rum, titulaire, iban_debut, iban_fin, bic, banque, jour_prelevement,
+                                 date_debut, date_premier_prelevement, date_creation, date_signature, statut)
+        VALUES (v_compte, 'AE-RUM-US68-A', 'Sophie Leroy', 'FR76', '4455', 'AGRIFRPPXXX', 'Banque de recette', 5,
+                v_jour - 10, v_jour - 5, v_maintenant, v_maintenant, 'ACTIF')
+        RETURNING id INTO v_mandat;
+
+        INSERT INTO vehicule (immatriculation, marque, modele, version, energie, date_mise_circulation, usage,
+                              km_annuel, stationnement, source)
+        VALUES ('AE-068-CO', 'Toyota', 'Yaris', 'Recette US-68', 'HYBRIDE', DATE '2022-05-01', 'PRIVE', 9000,
+                'GARAGE_FERME', 'PLAQUE')
+        RETURNING id INTO v_vehicule;
+
+        INSERT INTO conducteur (est_souscripteur, date_naissance, date_permis, coefficient_bonus_malus,
+                                annees_assurance, nb_sinistres_3_ans, eligible_en_ligne, conducteur_principal)
+        VALUES (TRUE, DATE '1990-09-23', DATE '2009-06-15', 0.85, 12, 0, TRUE, 'MOI_MEME')
+        RETURNING id INTO v_conducteur;
+
+        INSERT INTO devis_auto (vehicule_id, conducteur_id, assure_vehicule, ancien_assureur, formule_choisie,
+                                prix_mensuel_ttc, prix_annuel_ttc, date_fin_validite, date_creation,
+                                date_modification)
+        VALUES (v_vehicule, v_conducteur, 'NON', 'Recette US-68 : CONTRAT', 'TIERS', 28.40, 340.80,
+                v_creation::DATE + 30, v_creation, v_creation)
+        RETURNING id INTO v_devis_auto;
+
+        INSERT INTO souscripteur_auto (devis_auto_id, compte_id, civilite, nom, prenom, date_naissance, telephone,
+                                       adresse, code_postal, ville, date_creation, date_modification)
+        SELECT v_devis_auto, c.id, c.civilite, c.nom, c.prenom, c.date_naissance, c.telephone,
+               '14 rue des Tulipes', '69003', 'Lyon', v_creation, v_creation
+        FROM compte c WHERE c.id = v_compte;
+
+        INSERT INTO contrat (numero, produit, compte_id, statut, formule, franchise, cotisation_mensuelle,
+                             cotisation_annuelle, resiliation_hamon, date_effet, frequence_paiement,
+                             jour_prelevement, mandat_sepa_id, vehicule_id, conducteur_principal_id,
+                             devis_auto_id, signe_le, justificatifs_recus, date_creation)
+        VALUES ('AE-RECETTE-US68-A', 'AUTO', v_compte, 'ACTIF', 'TIERS', 0.00, 28.40, 340.80, FALSE,
+                v_jour - 5, 'MENSUEL', 5, v_mandat, v_vehicule, v_conducteur, v_devis_auto, v_creation, TRUE,
+                v_creation)
+        RETURNING id INTO v_contrat;
+
+        INSERT INTO historique_statut_contrat (contrat_id, statut_avant, statut_apres, change_le, motif, auteur)
+        VALUES (v_contrat, NULL, 'ACTIF', v_creation, 'Données de recette US-68', 'SYSTEME');
+    END IF;
+
+    -- Ancien devis sans fiche souscripteur, qui utilise le même véhicule et le même conducteur que le contrat.
+    INSERT INTO devis_auto (vehicule_id, conducteur_id, assure_vehicule, ancien_assureur, formule_choisie,
+                            prix_mensuel_ttc, prix_annuel_ttc, date_fin_validite, date_creation, date_modification)
+    SELECT c.vehicule_id, c.conducteur_principal_id, 'NON', 'Recette US-68 : PURGE PARTAGE', 'TIERS', 28.40,
+           340.80, (v_maintenant - INTERVAL '1200 days')::DATE + 30, v_maintenant - INTERVAL '1200 days',
+           v_maintenant - INTERVAL '1200 days'
+    FROM contrat c
+    WHERE c.numero = 'AE-RECETTE-US68-A'
+      AND NOT EXISTS (SELECT 1 FROM devis_auto WHERE ancien_assureur = 'Recette US-68 : PURGE PARTAGE');
+
+    -- Devis habitation (non-régression).
+    FOR v_cas IN
+        SELECT * FROM (VALUES
+            ('Recette US-68 habitation valide',  8,  'confort',     14.72),
+            ('Recette US-68 habitation expiré', 50,  'essentielle', 10.10)
+        ) AS cas(adresse, jours, formule, mensuel)
+    LOOP
+        CONTINUE WHEN EXISTS (SELECT 1 FROM devis_enregistre WHERE compte_id = v_compte AND adresse = v_cas.adresse);
+        v_creation := v_maintenant - make_interval(days => v_cas.jours);
+        v_ref := GEN_RANDOM_UUID();
+
+        INSERT INTO recommandation_devis (reference, valeur_contenu, objets_valeur, appareils_couteux, remboursement,
+                                          assistance, litiges, priorite, formule, raisons, options, date_creation)
+        VALUES (v_ref, 20000, FALSE, FALSE, 'neuf', FALSE, FALSE, 'prix', v_cas.formule,
+                ARRAY['Données de recette US-68'], ARRAY[]::TEXT[], v_creation);
+
+        INSERT INTO devis_enregistre (compte_id, reference, produit, type_logement, adresse, code_postal, ville,
+                                      surface, formule, options, franchise, prix_mensuel, date_creation,
+                                      date_fin_validite, date_dernier_contact)
+        VALUES (v_compte, v_ref, 'HABITATION', 'appartement', v_cas.adresse, '69003', 'Lyon', 55, v_cas.formule,
+                ARRAY[]::TEXT[], '300', v_cas.mensuel, v_creation, v_creation::DATE + 30, v_creation);
+    END LOOP;
+END $$;

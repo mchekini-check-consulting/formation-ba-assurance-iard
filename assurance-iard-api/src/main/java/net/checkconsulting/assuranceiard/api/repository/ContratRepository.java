@@ -1,6 +1,7 @@
 package net.checkconsulting.assuranceiard.api.repository;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -46,6 +47,11 @@ public interface ContratRepository extends JpaRepository<Contrat, Long> {
     /** US-31 étape 5 : contrat auto généré depuis ce devis (idempotence). */
     @LogMetier
     Optional<Contrat> findByDevisAutoId(Long devisAutoId);
+
+    /** US-68 : parmi ces devis auto, ceux qui sont devenus un contrat. */
+    @LogMetier
+    @Query("SELECT c.devisAutoId FROM Contrat c WHERE c.devisAutoId IN :devisAutoIds")
+    List<Long> devisAutoTransformes(@Param("devisAutoIds") Collection<Long> devisAutoIds);
 
     /** US-33 : contrats en attente d'effet dont la date d'effet est atteinte. */
     @LogMetier

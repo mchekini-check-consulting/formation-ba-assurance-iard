@@ -12,6 +12,8 @@ export interface DemandeDevis {
 }
 
 export interface DevisEnregistre {
+  /** US-68 : date de création (sert à mélanger les devis habitation et auto). */
+  dateCreation?: string;
   reference: string;
   formule: Formule;
   typeLogement: string;

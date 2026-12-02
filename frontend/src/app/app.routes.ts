@@ -150,6 +150,14 @@ export const routes: Routes = [
         title: "Mes devis – Assur'Easy",
       },
       {
+        // US-68 : détail et PDF d'un devis auto (le serveur refuse le devis d'un autre client).
+        path: 'devis/auto/:id',
+        loadComponent: () =>
+          import('./feature/devis-auto-detail/devis-auto-detail').then((m) => m.DevisAutoDetailPage),
+        canActivate: [droitGuard('DEVIS', 'CONSULTER')],
+        title: "Mon devis auto – Assur'Easy",
+      },
+      {
         // US-66 : informations personnelles (le serveur ne lit que le compte de la session).
         path: 'mon-compte',
         loadComponent: () => import('./feature/mon-compte/mon-compte').then((m) => m.MonCompte),

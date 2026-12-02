@@ -184,6 +184,6 @@ public class DevisEnregistreService {
         return new DevisEnregistreResponse(devis.getReference(), devis.getFormule(), devis.getTypeLogement(),
                 devis.getSurface(), devis.getAdresse(), devis.getCodePostal(), devis.getVille(),
                 devis.getPrixMensuel(), annuel(devis.getPrixMensuel()), devis.getDateFinValidite(),
-                estExpire(devis));
+                estExpire(devis), devis.getDateCreation());
     }
 }
