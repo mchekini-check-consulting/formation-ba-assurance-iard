@@ -1,4 +1,4 @@
-﻿<iard-devis-auto-layout sousEtape="2"></iard-devis-auto-layout>
+<iard-devis-auto-layout sousEtape="2"></iard-devis-auto-layout>
 
 <main id="contenu" class="fond-beige">
   <div class="conteneur">
@@ -6,7 +6,7 @@
 
       <div class="titre-zone">
         <h1 class="titre-page serif">Mes besoins</h1>
-        <p class="sous-titre-page">Quelques questions pour vous conseiller la formule la mieux adapt&#233;e.</p>
+        <p class="sous-titre-page">Quelques questions pour vous conseiller la formule qui vous correspond.</p>
         <p class="note-champs"><span class="rouge">*</span> Champs obligatoires</p>
       </div>
 
@@ -16,15 +16,15 @@
         <div class="colonne-formulaire">
           <form class="formulaire-besoins" novalidate (submit)="soumettre($event)">
 
-            <section class="carte" aria-labelledby="titre-vehicule">
-              <h2 id="titre-vehicule" class="carte-sous-titre serif">Votre v&#233;hicule</h2>
+            <section class="carte" aria-labelledby="titre-besoins">
+              <h2 id="titre-besoins" class="carte-sous-titre serif">Vos besoins</h2>
 
-              <!-- Valeur du véhicule -->
+              <!-- 1. Valeur du véhicule -->
               <div class="champ-formulaire" [class.champ-formulaire--erreur]="!!erreurValeur()">
                 <label class="libelle-champ" for="valeur-vehicule">
-                  Valeur actuelle du v&#233;hicule&#160;<span class="rouge">*</span>
+                  Quelle est la valeur de votre v&#233;hicule&#160;?&#160;<span class="rouge">*</span>
                 </label>
-                <p id="aide-valeur" class="aide">Valeur &#224; la cote Argus ou prix d&#8217;achat.</p>
+                <p id="aide-valeur" class="aide">Sa valeur de revente aujourd&#8217;hui, &#224; peu pr&#232;s.</p>
                 <div class="montant">
                   <input
                     id="valeur-vehicule"
@@ -44,12 +44,13 @@
                 }
               </div>
 
-              <!-- Véhicule indispensable -->
+              <!-- 2. Véhicule indispensable -->
               <div class="champ-formulaire" [class.champ-formulaire--erreur]="!!erreurIndispensable()">
                 <span class="libelle-champ" id="label-indispensable">
-                  Ce v&#233;hicule est-il indispensable &#224; votre quotidien&#160;?&#160;<span class="rouge">*</span>
+                  Votre v&#233;hicule vous est-il indispensable au quotidien&#160;?&#160;<span class="rouge">*</span>
                 </span>
-                <div class="choix" role="group" aria-labelledby="label-indispensable">
+                <p id="aide-indispensable" class="aide">Si oui, un v&#233;hicule de remplacement peut vous &#234;tre pr&#234;t&#233; apr&#232;s un sinistre.</p>
+                <div class="choix" role="group" aria-labelledby="label-indispensable" aria-describedby="aide-indispensable">
                   <button
                     type="button"
                     class="choix__option"
@@ -69,78 +70,119 @@
                   <p class="erreur" role="alert">{{ erreurIndispensable() }}</p>
                 }
               </div>
-            </section>
 
-            <section class="carte" aria-labelledby="titre-garanties">
-              <h2 id="titre-garanties" class="carte-sous-titre serif">Garanties souhait&#233;es</h2>
-              <p class="aide-section">S&#233;lectionnez les options qui vous int&#233;ressent.</p>
-
-              <!-- Assistance 0 km -->
-              <div class="champ-formulaire champ-toggle">
-                <label class="libelle-champ interrupteur-label" for="assistance-0km">
-                  <input
-                    id="assistance-0km"
-                    type="checkbox"
-                    class="interrupteur"
-                    [checked]="assistance0km() === true"
-                    (change)="assistance0km.set(!assistance0km())"
-                  />
-                  <span>Assistance 0&#160;km</span>
-                </label>
-                <p class="aide">D&#233;pannage &#224; domicile en cas de panne ou d&#8217;accident.</p>
+              <!-- 3. Assistance 0 km -->
+              <div class="champ-formulaire" [class.champ-formulaire--erreur]="!!erreurAssistance()">
+                <span class="libelle-champ" id="label-assistance">
+                  Souhaitez-vous une assistance d&#232;s 0&#160;km&#160;?&#160;<span class="rouge">*</span>
+                </span>
+                <p id="aide-assistance" class="aide">D&#233;pannage m&#234;me en bas de chez vous.</p>
+                <div class="choix" role="group" aria-labelledby="label-assistance" aria-describedby="aide-assistance">
+                  <button
+                    type="button"
+                    class="choix__option"
+                    [class.choix__option--actif]="assistance0km() === true"
+                    [attr.aria-pressed]="assistance0km() === true"
+                    (click)="assistance0km.set(true)"
+                  >Oui</button>
+                  <button
+                    type="button"
+                    class="choix__option"
+                    [class.choix__option--actif]="assistance0km() === false"
+                    [attr.aria-pressed]="assistance0km() === false"
+                    (click)="assistance0km.set(false)"
+                  >Non</button>
+                </div>
+                @if (erreurAssistance()) {
+                  <p class="erreur" role="alert">{{ erreurAssistance() }}</p>
+                }
               </div>
 
-              <!-- Protection conducteur -->
-              <div class="champ-formulaire champ-toggle">
-                <label class="libelle-champ interrupteur-label" for="protection-conducteur">
-                  <input
-                    id="protection-conducteur"
-                    type="checkbox"
-                    class="interrupteur"
-                    [checked]="protectionConducteur() === true"
-                    (change)="protectionConducteur.set(!protectionConducteur())"
-                  />
-                  <span>Protection conducteur</span>
-                </label>
-                <p class="aide">Indemnisation en cas d&#8217;accident corporel &#224; votre volant.</p>
+              <!-- 4. Protection conducteur -->
+              <div class="champ-formulaire" [class.champ-formulaire--erreur]="!!erreurProtection()">
+                <span class="libelle-champ" id="label-protection">
+                  Voulez-vous &#234;tre mieux prot&#233;g&#233; si vous &#234;tes bless&#233; au volant&#160;?&#160;<span class="rouge">*</span>
+                </span>
+                <p id="aide-protection" class="aide">La responsabilit&#233; civile n&#8217;indemnise pas les blessures du conducteur responsable.</p>
+                <div class="choix" role="group" aria-labelledby="label-protection" aria-describedby="aide-protection">
+                  <button
+                    type="button"
+                    class="choix__option"
+                    [class.choix__option--actif]="protectionConducteur() === true"
+                    [attr.aria-pressed]="protectionConducteur() === true"
+                    (click)="protectionConducteur.set(true)"
+                  >Oui</button>
+                  <button
+                    type="button"
+                    class="choix__option"
+                    [class.choix__option--actif]="protectionConducteur() === false"
+                    [attr.aria-pressed]="protectionConducteur() === false"
+                    (click)="protectionConducteur.set(false)"
+                  >Non</button>
+                </div>
+                @if (erreurProtection()) {
+                  <p class="erreur" role="alert">{{ erreurProtection() }}</p>
+                }
               </div>
 
-              <!-- Bris de glace -->
-              <div class="champ-formulaire champ-toggle">
-                <label class="libelle-champ interrupteur-label" for="bris-glace">
-                  <input
-                    id="bris-glace"
-                    type="checkbox"
-                    class="interrupteur"
-                    [checked]="brisGlace() === true"
-                    (change)="brisGlace.set(!brisGlace())"
-                  />
-                  <span>Bris de glace</span>
-                </label>
-                <p class="aide">Remplacement ou r&#233;paration du pare-brise et vitres.</p>
+              <!-- 5. Bris de glace -->
+              <div class="champ-formulaire" [class.champ-formulaire--erreur]="!!erreurBrisGlace()">
+                <span class="libelle-champ" id="label-bris-glace">
+                  Le bris de glace est-il important pour vous&#160;?&#160;<span class="rouge">*</span>
+                </span>
+                <p id="aide-bris-glace" class="aide">Pare-brise, vitres lat&#233;rales et lunette arri&#232;re.</p>
+                <div class="choix" role="group" aria-labelledby="label-bris-glace" aria-describedby="aide-bris-glace">
+                  <button
+                    type="button"
+                    class="choix__option"
+                    [class.choix__option--actif]="brisGlace() === true"
+                    [attr.aria-pressed]="brisGlace() === true"
+                    (click)="brisGlace.set(true)"
+                  >Oui</button>
+                  <button
+                    type="button"
+                    class="choix__option"
+                    [class.choix__option--actif]="brisGlace() === false"
+                    [attr.aria-pressed]="brisGlace() === false"
+                    (click)="brisGlace.set(false)"
+                  >Non</button>
+                </div>
+                @if (erreurBrisGlace()) {
+                  <p class="erreur" role="alert">{{ erreurBrisGlace() }}</p>
+                }
               </div>
 
-              <!-- Accompagnement litige -->
-              <div class="champ-formulaire champ-toggle">
-                <label class="libelle-champ interrupteur-label" for="accompagnement-litige">
-                  <input
-                    id="accompagnement-litige"
-                    type="checkbox"
-                    class="interrupteur"
-                    [checked]="accompagnementLitige() === true"
-                    (change)="accompagnementLitige.set(!accompagnementLitige())"
-                  />
-                  <span>Accompagnement en cas de litige</span>
-                </label>
-                <p class="aide">Protection juridique pour tout litige li&#233; &#224; votre v&#233;hicule.</p>
+              <!-- 6. Accompagnement litige -->
+              <div class="champ-formulaire" [class.champ-formulaire--erreur]="!!erreurLitige()">
+                <span class="libelle-champ" id="label-litige">
+                  Souhaitez-vous &#234;tre accompagn&#233; en cas de litige&#160;?&#160;<span class="rouge">*</span>
+                </span>
+                <p id="aide-litige" class="aide">Avec un garagiste, un vendeur ou un autre conducteur.</p>
+                <div class="choix" role="group" aria-labelledby="label-litige" aria-describedby="aide-litige">
+                  <button
+                    type="button"
+                    class="choix__option"
+                    [class.choix__option--actif]="accompagnementLitige() === true"
+                    [attr.aria-pressed]="accompagnementLitige() === true"
+                    (click)="accompagnementLitige.set(true)"
+                  >Oui</button>
+                  <button
+                    type="button"
+                    class="choix__option"
+                    [class.choix__option--actif]="accompagnementLitige() === false"
+                    [attr.aria-pressed]="accompagnementLitige() === false"
+                    (click)="accompagnementLitige.set(false)"
+                  >Non</button>
+                </div>
+                @if (erreurLitige()) {
+                  <p class="erreur" role="alert">{{ erreurLitige() }}</p>
+                }
               </div>
-            </section>
 
-            <section class="carte" aria-labelledby="titre-priorite">
-              <h2 id="titre-priorite" class="carte-sous-titre serif">Votre priorit&#233;</h2>
+              <!-- 7. Priorité -->
               <div class="champ-formulaire" [class.champ-formulaire--erreur]="!!erreurPriorite()">
                 <span class="libelle-champ" id="label-priorite">
-                  Qu&#8217;est-ce qui compte le plus pour vous&#160;?&#160;<span class="rouge">*</span>
+                  Quelle est votre priorit&#233;&#160;?&#160;<span class="rouge">*</span>
                 </span>
                 <div class="choix choix--3col" role="group" aria-labelledby="label-priorite">
                   <button type="button" class="choix__option"
@@ -160,13 +202,14 @@
                   <p class="erreur" role="alert">{{ erreurPriorite() }}</p>
                 }
               </div>
+
             </section>
 
-            <section class="carte carte--pourquoi" aria-labelledby="titre-pourquoi">
-              <h2 id="titre-pourquoi" class="carte__titre">Pourquoi ces questions&#160;?</h2>
+            <!-- Encadré devoir de conseil (L521-4) -->
+            <section class="carte carte--devoir-conseil" aria-label="Devoir de conseil">
               <p>
-                Vos r&#233;ponses nous permettent de vous conseiller la formule la plus adapt&#233;e &#224; votre situation,
-                conform&#233;ment &#224; notre devoir de conseil (article L521-4 du Code des assurances).
+                Vos r&#233;ponses figureront dans la fiche conseil remise avant la signature,
+                au titre de notre devoir de conseil (article L521-4 du Code des assurances).
               </p>
             </section>
 
@@ -177,30 +220,43 @@
             }
 
             <div class="bas-page">
-              <a class="lien-bas-retour" routerLink="/devis-auto/conducteur">&#8592; Retour au conducteur</a>
+              <a class="lien-bas-retour" routerLink="/devis-auto/conducteur">&#8592; Retour &#224; mon v&#233;hicule</a>
               <button type="submit" class="btn-suivant" [disabled]="!complet() || envoi()">
-                @if (envoi()) { Enregistrement&#8230; } @else { Voir ma formule conseill&#233;e }
+                @if (envoi()) { Enregistrement&#8230; } @else { Voir ma recommandation }
               </button>
             </div>
 
           </form>
         </div>
 
-        <!-- ENCART TARIF -->
-        <aside class="encart-tarif" aria-label="Tarif estimé">
+        <!-- ENCART FORMULE CONSEILLÉE -->
+        <aside class="encart-tarif" aria-label="Formule conseill&#233;e">
           <div class="encart-tarif__conteneur">
-            <p class="encart-tarif__titre">Votre tarif</p>
-            @if (tarifEtape1() && tarifEtape1()!.tarifable && tarifEtape1()!.prix.length > 0) {
-              <p class="encart-tarif__prix">
-                <span class="encart-tarif__des">d&#232;s</span>
-                <strong>{{ formaterPrix(tarifEtape1()!.prix[0].mensuel) }}&nbsp;&#8364;</strong>
-                <span>/&nbsp;mois</span>
-              </p>
-              <p class="encart-tarif__aide">Estimation mise &#224; jour en temps r&#233;el</p>
+            <p class="encart-tarif__titre">Formule conseill&#233;e</p>
+            @if (recommandationLocale()) {
+              <p class="encart-tarif__formule">{{ nomFormule(recommandationLocale()!) }}</p>
+              @if (prixRecommande() !== null) {
+                <p class="encart-tarif__prix">
+                  <strong>{{ formaterPrix(prixRecommande()!) }}&nbsp;&#8364;</strong>
+                  <span>/&nbsp;mois avant options</span>
+                </p>
+              }
+              @if (raisonsLocales().length > 0) {
+                <div class="encart-tarif__pourquoi">
+                  <p class="encart-tarif__pourquoi-titre">Pourquoi&#160;?</p>
+                  <ul class="encart-tarif__raisons">
+                    @for (raison of raisonsLocales(); track raison) {
+                      <li>{{ raison }}</li>
+                    }
+                  </ul>
+                </div>
+              }
+              <p class="encart-tarif__mise-a-jour">Mise &#224; jour &#224; chaque r&#233;ponse.</p>
             } @else {
-              <p class="encart-tarif__attente">Renseignez le formulaire pour voir votre tarif.</p>
+              <p class="encart-tarif__attente">
+                Renseignez la valeur et votre priorit&#233; pour voir la formule recommand&#233;e.
+              </p>
             }
-            <p class="encart-tarif__prochaine-etape">Votre formule conseill&#233;e vous sera pr&#233;sent&#233;e &#224; l&#8217;&#233;tape suivante.</p>
           </div>
         </aside>
 
