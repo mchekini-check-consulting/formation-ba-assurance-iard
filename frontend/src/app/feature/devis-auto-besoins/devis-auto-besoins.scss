@@ -1,4 +1,4 @@
-﻿:host {
+:host {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -82,16 +82,15 @@
   color: var(--texte);
 }
 
-.carte--pourquoi {
+.carte--devoir-conseil {
   background: var(--beige);
 
-  .carte__titre {
-    font-size: 1rem;
-    font-weight: 600;
-    margin: 0 0 8px;
+  p {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--texte-doux);
+    line-height: 1.6;
   }
-
-  p { margin: 0; font-size: 0.875rem; }
 }
 
 .champ-formulaire {
@@ -127,12 +126,6 @@
   margin: 0;
   font-size: 12px;
   color: var(--texte-discret);
-}
-
-.aide-section {
-  margin: 0 0 4px;
-  font-size: 13px;
-  color: var(--texte-doux);
 }
 
 .erreur {
@@ -186,29 +179,6 @@
     color: var(--rouge-fonce);
     font-weight: 600;
   }
-}
-
-.champ-toggle {
-  padding-block: 10px;
-  border-top: 1px solid var(--bordure-claire, #e5e5e5);
-
-  &:first-of-type { border-top: none; }
-}
-
-.interrupteur-label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-  font-weight: 400;
-}
-
-.interrupteur {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  accent-color: var(--rouge);
-  cursor: pointer;
 }
 
 .alerte-bloquante {
@@ -285,13 +255,13 @@
 
   &__formule {
     margin: 0;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 18px;
+    font-weight: 700;
     color: var(--texte);
   }
 
   &__prix {
-    margin: 8px 0 0;
+    margin: 4px 0 0;
     font-size: 15px;
     color: var(--texte);
 
@@ -305,25 +275,43 @@
     span { font-size: 13px; color: var(--texte-doux); }
   }
 
+  &__pourquoi {
+    margin-top: 4px;
+  }
+
+  &__pourquoi-titre {
+    margin: 0 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--texte);
+  }
+
+  &__raisons {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    li {
+      font-size: 13px;
+      color: var(--texte-doux);
+      line-height: 1.4;
+    }
+  }
+
+  &__mise-a-jour {
+    margin: 4px 0 0;
+    font-size: 11px;
+    color: var(--texte-discret);
+    font-style: italic;
+  }
+
   &__attente {
     margin: 0;
     font-size: 13px;
     color: var(--texte-discret);
     line-height: 1.5;
-  }
-
-  &__des {
-    display: block;
-    font-size: 13px;
-    color: var(--texte-doux);
-    margin-bottom: 2px;
-  }
-
-  &__prochaine-etape {
-    margin: 4px 0 0;
-    font-size: 12px;
-    color: var(--texte-discret);
-    line-height: 1.4;
   }
 }
 
