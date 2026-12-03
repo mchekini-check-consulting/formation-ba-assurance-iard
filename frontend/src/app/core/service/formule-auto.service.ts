@@ -32,6 +32,10 @@ export class FormuleAutoService {
       .pipe(catchError(() => of(null)));
   }
 
+  devisUrl(devisAutoId: number, token: string): string {
+    return `${this.base}/${devisAutoId}/pdf/${token}`;
+  }
+
   ficheConseilUrl(devisAutoId: number): string {
     return `${this.base}/${devisAutoId}/fiche-conseil`;
   }

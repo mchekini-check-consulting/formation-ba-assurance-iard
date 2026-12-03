@@ -96,8 +96,9 @@ describe('DevisAutoService', () => {
   });
 
   it('enregistre le devisAutoId', () => {
-    service.enregistrerDevisAutoId(123);
+    service.enregistrerDevisAutoId(123, 'token-stub');
     expect(service.devisAutoId()).toBe(123);
+    expect(service.tokenPdf()).toBe('token-stub');
   });
 
   it('enregistre les besoins et la recommandation', () => {

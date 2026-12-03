@@ -32,6 +32,7 @@ export interface DevisAutoCreationRequete {
 
 export interface DevisAutoCreationReponse {
   devisAutoId: number;
+  tokenPdf: string;
   statutDevis: string;
   eligibleEnLigne: boolean;
 }

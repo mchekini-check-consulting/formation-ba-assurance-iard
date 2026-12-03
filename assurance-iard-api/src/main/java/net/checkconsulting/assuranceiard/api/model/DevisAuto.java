@@ -9,6 +9,7 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -104,4 +105,8 @@ public class DevisAuto extends EntiteHorodatee {
 
     @Column(name = "date_fin_validite")
     private LocalDate dateFinValidite;
+
+    /** US-30 AC10 : token non devinable pour sécuriser le téléchargement du PDF (parcours anonyme). */
+    @Column(name = "token_pdf", nullable = false, updatable = false)
+    private UUID tokenPdf = UUID.randomUUID();
 }

@@ -31,6 +31,7 @@ const reponseTarif: TarifAutoReponse = {
 
 const reponseCreation: DevisAutoCreationReponse = {
   devisAutoId: 1,
+  tokenPdf: 'aaaaaaaa-0000-0000-0000-000000000001',
   statutDevis: 'EN_COURS',
   eligibleEnLigne: true,
 };

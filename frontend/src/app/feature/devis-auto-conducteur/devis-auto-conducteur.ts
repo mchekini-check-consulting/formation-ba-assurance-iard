@@ -445,7 +445,7 @@ export class DevisAutoConducteur {
       })
       .subscribe({
         next: (rep) => {
-          this.devisAutoService.enregistrerDevisAutoId(rep.devisAutoId);
+          this.devisAutoService.enregistrerDevisAutoId(rep.devisAutoId, rep.tokenPdf);
           this.devisAutoService.enregistrerTarifEtape1(this.tarif());
           this.enregistrement.set(false);
           this.router.navigate(['/devis-auto/besoins']);

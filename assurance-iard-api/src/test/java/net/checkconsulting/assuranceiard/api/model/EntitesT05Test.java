@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -166,6 +167,9 @@ class EntitesT05Test {
         }
         if (type == String.class) {
             return "valeur";
+        }
+        if (type == UUID.class) {
+            return UUID.fromString("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
         }
         throw new InvocationTargetException(new IllegalStateException("Type sans exemple : " + type));
     }
