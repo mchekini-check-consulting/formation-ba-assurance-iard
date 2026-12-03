@@ -34,6 +34,20 @@ export function rg1FormuleLocale(
   return 'INTERMEDIAIRE';
 }
 
+function raisonsTousRisques(
+  valeurVehicule: number,
+  priorite: PrioriteAuto,
+  age: number | null,
+  modeAchat: ModeAchat | null,
+): string[] {
+  const raisons: string[] = [];
+  if (age != null && age < SEUIL_RECENTS_ANS) raisons.push('Votre véhicule a moins de 5 ans');
+  if (valeurVehicule > SEUIL_VALEUR_HAUTE) raisons.push('Votre véhicule vaut plus de 15 000 €');
+  if (modeAchat === 'LOA' || modeAchat === 'LLD') raisons.push('Votre véhicule est en LOA ou LLD');
+  if (priorite === 'PROTECTION_LARGE') raisons.push('Vous recherchez la protection la plus large');
+  return raisons;
+}
+
 export function rg1RaisonsLocales(
   formule: 'TOUS_RISQUES' | 'INTERMEDIAIRE' | 'TIERS',
   valeurVehicule: number,
@@ -42,20 +56,16 @@ export function rg1RaisonsLocales(
   modeAchat: ModeAchat | null,
 ): string[] {
   const age = anneeVehicule != null ? new Date().getFullYear() - anneeVehicule : null;
-  const raisons: string[] = [];
   if (formule === 'TOUS_RISQUES') {
-    if (age != null && age < SEUIL_RECENTS_ANS) raisons.push('Votre véhicule a moins de 5 ans');
-    if (valeurVehicule > SEUIL_VALEUR_HAUTE) raisons.push('Votre véhicule vaut plus de 15 000 €');
-    if (modeAchat === 'LOA' || modeAchat === 'LLD') raisons.push('Votre véhicule est en LOA ou LLD');
-    if (priorite === 'PROTECTION_LARGE') raisons.push('Vous recherchez la protection la plus large');
-  } else if (formule === 'TIERS') {
-    raisons.push('Vous privilégiez le prix');
+    return raisonsTousRisques(valeurVehicule, priorite, age, modeAchat);
+  }
+  if (formule === 'TIERS') {
+    const raisons = ['Vous privilégiez le prix'];
     if (age != null && age > SEUIL_ANCIENS_ANS) raisons.push('Votre véhicule a plus de 10 ans');
     if (valeurVehicule < SEUIL_VALEUR_BASSE) raisons.push('Votre véhicule vaut moins de 3 000 €');
-  } else {
-    raisons.push("Vous recherchez l'équilibre prix / protection");
+    return raisons;
   }
-  return raisons;
+  return ["Vous recherchez l'équilibre prix / protection"];
 }
 
 const CODE_MOTEUR: Record<string, string> = {
