@@ -3,6 +3,7 @@ package net.checkconsulting.assuranceiard.api.resource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -13,6 +14,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
+import net.checkconsulting.assuranceiard.api.exception.AccesNonAutoriseException;
+import net.checkconsulting.assuranceiard.api.exception.VehiculeIntrouvableException;
 import net.checkconsulting.assuranceiard.api.client.siv.SivClient;
 import net.checkconsulting.assuranceiard.api.client.siv.SivReponse;
 import net.checkconsulting.assuranceiard.api.client.siv.VehiculeInfoSiv;
@@ -134,6 +138,41 @@ class DevisAutoResourceTest {
     })
     void laNormalisationDePlaqueFonctionne(String saisie, String attendu) {
         assertThat(DevisAutoResource.normaliserPlaque(saisie.strip())).isEqualTo(attendu.strip());
+    }
+
+    private static final UUID TOKEN_VALIDE = UUID.fromString("aaaaaaaa-0000-0000-0000-000000000001");
+    private static final UUID TOKEN_INVALIDE = UUID.fromString("ffffffff-0000-0000-0000-000000000099");
+
+    @Test
+    void leDevisPdfTelechargeUnPdfAvecTokenValide() throws Exception {
+        Document doc = mock(Document.class);
+        when(doc.getId()).thenReturn(55L);
+        when(documentsGeneresService.generer(any())).thenReturn(doc);
+        when(documentsGeneresService.telecharger(55L)).thenReturn(
+                new DocumentService.Fichier("devis-auto-7.pdf", "pdf", new byte[] {1, 2, 3}));
+
+        mockMvc.perform(get("/v1/devis/auto/7/pdf/" + TOKEN_VALIDE))
+                .andExpect(status().isOk())
+                .andExpect(result -> assertThat(result.getResponse().getContentType())
+                        .startsWith("application/pdf"));
+    }
+
+    @Test
+    void leDevisPdfRetourne403SiTokenInvalide() throws Exception {
+        doThrow(new AccesNonAutoriseException())
+                .when(devisAutoCreationService).verifierTokenPdf(7L, TOKEN_INVALIDE);
+
+        mockMvc.perform(get("/v1/devis/auto/7/pdf/" + TOKEN_INVALIDE))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void leDevisPdfRetourne404SiDevisIntrouvable() throws Exception {
+        doThrow(new VehiculeIntrouvableException("Devis auto introuvable : id=999"))
+                .when(devisAutoCreationService).verifierTokenPdf(any(), any());
+
+        mockMvc.perform(get("/v1/devis/auto/999/pdf/" + TOKEN_VALIDE))
+                .andExpect(status().isNotFound());
     }
 
     @Test

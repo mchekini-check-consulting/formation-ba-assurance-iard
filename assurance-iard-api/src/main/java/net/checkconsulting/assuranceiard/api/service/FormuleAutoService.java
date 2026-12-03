@@ -38,8 +38,9 @@ public class FormuleAutoService {
             "INTER", new BigDecimal("400"),
             "TR", new BigDecimal("500"));
 
-    /** US-68 : franchise propre à une formule (vide pour la formule Tiers, sans objet). */
-    static BigDecimal franchiseDe(String formule) {
+    /** Franchise propre à une formule (null si formule Tiers, inconnue ou non encore choisie). */
+    public static BigDecimal franchiseDe(String formule) {
+        if (formule == null) return null;
         return FRANCHISE_PAR_FORMULE.get(formule);
     }
 

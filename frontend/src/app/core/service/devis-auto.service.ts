@@ -9,6 +9,7 @@ export class DevisAutoService {
   readonly usage = signal<UsageAutoSaisie | null>(null);
   readonly conducteur = signal<ConducteurAuto | null>(null);
   readonly devisAutoId = signal<number | null>(null);
+  readonly tokenPdf = signal<string | null>(null);
   readonly besoins = signal<BesoinsAuto | null>(null);
   readonly recommandation = signal<RecommandationAuto | null>(null);
   readonly tarifEtape1 = signal<TarifAutoReponse | null>(null);
@@ -22,6 +23,7 @@ export class DevisAutoService {
     this.usage.set(null);
     this.conducteur.set(null);
     this.devisAutoId.set(null);
+    this.tokenPdf.set(null);
     this.besoins.set(null);
     this.recommandation.set(null);
     this.tarifEtape1.set(null);
@@ -32,6 +34,7 @@ export class DevisAutoService {
     this.usage.set(null);
     this.conducteur.set(null);
     this.devisAutoId.set(null);
+    this.tokenPdf.set(null);
     this.besoins.set(null);
     this.recommandation.set(null);
     this.tarifEtape1.set(null);
@@ -41,6 +44,7 @@ export class DevisAutoService {
     this.usage.set(usage);
     this.conducteur.set(null);
     this.devisAutoId.set(null);
+    this.tokenPdf.set(null);
     this.besoins.set(null);
     this.recommandation.set(null);
     this.tarifEtape1.set(null);
@@ -52,8 +56,9 @@ export class DevisAutoService {
     this.recommandation.set(null);
   }
 
-  enregistrerDevisAutoId(id: number): void {
+  enregistrerDevisAutoId(id: number, token: string): void {
     this.devisAutoId.set(id);
+    this.tokenPdf.set(token);
   }
 
   enregistrerBesoinsEtRecommandation(besoins: BesoinsAuto, recommandation: RecommandationAuto): void {

@@ -4,11 +4,13 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.checkconsulting.assuranceiard.api.dto.CriteresEligibiliteResponse;
 import net.checkconsulting.assuranceiard.api.dto.DevisAutoCreationRequest;
 import net.checkconsulting.assuranceiard.api.dto.DevisAutoCreationResponse;
+import net.checkconsulting.assuranceiard.api.exception.AccesNonAutoriseException;
 import net.checkconsulting.assuranceiard.api.exception.ProfilBloqueException;
 import net.checkconsulting.assuranceiard.api.exception.VehiculeIntrouvableException;
 import net.checkconsulting.assuranceiard.api.model.Conducteur;
@@ -97,7 +99,16 @@ public class DevisAutoCreationService {
         log.info("Devis auto créé : id={}, vehiculeId={}, conducteurId={}",
                 devisAuto.getId(), vehicule.getId(), conducteur.getId());
 
-        return new DevisAutoCreationResponse(devisAuto.getId(), "EN_COURS", true);
+        return new DevisAutoCreationResponse(devisAuto.getId(), devisAuto.getTokenPdf(), "EN_COURS", true);
+    }
+
+    /** US-30 AC10 : vérifie que le token correspond au devis — 404 si absent, 403 si token incorrect. */
+    public void verifierTokenPdf(Long id, UUID token) {
+        DevisAuto d = devisAutos.findById(id)
+                .orElseThrow(() -> new VehiculeIntrouvableException("Devis auto introuvable : id=" + id));
+        if (!token.equals(d.getTokenPdf())) {
+            throw new AccesNonAutoriseException();
+        }
     }
 
     void verifierEligibilite(DevisAutoCreationRequest d, CriteresEligibiliteResponse criteres) {

@@ -3,6 +3,7 @@ package net.checkconsulting.assuranceiard.api.resource;
 import jakarta.validation.Valid;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import net.checkconsulting.assuranceiard.api.client.siv.SivClient;
 import net.checkconsulting.assuranceiard.api.client.siv.SivReponse;
@@ -125,6 +126,25 @@ public class DevisAutoResource {
             @PathVariable Long id,
             @Valid @RequestBody FormuleAutoRequest demande) {
         return formuleAutoService.choisirFormule(id, demande);
+    }
+
+    /**
+     * US-30 AC10 : PDF du devis (véhicule, conducteur, formule, options, franchise, tarif TTC).
+     * Token non devinable vérifié avant génération ; 404 si devis absent, 403 si token incorrect.
+     */
+    @AccesPublic
+    @GetMapping("/{id}/pdf/{token}")
+    public ResponseEntity<byte[]> telechargerPdf(@PathVariable Long id, @PathVariable UUID token) {
+        devisAutoCreationService.verifierTokenPdf(id, token);
+        Document doc = documentsGeneresService.generer(
+                DemandeDocument.commun(TypeDocument.DEVIS, String.valueOf(id), "DEVIS"));
+        DocumentService.Fichier fichier = documentsGeneresService.telecharger(doc.getId());
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(fichier.nom(), StandardCharsets.UTF_8)
+                                .build().toString())
+                .body(fichier.contenu());
     }
 
     /** US-29 étape 3 : génère et télécharge la fiche conseil (PDF). */

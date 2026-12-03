@@ -60,7 +60,7 @@ describe('DevisAutoContrat', () => {
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     devisAutoSvc = TestBed.inject(DevisAutoService);
-    devisAutoSvc.enregistrerDevisAutoId(99);
+    devisAutoSvc.enregistrerDevisAutoId(99, 'token-stub');
   });
 
   afterEach(() => http.verify());

@@ -265,8 +265,9 @@ export class DevisAutoFormule implements OnInit {
 
   protected telechargerDevis(): void {
     const devisId = this.svc.devisAutoId();
-    if (!devisId) return;
-    window.open(this.formuleService.ficheConseilUrl(devisId), '_blank');
+    const token = this.svc.tokenPdf();
+    if (!devisId || !token) return;
+    window.open(this.formuleService.devisUrl(devisId, token), '_blank');
   }
 
   protected prixPourFormule(code: FormuleMoteur): number | null {

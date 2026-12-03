@@ -62,7 +62,7 @@ describe('DevisAutoBesoins', () => {
     devisAutoService.achat.set(achat);
     devisAutoService.usage.set(usage);
     devisAutoService.enregistrerConducteur(conducteur);
-    devisAutoService.enregistrerDevisAutoId(1);
+    devisAutoService.enregistrerDevisAutoId(1, 'token-stub');
     devisAutoService.enregistrerTarifEtape1({
       tarifable: true,
       prix: [

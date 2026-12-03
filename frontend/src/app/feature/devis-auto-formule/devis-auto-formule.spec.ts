@@ -251,4 +251,25 @@ describe('DevisAutoFormule', () => {
     });
     fixture.detectChanges();
   });
+
+  it('bouton Télécharger ouvre le PDF devis (URL /pdf/token), pas la fiche conseil', () => {
+    const TOKEN = 'cccccccc-0000-0000-0000-000000000042';
+    svc.devisAutoId.set(42);
+    svc.tokenPdf.set(TOKEN);
+    svc.recommandation.set(RECOMMANDATION_INTER);
+    fixture.detectChanges();
+    const req = http.expectOne(r => r.url.includes('/prix-formules'));
+    req.flush(PRIX_REPONSE);
+    fixture.detectChanges();
+
+    const ouvertures: string[] = [];
+    vi.spyOn(window, 'open').mockImplementation((url) => { ouvertures.push(url as string); return null; });
+
+    const bouton = fixture.nativeElement.querySelector('.btn-telecharger') as HTMLButtonElement;
+    bouton.click();
+
+    expect(ouvertures.length).toBe(1);
+    expect(ouvertures[0]).toContain('/pdf/' + TOKEN);
+    expect(ouvertures[0]).not.toContain('fiche-conseil');
+  });
 });
