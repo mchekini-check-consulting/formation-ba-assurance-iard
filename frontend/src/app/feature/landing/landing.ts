@@ -1,9 +1,9 @@
-import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, computed, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AnnonceService } from '../../core/service/annonce.service';
 import { DevisService } from '../../core/service/devis.service';
 
-export const TITRE_PRINCIPAL = "Votre logement et votre voiture assurés en ligne, sans conseiller ni paperasse.";
+export const TITRE_PRINCIPAL = "Votre logement, votre auto, zéro souci : chez Assur'Easy, tout est easy.";
 export const TEXTE_URGENCE = "Une urgence ? Incendie ou personne blessée : appelez d'abord le 112. Dépannage ou remorquage : notre assistance répond 24h/24.";
 export const NUMERO_ASSISTANCE = "+33 7 59 33 19 62";
 export const FORME_SOCIALE = "[FORME SOCIALE]";
@@ -49,8 +49,9 @@ export function codePostalValide(codePostal: string): boolean {
   imports: [RouterLink],
   styleUrl: './landing.scss',
   templateUrl: './landing.html',
+  host: { '(document:keydown.escape)': 'fermerMenu()' },
 })
-export class Landing {
+export class Landing implements AfterViewInit, OnDestroy {
   private readonly devisService = inject(DevisService);
   private readonly router = inject(Router);
   private readonly champCodePostal = viewChild.required<ElementRef<HTMLInputElement>>('champCodePostal');
@@ -79,7 +80,9 @@ export class Landing {
   protected readonly erreurModeAuto = computed(() => this.tentativeAuto() && !this.modeAuto());
 
   protected readonly annonce = signal<string | null>(inject(AnnonceService).prendre());
-
+  protected readonly sectionActive = signal<string>('');
+  protected readonly menuOuvert = signal(false);
+  private observer?: IntersectionObserver;
 
   protected readonly questionOuverte = signal(-1);
 
@@ -259,5 +262,41 @@ export class Landing {
 
   protected basculerQuestion(index: number): void {
     this.questionOuverte.update((ouverte) => (ouverte === index ? -1 : index));
+  }
+
+  protected basculerMenu(): void {
+    this.menuOuvert.update((v) => !v);
+  }
+
+  protected fermerMenu(): void {
+    this.menuOuvert.set(false);
+  }
+
+  ngAfterViewInit(): void {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const sections = [
+      { id: 'section-hero', key: '' },
+      { id: 'section-offre-habitation', key: 'habitation' },
+      { id: 'section-offre-auto', key: 'auto' },
+    ];
+    this.observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const found = sections.find((s) => s.id === entry.target.id);
+            if (found) this.sectionActive.set(found.key);
+          }
+        }
+      },
+      { rootMargin: '-40% 0px -55% 0px' },
+    );
+    for (const { id } of sections) {
+      const el = document.getElementById(id);
+      if (el) this.observer.observe(el);
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.observer?.disconnect();
   }
 }
