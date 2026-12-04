@@ -95,15 +95,19 @@ describe('Landing', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/devis/logement']);
   });
 
-  it("affiche l'en-tête avec le logo et les 3 boutons d'accès", () => {
+  it("affiche l'en-tête avec le logo, les liens de navigation et les actions", () => {
     const entete = page.querySelector('header')!;
     expect(entete.textContent).toContain("Assur'Easy");
     expect(entete.querySelector('.logo img')?.getAttribute('src')).toBe('favicon.png');
-    expect(Array.from(entete.querySelectorAll('.entete__actions > *')).map((b) => b.textContent?.trim())).toEqual([
-      'Espace client',
-      'Créer un compte',
-      'Devis gratuit',
-    ]);
+
+    const liensNav = Array.from(entete.querySelectorAll('.entete__nav a'));
+    expect(liensNav.map((l) => l.textContent?.trim())).toEqual(['Habitation', 'Auto']);
+
+    expect(entete.querySelector('.entete__aide')).toBeTruthy();
+    expect(entete.querySelector('.entete__sinistre')).toBeTruthy();
+    expect(entete.querySelector('.entete__creer')?.textContent?.trim()).toBe('Créer un compte');
+    expect(entete.querySelector('.entete__espace')?.textContent?.trim()).toBe('Espace client');
+    expect(Array.from(entete.querySelectorAll('button')).some((b) => b.textContent?.trim() === 'Devis gratuit')).toBe(true);
   });
 
   it('« Créer un compte » mène à la création de compte (US-05)', () => {
@@ -410,6 +414,63 @@ describe('Landing', () => {
       expect(page.querySelector('[role="alert"]')).toBeNull();
       expect(annonce()).toBeUndefined();
       expect(router.navigate).toHaveBeenCalledWith(['/devis/logement']);
+    });
+  });
+
+  describe('menu burger', () => {
+    const burger = (): HTMLButtonElement => page.querySelector<HTMLButtonElement>('.entete__burger')!;
+    const menu = (): HTMLElement | null => page.querySelector('.entete__menu');
+
+    it("est fermé à l'ouverture de la page (aria-expanded false)", () => {
+      expect(burger().getAttribute('aria-expanded')).toBe('false');
+      expect(menu()).toBeNull();
+    });
+
+    it('ouvre le menu au clic sur le burger (aria-expanded true)', () => {
+      burger().click();
+      fixture.detectChanges();
+      expect(burger().getAttribute('aria-expanded')).toBe('true');
+      expect(menu()).not.toBeNull();
+    });
+
+    it('contient Habitation, Auto, Aide et Créer un compte', () => {
+      burger().click();
+      fixture.detectChanges();
+      const liens = Array.from(menu()!.querySelectorAll('a')).map((l) => l.textContent?.trim());
+      expect(liens).toEqual(['Habitation', 'Auto', 'Aide', 'Créer un compte']);
+    });
+
+    it('referme le menu au second clic sur le burger', () => {
+      burger().click();
+      fixture.detectChanges();
+      burger().click();
+      fixture.detectChanges();
+      expect(burger().getAttribute('aria-expanded')).toBe('false');
+      expect(menu()).toBeNull();
+    });
+
+    it('referme le menu au clic sur un lien du menu', () => {
+      burger().click();
+      fixture.detectChanges();
+      menu()!.querySelector<HTMLAnchorElement>('a')!.click();
+      fixture.detectChanges();
+      expect(menu()).toBeNull();
+      expect(burger().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('referme le menu à la touche Échap', () => {
+      burger().click();
+      fixture.detectChanges();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+      expect(menu()).toBeNull();
+      expect(burger().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('ne réagit pas à Échap quand le menu est déjà fermé', () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+      expect(menu()).toBeNull();
     });
   });
 });

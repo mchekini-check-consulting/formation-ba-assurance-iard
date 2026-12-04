@@ -1,17 +1,83 @@
 <a class="evitement" href="#contenu">Aller au contenu</a>
 
 <header class="entete">
-  <div class="conteneur entete__ligne">
-    <a class="logo" href="/" aria-label="Assur'Easy, accueil">
-      <img class="logo__icone" src="favicon.png" alt="" width="36" height="36" />
-      <span class="logo__nom serif">Assur'Easy</span>
-    </a>
-    <nav class="entete__actions" aria-label="Accès rapide">
-      <a class="btn btn--contour" routerLink="/espace-client">Espace client</a>
-      <a class="btn btn--contour" routerLink="/inscription">Créer un compte</a>
-      <button type="button" class="btn" (click)="allerAuDevis()">Devis gratuit</button>
-    </nav>
+  <div class="conteneur entete__bande">
+
+    <div class="entete__gauche">
+      <a class="logo" href="/" aria-label="Assur'Easy, accueil">
+        <img class="logo__icone" src="favicon.png" alt="" width="36" height="36" />
+        <span class="logo__nom serif">Assur'Easy</span>
+      </a>
+      <nav class="entete__nav" aria-label="Sections principales">
+        <a
+          class="entete__lien-nav"
+          href="#section-offre-habitation"
+          [class.entete__lien-nav--actif]="sectionActive() === 'habitation'"
+          [attr.aria-current]="sectionActive() === 'habitation' ? 'true' : null"
+        >Habitation</a>
+        <a
+          class="entete__lien-nav"
+          href="#section-offre-auto"
+          [class.entete__lien-nav--actif]="sectionActive() === 'auto'"
+          [attr.aria-current]="sectionActive() === 'auto' ? 'true' : null"
+        >Auto</a>
+      </nav>
+    </div>
+
+    <div class="entete__actions">
+      <a class="entete__aide" href="#section-aide" aria-label="Aide" title="Aide">
+        <svg class="entete__icone" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false">
+          <circle cx="10" cy="10" r="8.5"/>
+          <path d="M10 11.5v.5M7.8 7.9a2.5 2.5 0 0 1 4.8.8c0 2.5-3.1 2.5-3.1 3.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="entete__aide-label" aria-hidden="true">Aide</span>
+      </a>
+
+      <button type="button" class="entete__sinistre" (click)="allerALaConnexion()">
+        <svg class="entete__icone" width="15" height="15" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" focusable="false">
+          <path d="M11 2 4 12h7l-2 6 9-10h-7l2-6z"/>
+        </svg>
+        <span class="entete__sinistre--long" aria-hidden="true">Déclarer un sinistre</span>
+        <span class="entete__sinistre--court" aria-hidden="true">Sinistre</span>
+      </button>
+
+      <span class="entete__sep" aria-hidden="true"></span>
+
+      <a class="entete__creer" routerLink="/inscription">Créer un compte</a>
+
+      <a class="btn btn--contour entete__espace" routerLink="/espace-client">
+        <svg class="entete__icone" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false">
+          <circle cx="10" cy="7" r="3.5"/>
+          <path d="M2.5 18c0-4.14 3.358-7.5 7.5-7.5s7.5 3.36 7.5 7.5" stroke-linecap="round"/>
+        </svg>
+        <span>Espace client</span>
+      </a>
+
+      <button type="button" class="btn entete__devis" (click)="allerAuDevis()">Devis gratuit</button>
+
+      <button
+        type="button"
+        class="entete__burger"
+        [attr.aria-expanded]="menuOuvert()"
+        aria-controls="entete-menu"
+        aria-label="Ouvrir le menu"
+        (click)="basculerMenu()"
+      >
+        <span class="entete__burger-barre"></span>
+        <span class="entete__burger-barre"></span>
+        <span class="entete__burger-barre"></span>
+      </button>
+    </div>
   </div>
+
+  @if (menuOuvert()) {
+    <nav id="entete-menu" class="entete__menu" aria-label="Menu">
+      <a class="entete__menu-lien" href="#section-offre-habitation" (click)="fermerMenu()">Habitation</a>
+      <a class="entete__menu-lien" href="#section-offre-auto" (click)="fermerMenu()">Auto</a>
+      <a class="entete__menu-lien" href="#section-aide" (click)="fermerMenu()">Aide</a>
+      <a class="entete__menu-lien entete__menu-lien--creer" routerLink="/inscription" (click)="fermerMenu()">Créer un compte</a>
+    </nav>
+  }
 </header>
 
 @if (annonce(); as message) {
@@ -22,11 +88,11 @@
 }
 
 <main id="contenu">
-  <section class="bloc bloc--beige bloc--image">
+  <section id="section-hero" class="bloc bloc--beige bloc--image">
     <div class="conteneur accroche">
       <div class="accroche__texte">
         <p class="surtitre">ASSURANCE HABITATION ET AUTO</p>
-        <h1 class="serif">{{ titrePrincipal }}</h1>
+        <h1 class="serif"><span style="display:block">Votre logement, votre auto, zéro souci :</span><span class="red">chez Assur'Easy, <span style="white-space:nowrap">tout est <span class="accent">easy</span>.</span></span></h1>
         <p class="accroche__intro">
           Obtenez votre tarif en quelques questions, recevez une formule conseillée et signez votre contrat depuis
           votre canapé.
@@ -139,7 +205,7 @@
             </div>
 
             <button type="submit" class="btn btn--large">Calculer mon tarif</button>
-            <p class="tarif__mention">Gratuit et sans engagement · Aucun compte demandé</p>
+            <p class="tarif__mention"><span style="display:block">Gratuit et sans engagement</span><span style="display:block">Aucun compte demandé</span></p>
           </form>
         </div>
 
@@ -198,7 +264,7 @@
 
             <p class="tarif__obligatoire"><span aria-hidden="true">*</span> Champs obligatoires</p>
             <button type="submit" class="btn btn--large">Commencer mon devis auto</button>
-            <p class="tarif__mention">Gratuit et sans engagement · Aucun compte demandé</p>
+            <p class="tarif__mention"><span style="display:block">Gratuit et sans engagement</span><span style="display:block">Aucun compte demandé</span></p>
           </form>
         </div>
       </div>
@@ -257,7 +323,7 @@
     </div>
   </section>
 
-  <section class="bloc" aria-labelledby="sinistre-titre">
+  <section id="section-sinistre" class="bloc" aria-labelledby="sinistre-titre">
     <div class="conteneur pile">
       <div>
         <h2 id="sinistre-titre" class="serif titre-section">Un sinistre ? Déclarez-le en ligne</h2>
@@ -280,7 +346,7 @@
     </div>
   </section>
 
-  <section class="bloc" aria-labelledby="faq-titre">
+  <section id="section-aide" class="bloc" aria-labelledby="faq-titre">
     <div class="conteneur conteneur--etroit">
       <h2 id="faq-titre" class="serif titre-section">Aide</h2>
       @for (item of questions; track item.question; let i = $index) {
