@@ -96,19 +96,25 @@ describe('EspaceClient : tableau de bord (US-18, maquette)', () => {
       expect(page.querySelector('header')).toBeNull();
     });
 
-    it('« Mes contrats » : lien « Tout voir » et cartes en grille', () => {
-      const tout = page.querySelector<HTMLAnchorElement>('.section__entete a');
-      expect(tout?.textContent?.trim()).toBe('Tout voir');
+    it('« Mes contrats » : lien « Tout voir » et contrats en lignes', () => {
+      // Un seul lien « Tout voir », sous la liste (plus en haut à droite).
+      expect(page.querySelectorAll('.section__lien--discret')).toHaveLength(1);
+      expect(page.querySelector('.section__entete a')).toBeNull();
+      const tout = page.querySelector<HTMLAnchorElement>('.section__lien--discret');
+      expect(tout?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Tout voir (2 contrats)');
       expect(tout?.getAttribute('href')).toBe('/espace-client/contrats');
-      expect(page.querySelectorAll('.grille--contrats iard-carte-contrat')).toHaveLength(2);
+      expect(page.querySelectorAll('.lignes iard-ligne-contrat')).toHaveLength(2);
+      // Chaque ligne ouvre la fiche du contrat.
+      expect(page.querySelector('.lignes a')?.getAttribute('href')).toContain('/espace-client/contrats/');
     });
 
-    it('« Prochaine échéance » : date, produit, montant, IBAN masqué et dernières factures', () => {
+    it('« Prochaine échéance » : contrat, IBAN masqué et dernières factures (date et prix sont dans l’indicateur)', () => {
       const echeance = bloc('Prochaine échéance')!;
       const contenu = echeance.textContent?.replace(/\s+/g, ' ') ?? '';
-      expect(contenu).toContain('25/09/2027');
-      expect(contenu).toContain('Auto · N° AE-RECETTE-A03');
-      expect(contenu).toContain('45,00 €/mois TTC');
+      expect(contenu).not.toContain('25/09/2027');
+      expect(contenu).not.toContain('€/mois');
+      expect(contenu).toContain('Contrat N° AE-RECETTE-A03');
+      expect(page.querySelector('.kpis')?.textContent).toContain('25/09/2027');
       expect(echeance.querySelector('.iban')?.textContent).toBe('•••• 7788');
       expect(contenu).toContain('FAC-1 · 45,00 €');
       expect(contenu).toContain('PDF bientôt disponible');
@@ -141,7 +147,14 @@ describe('EspaceClient : tableau de bord (US-18, maquette)', () => {
       expect(contenu).toContain('Voir mes sinistres');
     });
 
-    it('« Que voulez-vous faire ? » : tuiles « Déclarer un sinistre » (US-24), « Modifier mes garanties » (US-23), « Mes factures » (US-22) et « Faire un nouveau devis »', () => {
+    it('indicateurs : contrats en cours, prochaine échéance, devis et sinistres en cours', () => {
+      const libelles = Array.from(page.querySelectorAll('.kpis .kpi__libelle')).map((l) => l.textContent);
+      expect(libelles).toEqual(['Contrats en cours', 'Prochaine échéance', 'Devis en cours', 'Sinistres en cours']);
+      expect(page.querySelector('.kpis .kpi--plein .kpi__libelle')?.textContent).toBe('Contrats en cours');
+      expect(page.querySelector('.kpis .kpi--plein .kpi__valeur')?.textContent).toBe('2');
+    });
+
+    it('Raccourcis sobres : « Déclarer un sinistre » (US-24) « Déclarer un sinistre » (US-24), « Modifier mes garanties » (US-23), « Mes factures » (US-22) et « Faire un nouveau devis »', () => {
       const tuiles = Array.from(page.querySelectorAll('.tuile'));
       expect(tuiles.map((t) => t.textContent?.trim())).toEqual([
         'Déclarer un sinistre',
@@ -200,11 +213,13 @@ describe('EspaceClient : tableau de bord (US-18, maquette)', () => {
       ],
     });
 
-    const numeros = Array.from(page.querySelectorAll('.grille--contrats .carte__detail')).map(
+    const numeros = Array.from(page.querySelectorAll('.lignes .ligne__detail')).map(
       (detail) => detail.textContent?.match(/AE-R\d/)?.[0],
     );
     expect(numeros).toEqual(['AE-R3', 'AE-R5', 'AE-R1', 'AE-R2']);
-    expect(page.querySelector('.section__entete a')?.getAttribute('href')).toBe('/espace-client/contrats');
+    // Plus de contrats que de lignes : lien discret sous la liste.
+    expect(texte('.section__lien--discret')).toBe('Tout voir (6 contrats)');
+    expect(page.querySelector('.section__lien--discret')?.getAttribute('href')).toBe('/espace-client/contrats');
   });
 
   it('les 4 statuts à traiter passent devant, même plus anciens', () => {
@@ -221,7 +236,7 @@ describe('EspaceClient : tableau de bord (US-18, maquette)', () => {
       ],
     });
 
-    const numeros = Array.from(page.querySelectorAll('.grille--contrats .carte__detail')).map(
+    const numeros = Array.from(page.querySelectorAll('.lignes .ligne__detail')).map(
       (detail) => detail.textContent?.match(/AE-R\d/)?.[0],
     );
     expect(numeros).toEqual(['AE-R2', 'AE-R3', 'AE-R4', 'AE-R5']);
@@ -252,7 +267,9 @@ describe('EspaceClient : tableau de bord (US-18, maquette)', () => {
     expect(bloc('Prochaine échéance')?.textContent).toContain('Aucune échéance à venir.');
     expect(bloc('Prochaine échéance')?.textContent).toContain('Aucune facture pour le moment.');
     expect(bloc('Devis en cours')?.textContent).toContain('Aucun devis en cours.');
-    expect(bloc('Sinistres en cours')?.textContent).toContain('Aucun sinistre en cours.');
+    // Aucun sinistre : pas de carte, une ligne fine avec le lien.
+    expect(bloc('Sinistres en cours')).toBeNull();
+    expect(texte('.ligne-fine')).toBe('Aucun sinistre en cours · Voir mes sinistres');
   });
 
   it('AC6 : sans contrat, un message oriente vers la souscription habitation ou auto', () => {
@@ -283,6 +300,11 @@ describe('EspaceClient : tableau de bord (US-18, maquette)', () => {
     repondre({ ...TABLEAU, devisVisibles: false, devisEnCours: [], sinistresVisibles: false, sinistres: [] });
 
     expect(bloc('Devis en cours')).toBeNull();
+    // Les indicateurs d'une rubrique non autorisée disparaissent aussi.
+    expect(Array.from(page.querySelectorAll('.kpis .kpi__libelle')).map((l) => l.textContent)).toEqual([
+      'Contrats en cours',
+      'Prochaine échéance',
+    ]);
     expect(bloc('Sinistres en cours')).toBeNull();
     expect(bloc('Prochaine échéance')).not.toBeNull();
   });
