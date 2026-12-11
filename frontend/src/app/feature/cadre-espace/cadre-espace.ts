@@ -2,11 +2,23 @@ import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { navigationClient, navigationInterne } from '../../core/config/raccourcis';
+import { adresseSiLivree, navigationClient, navigationInterne } from '../../core/config/raccourcis';
 import { formaterNomPropre, initiales } from '../../core/model/identite';
 import { AnnonceService } from '../../core/service/annonce.service';
 import { ConnexionService } from '../../core/service/connexion.service';
 import { EspaceClientService } from '../../core/service/espace-client.service';
+
+/** Tracés (viewBox 24) des icônes de la barre latérale, par adresse de page. */
+const ICONES: Record<string, string> = {
+  '/espace-client': 'M3 3h7v9H3z M14 3h7v5h-7z M14 12h7v9h-7z M3 16h7v5H3z',
+  '/espace-client/contrats': 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
+  '/espace-client/devis': 'M6 3h9l4 4v14H6z M14 3v5h5 M9 13h6 M9 17h6',
+  '/espace-client/documents': 'M3 6h6l2 2h10v11H3z',
+  '/espace-client/factures': 'M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6',
+  '/espace-client/sinistres': 'M12 4l9 16H3z M12 10v4 M12 17h.01',
+  '/espace-client/mon-compte': 'M12 12a4 4 0 100-8 4 4 0 000 8z M4 21c0-4 4-6 8-6s8 2 8 6',
+};
+const ICONE_PAR_DEFAUT = 'M5 12h14';
 
 /**
  * US-18 : cadre des pages de l'espace client. En-tête (logo ; initiales, prénom et nom, « Se déconnecter »),
@@ -53,6 +65,9 @@ export class CadreEspace {
     return identite ? initiales(identite.prenom, identite.nom) : '';
   });
 
+  /** Bouton « Déclarer un sinistre » du bas de la barre : seulement si la fonction est livrée. */
+  protected readonly adresseSinistre = computed(() => adresseSiLivree('declarerSinistre'));
+
   protected readonly navigation = computed(() => {
     this.connexion.droitsClient();
     const profil = this.connexion.profilClient() ?? '';
@@ -88,6 +103,10 @@ export class CadreEspace {
     rubrique: 'CONTRATS' | 'DEVIS' | 'DOCUMENTS' | 'SINISTRES' | 'COMPTES_UTILISATEURS' | 'PROFILS',
   ): boolean {
     return this.connexion.aLeDroit(rubrique, 'CONSULTER');
+  }
+
+  protected icone(adresse: string): string {
+    return ICONES[adresse] ?? ICONE_PAR_DEFAUT;
   }
 
   protected estInterne(): boolean {

@@ -184,13 +184,42 @@ describe('CadreEspace : en-tête et barre latérale (US-18, maquette ; US-04)', 
       expect(page.querySelector('.interne__titre')?.textContent).toBe('Espace interne');
       expect(liens('.interne')).toEqual(['Dossiers clients', 'Gérer les profils', 'Journal des accès refusés']);
       expect(liens('.barre__navigation')).not.toContain('Dossiers clients');
-      expect(page.querySelector('.barre')?.lastElementChild?.classList).toContain('interne');
+      // Refonte : le bas de la barre (sinistre, identité) vient après le bloc interne.
+      expect(page.querySelector('.barre__defilement')?.lastElementChild?.classList).toContain('interne');
     });
 
     it('le gestionnaire voit les dossiers clients mais pas la gestion des profils', () => {
       afficherAvec('GESTIONNAIRE', ['COMPTES_UTILISATEURS:CONSULTER']);
 
       expect(liens('.interne')).toEqual(['Dossiers clients']);
+    });
+  });
+
+  describe('refonte : accessibilité et bas de barre', () => {
+    it('le lien « Aller au contenu » est le premier élément et vise la zone principale', () => {
+      afficherAvec('ASSURE', ['CONTRATS:CONSULTER']);
+      http.expectOne(URL_TABLEAU).flush({ prenom: 'Ines', nom: 'Brahimi' });
+
+      const evitement = page.querySelector('a')!;
+      expect(evitement.textContent?.trim()).toBe('Aller au contenu');
+      expect(evitement.getAttribute('href')).toBe('#contenu');
+      expect(page.querySelector('main#contenu')).not.toBeNull();
+    });
+
+    it('« Déclarer un sinistre » est dans le bas de la barre pour qui a le droit Sinistres', () => {
+      afficherAvec('ASSURE', ['CONTRATS:CONSULTER', 'SINISTRES:CONSULTER']);
+      http.expectOne(URL_TABLEAU).flush({ prenom: 'Ines', nom: 'Brahimi' });
+
+      const bouton = page.querySelector('.barre__bas .barre__sinistre');
+      expect(bouton?.textContent?.trim()).toBe('Déclarer un sinistre');
+      expect(bouton?.getAttribute('href')).toBe('/espace-client/sinistres/declarer');
+    });
+
+    it('sans le droit Sinistres, pas de bouton « Déclarer un sinistre »', () => {
+      afficherAvec('ASSURE', ['CONTRATS:CONSULTER']);
+      http.expectOne(URL_TABLEAU).flush({ prenom: 'Ines', nom: 'Brahimi' });
+
+      expect(page.querySelector('.barre__sinistre')).toBeNull();
     });
   });
 });

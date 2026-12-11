@@ -1,0 +1,141 @@
+:host {
+  display: block;
+}
+
+.ligne {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 16px;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto auto 20px;
+  align-items: center;
+  gap: 8px 14px;
+  border: 1px solid var(--bordure-claire);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--texte);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--rose);
+  }
+
+  // Ligne ouverte : fond rose, filet rouge et coche (pas la couleur seule).
+  &--choisie {
+    background: var(--rose);
+    border-color: var(--rouge);
+    box-shadow: inset 4px 0 0 var(--rouge);
+  }
+
+  &__icone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #fbe4e1;
+    color: var(--rose-texte);
+
+    svg {
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  &__texte {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  &__titre {
+    font-size: 16px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  &__detail {
+    color: var(--texte-doux);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  &__prix {
+    white-space: nowrap;
+
+    strong {
+      font-size: 16px;
+    }
+
+    span {
+      color: var(--texte-doux);
+      font-size: 14px;
+    }
+  }
+
+  // Mode lien : deux informations au milieu sur grand écran, masquées sous 900 px.
+  &__info {
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  &__info-libelle {
+    color: var(--texte-doux);
+    font-size: 13px;
+  }
+
+  &__info-valeur {
+    font-size: 15px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  @media (width >= 900px) {
+    &--infos {
+      grid-template-columns: 44px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto auto 20px;
+    }
+
+    &--infos &__info {
+      display: flex;
+    }
+
+    // La formule est déjà dans la colonne dédiée : pas de doublon dans le détail.
+    &--infos &__formule-detail {
+      display: none;
+    }
+  }
+
+  &__coche-vide {
+    width: 20px;
+  }
+
+  &__coche {
+    fill: none;
+    stroke: var(--rouge);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  // Mobile : statut et prix passent sous le titre.
+  @media (width < 700px) {
+    grid-template-columns: 44px minmax(0, 1fr) 20px;
+
+    iard-badge-statut,
+    &__prix {
+      grid-column: 2;
+      justify-self: start;
+    }
+  }
+}

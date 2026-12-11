@@ -1,0 +1,55 @@
+@let c = contrat();
+
+<ng-template #contenu>
+  <span class="ligne__icone" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="22" height="22" focusable="false"><path [attr.d]="icone()" /></svg>
+  </span>
+  <span class="ligne__texte">
+    <span class="ligne__titre"><iard-texte-plaque [texte]="titre()" /></span>
+    <span class="ligne__detail">
+      {{ LIBELLES_PRODUIT[c.produit] }} ·
+      @if (c.formule) {
+        <span class="ligne__formule-detail">Formule {{ libelleFormule(c.formule) }} ·</span>
+      }
+      N° {{ c.numero }}
+    </span>
+  </span>
+  @if (adresse()) {
+    <!-- Grand écran, mode lien : prochaine échéance et formule au milieu de la ligne -->
+    <span class="ligne__info">
+      <span class="ligne__info-libelle">Prochaine échéance</span>
+      <span class="ligne__info-valeur">{{ c.dateEcheance ? formaterDate(c.dateEcheance) : '—' }}</span>
+    </span>
+    <span class="ligne__info">
+      <span class="ligne__info-libelle">Formule</span>
+      <span class="ligne__info-valeur">{{ c.formule ? libelleFormule(c.formule) : '—' }}</span>
+    </span>
+  }
+  <iard-badge-statut [statut]="c.statut" />
+  <span class="ligne__prix"><strong>{{ formaterPrix(c.cotisationMensuelle) }}&#160;€</strong><span>/mois</span></span>
+  @if (selectionne()) {
+    <svg class="ligne__coche" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  } @else {
+    <span class="ligne__coche-vide"></span>
+  }
+</ng-template>
+
+@if (adresse(); as lien) {
+  <!-- Mode lien : la ligne ouvre la fiche du contrat (tableau de bord) -->
+  <a class="ligne ligne--infos" [routerLink]="lien">
+    <ng-container [ngTemplateOutlet]="contenu" />
+  </a>
+} @else {
+  <!-- Mode choix : la ligne ouvre l'aperçu à côté (Mes contrats) -->
+  <button
+    type="button"
+    class="ligne"
+    [class.ligne--choisie]="selectionne()"
+    [attr.aria-pressed]="selectionne()"
+    (click)="choisir.emit(c)"
+  >
+    <ng-container [ngTemplateOutlet]="contenu" />
+  </button>
+}

@@ -108,6 +108,7 @@
 }
 
 .badge--souscrit {
-  border-color: #1f6b3a;
-  color: #1f6b3a;
+  border-color: transparent;
+  background: var(--gris-fini-fond);
+  color: var(--gris-fini-texte);
 }

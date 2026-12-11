@@ -1,22 +1,15 @@
-<header class="entete">
-  <div class="entete__ligne">
-    <a class="logo" routerLink="/" aria-label="Assur'Easy, accueil">
-      <img class="logo__icone" src="favicon.png" alt="" width="36" height="36" />
-      <span class="logo__nom serif">Assur'Easy</span>
-    </a>
-    <div class="compte">
-      @if (initiales()) {
-        <span class="compte__initiales" aria-hidden="true">{{ initiales() }}</span>
-      }
-      <span class="compte__nom">{{ nomAffiche() }}</span>
-      <button type="button" class="compte__deconnexion" (click)="seDeconnecter()">Se déconnecter</button>
-    </div>
-  </div>
-</header>
+<a class="lien-evitement" href="#contenu">Aller au contenu</a>
 
 <div class="cadre">
-  <!-- RG5 : barre latérale à gauche sur ordinateur, au-dessus du contenu sur mobile -->
-  <aside class="barre">
+  <!-- RG5 : barre latérale bordeaux pleine hauteur à gauche sur ordinateur, au-dessus du contenu sur mobile -->
+  <aside class="barre sur-fonce">
+    <a class="logo barre__logo" routerLink="/" aria-label="Assur'Easy, accueil">
+      <img class="logo__icone" src="favicon.png" alt="" width="40" height="40" />
+      <span class="logo__nom serif">Assur'Easy</span>
+    </a>
+
+    <!-- Zone défilante : la navigation défile si la fenêtre est basse, le bas de la barre reste visible -->
+    <div class="barre__defilement">
     <nav class="barre__navigation" aria-label="Mon espace">
       <ul class="barre__liste">
         @for (entree of navigation(); track entree.adresse) {
@@ -26,8 +19,12 @@
               [routerLink]="entree.adresse"
               [class.barre__lien--actif]="estActif(entree.adresse, entree.exacte)"
               [attr.aria-current]="estActif(entree.adresse, entree.exacte) ? 'page' : null"
-              >{{ entree.libelle }}</a
             >
+              <svg class="barre__icone" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+                <path [attr.d]="icone(entree.adresse)" />
+              </svg>
+              {{ entree.libelle }}
+            </a>
           </li>
         }
       </ul>
@@ -52,10 +49,28 @@
         </ul>
       </nav>
     }
+
+    </div>
+
+    <!-- Bas de la barre : déclaration de sinistre, puis identité et déconnexion -->
+    <div class="barre__bas">
+      @if (adresseSinistre() && peut('SINISTRES')) {
+        <a class="barre__sinistre" [routerLink]="adresseSinistre()">Déclarer un sinistre</a>
+      }
+      <div class="compte">
+        @if (initiales()) {
+          <span class="compte__initiales" aria-hidden="true">{{ initiales() }}</span>
+        }
+        <div class="compte__texte">
+          <span class="compte__nom">{{ nomAffiche() }}</span>
+          <button type="button" class="compte__deconnexion" (click)="seDeconnecter()">Se déconnecter</button>
+        </div>
+      </div>
+    </div>
   </aside>
 
   <!-- Gabarit de route : la page de l'espace s'affiche ici (routes enfants de /espace-client, /back-office, /admin) -->
-  <main class="contenu">
+  <main id="contenu" class="contenu" tabindex="-1">
     <router-outlet />
   </main>
 </div>
