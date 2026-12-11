@@ -66,6 +66,20 @@ import { Component, input } from '@angular/core';
       &--plein &__detail {
         color: #fff;
       }
+
+      // Petit écran (cartes sur 2 colonnes) : valeur plus petite, libellé et détail peuvent passer à la ligne.
+      @media (width < 700px) {
+        padding: 12px 14px;
+
+        &__valeur {
+          font-size: 22px;
+        }
+
+        &__libelle,
+        &__detail {
+          white-space: normal;
+        }
+      }
     }
   `,
 })

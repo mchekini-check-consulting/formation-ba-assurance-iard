@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -30,6 +30,7 @@ const ICONE_PAR_DEFAUT = 'M5 12h14';
 @Component({
   selector: 'iard-cadre-espace',
   imports: [RouterLink, RouterOutlet],
+  host: { '(document:keydown.escape)': 'fermerAvecEchap()' },
   templateUrl: './cadre-espace.html',
   styleUrl: './cadre-espace.scss',
 })
@@ -40,6 +41,10 @@ export class CadreEspace {
   private readonly router = inject(Router);
 
   protected readonly profil = this.connexion.profilClient;
+
+  /** Petit écran : tiroir de navigation ouvert ou fermé (sans effet au-dessus de 900 px, où la barre est toujours visible). */
+  protected readonly menuOuvert = signal(false);
+  private readonly boutonMenu = viewChild<ElementRef<HTMLButtonElement>>('boutonMenu');
 
   /** Adresse de la page affichée, sans paramètres (pour mettre en évidence le lien actif). */
   private readonly adresse = toSignal(
@@ -103,6 +108,28 @@ export class CadreEspace {
     rubrique: 'CONTRATS' | 'DEVIS' | 'DOCUMENTS' | 'SINISTRES' | 'COMPTES_UTILISATEURS' | 'PROFILS',
   ): boolean {
     return this.connexion.aLeDroit(rubrique, 'CONSULTER');
+  }
+
+  protected basculerMenu(): void {
+    this.menuOuvert.update((ouvert) => !ouvert);
+  }
+
+  /** Ferme le tiroir et renvoie le focus au bouton « Menu ». */
+  protected fermerMenu(): void {
+    if (!this.menuOuvert()) return;
+    this.menuOuvert.set(false);
+    this.boutonMenu()?.nativeElement.focus();
+  }
+
+  protected fermerAvecEchap(): void {
+    this.fermerMenu();
+  }
+
+  /** Un clic sur un lien du tiroir (navigation, sinistre, bloc interne) le ferme. */
+  protected surClicDansLaBarre(evenement: Event): void {
+    if ((evenement.target as HTMLElement).closest('a')) {
+      this.fermerMenu();
+    }
   }
 
   protected icone(adresse: string): string {

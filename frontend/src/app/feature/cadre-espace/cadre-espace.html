@@ -1,8 +1,27 @@
 <a class="lien-evitement" href="#contenu">Aller au contenu</a>
 
+<!-- Sous 900 px : barre fine fixe en haut (logo, bouton Menu) ; la navigation s'ouvre en tiroir sous la barre -->
+<header class="entete-mobile sur-fonce">
+  <a class="logo entete-mobile__logo" routerLink="/" aria-label="Assur'Easy, accueil">
+    <img class="logo__icone" src="favicon.png" alt="" width="32" height="32" />
+    <span class="logo__nom serif">Assur'Easy</span>
+  </a>
+  <button
+    #boutonMenu
+    type="button"
+    class="entete-mobile__menu"
+    aria-controls="barre-laterale"
+    [attr.aria-expanded]="menuOuvert()"
+    (click)="basculerMenu()"
+  >
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path [attr.d]="menuOuvert() ? 'M6 6l12 12 M18 6L6 18' : 'M4 7h16 M4 12h16 M4 17h16'" /></svg>
+    Menu
+  </button>
+</header>
+
 <div class="cadre">
   <!-- RG5 : barre latérale bordeaux pleine hauteur à gauche sur ordinateur, au-dessus du contenu sur mobile -->
-  <aside class="barre sur-fonce">
+  <aside id="barre-laterale" class="barre sur-fonce" [class.barre--ouverte]="menuOuvert()" (click)="surClicDansLaBarre($event)">
     <a class="logo barre__logo" routerLink="/" aria-label="Assur'Easy, accueil">
       <img class="logo__icone" src="favicon.png" alt="" width="40" height="40" />
       <span class="logo__nom serif">Assur'Easy</span>
