@@ -10,7 +10,8 @@
   min-height: 64px;
   padding: 8px 16px;
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto auto 20px;
+  // Même grille proportionnelle sur toutes les lignes d'une liste : icône | nom | statut | prix | coche.
+  grid-template-columns: 44px minmax(200px, 1.6fr) minmax(170px, 1fr) minmax(100px, 0.6fr) 20px;
   align-items: center;
   gap: 8px 14px;
   border: 1px solid var(--bordure-claire);
@@ -71,8 +72,17 @@
     overflow-wrap: anywhere;
   }
 
+  // Statut aligné à gauche de sa colonne : tous les badges commencent à la même position.
+  iard-badge-statut {
+    justify-self: start;
+  }
+
+  // Prix aligné à droite, chiffres de même largeur.
   &__prix {
+    justify-self: end;
+    text-align: right;
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 
     strong {
       font-size: 16px;
@@ -100,12 +110,14 @@
   &__info-valeur {
     font-size: 15px;
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }
 
-  @container (width >= 720px) {
+  // Grande ligne (tableau de bord, grand écran) : colonnes Prochaine échéance et Formule en plus, réparties sur la largeur.
+  @container (width >= 1040px) {
     &--infos {
-      grid-template-columns: 44px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto auto 20px;
+      grid-template-columns: 44px minmax(220px, 1.6fr) minmax(130px, 1fr) minmax(110px, 0.8fr) minmax(190px, 1.1fr) minmax(100px, 0.6fr) 20px;
     }
 
     &--infos &__info {
@@ -130,8 +142,8 @@
     stroke-linejoin: round;
   }
 
-  // Ligne étroite : statut et prix passent sous le titre.
-  @container (width < 520px) {
+  // Ligne étroite (mobile) : nom, puis statut et prix sur la ligne dessous.
+  @container (width < 640px) {
     grid-template-columns: 44px minmax(0, 1fr) 20px;
 
     iard-badge-statut,

@@ -77,15 +77,20 @@
           <p class="carte-contrat__message">{{ contrat.bienAssure }}</p>
         }
       </div>
-      <iard-badge-statut [statut]="contrat.statut" />
       <div class="contrat-factures__echeance">
         @if (prochaineEcheance(contrat); as prochaine) {
           <span class="contrat-factures__etiquette">Prochaine échéance</span>
-          <strong>{{ formaterDate(prochaine.date) }} · {{ formaterPrix(prochaine.montantTtc) }}&#160;€ TTC</strong>
+          <strong>{{ formaterDate(prochaine.date) }}</strong>
         } @else {
           <span class="contrat-factures__etiquette">Aucune échéance à venir</span>
         }
       </div>
+      <iard-badge-statut [statut]="contrat.statut" />
+      <span class="contrat-factures__montant">
+        @if (prochaineEcheance(contrat); as prochaine) {
+          {{ formaterPrix(prochaine.montantTtc) }}&#160;€ TTC
+        }
+      </span>
       <button
         type="button"
         class="bascule"
@@ -107,7 +112,7 @@
         @if (contrat.echeances.length === 0) {
           <p class="carte-contrat__message">Aucune échéance pour ce contrat pour le moment.</p>
         } @else {
-          <ul class="lignes" [attr.aria-label]="'Échéancier du contrat ' + contrat.numero">
+          <ul class="lignes lignes--echeancier" [attr.aria-label]="'Échéancier du contrat ' + contrat.numero">
             @for (echeance of echeancesVisibles(contrat); track echeance.date) {
               <li class="ligne">
                 <span class="ligne__date">{{ formaterDate(echeance.date) }}</span>
@@ -161,7 +166,7 @@
         <!-- AC2 : année de cotisation, d'une date anniversaire à la suivante -->
         @if (contrat.annees.length > 0) {
           <h3>Années de cotisation</h3>
-          <ul class="lignes" [attr.aria-label]="'Années de cotisation du contrat ' + contrat.numero">
+          <ul class="lignes lignes--annees" [attr.aria-label]="'Années de cotisation du contrat ' + contrat.numero">
             @for (annee of contrat.annees; track annee.debut) {
               <li class="ligne">
                 <span class="ligne__date">Du {{ formaterDate(annee.debut) }} au {{ formaterDate(annee.fin) }}</span>
@@ -214,7 +219,7 @@
         @if (contrat.factures.length === 0) {
           <p class="carte-contrat__message">Aucune facture générée pour ce contrat.</p>
         } @else {
-          <ul class="lignes" [attr.aria-label]="'Factures du contrat ' + contrat.numero">
+          <ul class="lignes lignes--factures" [attr.aria-label]="'Factures du contrat ' + contrat.numero">
             @for (facture of contrat.factures; track facture.numero) {
               <li class="ligne">
                 <span class="ligne__date">{{ facture.numero }}</span>

@@ -17,24 +17,85 @@
 
   &__resume {
     display: grid;
-    grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 1fr) 44px;
+    // Même grille proportionnelle sur tous les contrats : nom | prochaine échéance | statut | montant | flèche (44 px).
+    grid-template-columns: minmax(240px, 1.6fr) minmax(160px, 1fr) minmax(200px, 1.1fr) minmax(100px, 0.6fr) 44px;
     align-items: center;
     gap: 8px 16px;
 
-    @media (width < 900px) {
-      grid-template-columns: minmax(0, 1fr) 44px;
+    iard-badge-statut {
+      justify-self: start;
+    }
 
-      iard-badge-statut,
+    // Sous 1100 px : l'échéance passe sous le nom, en deux niveaux alignés d'une ligne à l'autre :
+    // nom + flèche, puis échéance | statut | montant.
+    @media (width < 1100px) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px;
+
+      .contrat-factures__nom {
+        grid-column: 1 / 3;
+        grid-row: 1;
+      }
+
+      .bascule {
+        grid-column: 3;
+        grid-row: 1;
+        justify-self: end;
+      }
+
       .contrat-factures__echeance {
         grid-column: 1;
-        justify-self: start;
+        grid-row: 2;
+      }
+
+      iard-badge-statut {
+        grid-column: 2;
+        grid-row: 2;
+      }
+
+      .contrat-factures__montant {
+        grid-column: 3;
+        grid-row: 2;
+      }
+    }
+
+    // Sous 700 px : nom + flèche, puis échéance + statut, puis montant.
+    @media (width < 700px) {
+      grid-template-columns: minmax(0, 1fr) auto;
+
+      .contrat-factures__nom {
+        grid-column: 1;
       }
 
       .bascule {
         grid-column: 2;
-        grid-row: 1;
+      }
+
+      .contrat-factures__echeance {
+        grid-column: 1;
+        grid-row: 2;
+      }
+
+      iard-badge-statut {
+        grid-column: 2;
+        grid-row: 2;
+        justify-self: end;
+      }
+
+      .contrat-factures__montant {
+        grid-column: 1 / 3;
+        grid-row: 3;
+        justify-self: start;
       }
     }
+  }
+
+  // Montant de la prochaine échéance : aligné à droite, chiffres de même largeur.
+  &__montant {
+    justify-self: end;
+    text-align: right;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   &__nom {
@@ -56,6 +117,7 @@
     flex-direction: column;
     gap: 2px;
     font-size: 14px;
+    font-variant-numeric: tabular-nums;
   }
 
   &__etiquette {
@@ -183,10 +245,14 @@
   &__date {
     min-width: 110px;
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 
+  // Montant aligné à droite, chiffres de même largeur.
   &__montant {
     min-width: 110px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
   }
 
   // Boutons de ligne : contour, 44 px au minimum (jamais plus d'un bouton principal par vue).
@@ -222,6 +288,46 @@
   &__message {
     flex-basis: 100%;
     font-size: 14px;
+  }
+}
+
+// Listes dépliées : mêmes colonnes proportionnelles sur chaque ligne d'une même liste (grand écran), flex sous 700 px.
+@media (width >= 700px) {
+  .lignes--echeancier .ligne {
+    display: grid;
+    grid-template-columns: minmax(110px, 1fr) minmax(110px, 1fr) minmax(110px, 1fr) minmax(0, 1.4fr);
+    gap: 8px 16px;
+  }
+
+  .lignes--annees .ligne {
+    display: grid;
+    grid-template-columns: minmax(200px, 1.4fr) minmax(120px, 1fr) minmax(0, 1.6fr);
+    gap: 8px 16px;
+  }
+
+  .lignes--factures .ligne {
+    display: grid;
+    grid-template-columns: minmax(130px, 1fr) minmax(0, 1.6fr) minmax(120px, 1fr) minmax(140px, 1fr);
+    gap: 8px 16px;
+  }
+
+  .lignes--echeancier .ligne__montant,
+  .lignes--annees .ligne__montant,
+  .lignes--factures .ligne__montant {
+    min-width: 0;
+  }
+
+  .lignes--echeancier .statut-echeance {
+    justify-self: start;
+  }
+
+  .lignes .ligne__action {
+    justify-self: end;
+    margin-left: 0;
+  }
+
+  .lignes .ligne__message {
+    grid-column: 1 / -1;
   }
 }
 
