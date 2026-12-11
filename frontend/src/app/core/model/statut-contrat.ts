@@ -105,3 +105,21 @@ export const STATUTS_CONTRAT: Record<StatutContrat, DescriptionStatut> = {
 export function decrireStatut(statut: string): DescriptionStatut {
   return STATUTS_CONTRAT[statut as StatutContrat] ?? { libelle: statut, ton: 'gris', message: '', actions: ['detail'] };
 }
+
+/** Refonte, « Mes contrats » : onglets de statut. Chaque contrat est dans un seul groupe (les compteurs s'additionnent). */
+export type GroupeStatut = 'cours' | 'atraiter' | 'termines';
+
+/** Même liste que le tableau de bord : statuts qui demandent une action du client. */
+const STATUTS_A_TRAITER_GROUPE: readonly string[] = [
+  'EN_ATTENTE_DE_SIGNATURE',
+  'AVENANT_EN_ATTENTE',
+  'IMPAYE',
+  'SUSPENDU',
+];
+const STATUTS_TERMINES: readonly string[] = ['RESILIATION_EN_COURS', 'RESILIE', 'RENONCE'];
+
+export function groupeStatut(statut: string): GroupeStatut {
+  if (STATUTS_A_TRAITER_GROUPE.includes(statut)) return 'atraiter';
+  if (STATUTS_TERMINES.includes(statut)) return 'termines';
+  return 'cours';
+}

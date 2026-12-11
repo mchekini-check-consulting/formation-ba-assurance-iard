@@ -1,5 +1,7 @@
+// La mise en page suit la largeur de la ligne (et non celle de l'écran) : une liste étroite à côté de l'aperçu empile le statut et le prix.
 :host {
   display: block;
+  container-type: inline-size;
 }
 
 .ligne {
@@ -101,7 +103,7 @@
     overflow-wrap: anywhere;
   }
 
-  @media (width >= 900px) {
+  @container (width >= 720px) {
     &--infos {
       grid-template-columns: 44px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto auto 20px;
     }
@@ -128,8 +130,8 @@
     stroke-linejoin: round;
   }
 
-  // Mobile : statut et prix passent sous le titre.
-  @media (width < 700px) {
+  // Ligne étroite : statut et prix passent sous le titre.
+  @container (width < 520px) {
     grid-template-columns: 44px minmax(0, 1fr) 20px;
 
     iard-badge-statut,

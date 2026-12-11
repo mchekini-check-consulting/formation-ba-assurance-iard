@@ -1,0 +1,72 @@
+@let c = contrat();
+<ng-template #recapitulatif>
+  <dl class="apercu__recap">
+    <div><dt>Contrat n°</dt><dd>{{ c.numero }}</dd></div>
+    @if (c.bienAssure) {
+      <div><dt>{{ c.produit === 'AUTO' ? 'Véhicule assuré' : 'Logement assuré' }}</dt><dd>{{ c.bienAssure }}</dd></div>
+    }
+    @if (c.formule) {
+      <div><dt>Formule</dt><dd>{{ libelleFormule(c.formule) }}</dd></div>
+    }
+    <div><dt>Cotisation</dt><dd>{{ formaterPrix(c.cotisationMensuelle) }}&#160;€ TTC par mois</dd></div>
+    <div><dt>Date d'effet</dt><dd>{{ formaterDate(c.dateEffet) }}</dd></div>
+    @if (c.dateEcheance) {
+      <div><dt>Prochaine échéance</dt><dd>{{ formaterDate(c.dateEcheance) }}</dd></div>
+    }
+    @if (c.dateFin) {
+      <div><dt>Date de fin</dt><dd>{{ formaterDate(c.dateFin) }}</dd></div>
+    }
+  </dl>
+</ng-template>
+
+<section class="apercu" aria-labelledby="apercu-titre">
+  <div class="apercu__entete">
+    <p class="apercu__type">Aperçu du contrat · {{ LIBELLES_PRODUIT[c.produit] }}</p>
+    <h2 id="apercu-titre" class="apercu__titre serif"><iard-texte-plaque [texte]="titre()" /></h2>
+    <iard-badge-statut [statut]="c.statut" />
+  </div>
+
+  <div class="apercu__feuille" aria-live="polite">
+    @switch (etat()) {
+      @case ('chargement') {
+        <p class="apercu__message">Chargement du contrat…</p>
+      }
+      @case ('pdf') {
+        @if (petitEcran()) {
+          <!-- Petit écran : pas de lecteur PDF intégré, un récapitulatif ; le PDF se télécharge ou s'ouvre dans un onglet -->
+          <ng-container [ngTemplateOutlet]="recapitulatif" />
+        } @else {
+          <iframe #cadrePdf class="apercu__pdf" [src]="adressePdf()" [title]="'Contrat ' + c.numero"></iframe>
+        }
+      }
+      @default {
+        <!-- Pas de PDF disponible : récapitulatif des informations du contrat -->
+        <ng-container [ngTemplateOutlet]="recapitulatif" />
+        <p class="apercu__message">Le PDF de ce contrat n'est pas disponible pour le moment.</p>
+      }
+    }
+  </div>
+
+  @if (etat() === 'pdf') {
+    <div class="apercu__boutons">
+      <button type="button" class="btn apercu__bouton" (click)="telecharger()">Télécharger le PDF</button>
+      <button type="button" class="btn btn--contour apercu__bouton" (click)="imprimer()">Imprimer</button>
+    </div>
+  }
+
+  @if (actions().length) {
+    <ul class="apercu__actions" aria-label="Actions sur ce contrat">
+      @for (action of actions(); track action.action) {
+        <li>
+          <a
+            class="apercu__action"
+            [routerLink]="action.lien.commandes"
+            [queryParams]="action.lien.parametres"
+            [fragment]="action.lien.fragment"
+            >{{ action.libelle }}<span aria-hidden="true">›</span></a
+          >
+        </li>
+      }
+    </ul>
+  }
+</section>

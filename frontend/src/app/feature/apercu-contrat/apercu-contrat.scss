@@ -1,0 +1,154 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.apercu {
+  box-sizing: border-box;
+  height: 100%;
+  overflow-y: auto;
+  padding: 20px;
+  border-radius: var(--rayon-carte);
+  background: #fff;
+  box-shadow: 0 2px 12px rgb(35 24 22 / 8%);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  p,
+  h2 {
+    margin: 0;
+  }
+
+  &__entete {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  &__type {
+    color: var(--rouge);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  &__titre {
+    font-size: 24px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  // Feuille : le PDF ou le récapitulatif, sur fond de page.
+  // La feuille prend toute la hauteur restante du panneau.
+  &__feuille {
+    flex: 1 1 auto;
+    min-height: 280px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--beige);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    // Petit écran : récapitulatif, pas de hauteur imposée.
+    @media (width < 900px) {
+      min-height: 0;
+    }
+  }
+
+  &__pdf {
+    flex: 1;
+    width: 100%;
+    min-height: 260px;
+
+    // Sous la liste (petit écran) : hauteur propre, pas celle du panneau.
+    @media (width < 900px) {
+      min-height: 480px;
+    }
+    border: 1px solid var(--bordure);
+    border-radius: 6px;
+    background: #fff;
+  }
+
+  &__recap {
+    margin: 0;
+    padding: 16px;
+    border-radius: 6px;
+    background: #fff;
+    border: 1px solid var(--bordure);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 14px;
+
+    div {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    dt {
+      flex: none;
+      color: var(--texte-doux);
+    }
+
+    dd {
+      margin: 0;
+      font-weight: 600;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__message {
+    color: var(--texte-discret);
+    font-size: 14px;
+  }
+
+  &__entete,
+  &__boutons,
+  &__actions {
+    flex: none;
+  }
+
+  &__boutons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  &__bouton {
+    flex: 1 1 130px;
+  }
+
+  // Actions secondaires en liste, une par ligne.
+  &__actions {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__action {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 0 4px;
+    border-top: 1px solid #efe7e3;
+    color: var(--rouge);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+}
+
+.apercu__actions li:last-child .apercu__action {
+  border-bottom: 1px solid #efe7e3;
+}
