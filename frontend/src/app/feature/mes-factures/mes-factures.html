@@ -1,5 +1,12 @@
 <section class="mes-devis mes-factures" aria-labelledby="mes-factures-titre">
-  <h1 id="mes-factures-titre" class="serif">Mes factures</h1>
+  <div class="mes-devis__entete">
+    <div class="mes-devis__titres">
+      <h1 id="mes-factures-titre" class="serif">Mes factures</h1>
+      @if (donnees() && !donnees()!.aucuneCotisation) {
+        <p class="mes-devis__sous-titre">{{ donnees()!.contrats.length }} contrat{{ donnees()!.contrats.length > 1 ? 's' : '' }}</p>
+      }
+    </div>
+  </div>
 
   @if (chargement()) {
     <p>Chargement de vos factures…</p>
@@ -9,25 +16,99 @@
     <!-- AC4 -->
     <p class="mes-factures__vide">{{ messageAucuneCotisation }}</p>
   } @else {
-    @for (contrat of donnees()!.contrats; track contrat.numero) {
-      <section class="devis-ligne contrat-factures" [id]="ancreContrat(contrat.numero)" [attr.aria-labelledby]="ancreContrat(contrat.numero) + '-titre'">
-        <div class="devis-ligne__entete">
-          <h2 [id]="ancreContrat(contrat.numero) + '-titre'">
-            Contrat {{ contrat.numero }} · {{ libellesProduit[contrat.produit] }}
-          </h2>
-          <iard-badge-statut [statut]="contrat.statut" />
-        </div>
+    <div class="mes-devis__outils">
+      <label class="recherche">
+        <span class="recherche__libelle">Rechercher une facture ou un contrat</span>
+        <input
+          class="recherche__champ"
+          type="search"
+          autocomplete="off"
+          placeholder="Numéro de contrat, de facture, véhicule…"
+          [value]="recherche()"
+          (input)="chercher($event)"
+        />
+      </label>
+    </div>
+    @if (contratsAffiches().length === 0) {
+      <p class="mes-devis__vide">Aucun contrat ne correspond à votre recherche.</p>
+    }
+    <!-- Contrats en cours d'abord : une ligne résumé par contrat, dépliable -->
+    @for (contrat of contratsEnCours(); track contrat.numero) {
+      <ng-container *ngTemplateOutlet="carteContrat; context: { $implicit: contrat }" />
+    }
+
+    <!-- Contrats terminés (résiliés, renoncés, résiliation en cours…) : section repliée par défaut -->
+    @if (contratsTermines().length > 0) {
+      <section class="termines" aria-labelledby="termines-titre">
+        <h2 id="termines-titre" class="termines__titre">
+          <button
+            type="button"
+            class="termines__bascule"
+            [attr.aria-expanded]="terminesOuverts()"
+            aria-controls="termines-liste"
+            (click)="basculerTermines()"
+          >
+            <span>Contrats terminés <span class="termines__compteur">{{ contratsTermines().length }}</span></span>
+            <svg class="bascule__fleche" [class.bascule__fleche--ouverte]="terminesOuverts()" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </h2>
+        @if (terminesOuverts()) {
+          <div id="termines-liste" class="termines__liste">
+            @for (contrat of contratsTermines(); track contrat.numero) {
+              <ng-container *ngTemplateOutlet="carteContrat; context: { $implicit: contrat }" />
+            }
+          </div>
+        }
+      </section>
+    }
+  }
+</section>
+
+<ng-template #carteContrat let-contrat>
+  <section class="devis-ligne contrat-factures" [id]="ancreContrat(contrat.numero)" [attr.aria-labelledby]="ancreContrat(contrat.numero) + '-titre'">
+    <div class="contrat-factures__resume">
+      <div class="contrat-factures__nom">
+        <h2 [id]="ancreContrat(contrat.numero) + '-titre'">
+          Contrat {{ contrat.numero }} · {{ libelleProduit(contrat) }}
+        </h2>
         @if (contrat.bienAssure) {
           <p class="carte-contrat__message">{{ contrat.bienAssure }}</p>
         }
+      </div>
+      <iard-badge-statut [statut]="contrat.statut" />
+      <div class="contrat-factures__echeance">
+        @if (prochaineEcheance(contrat); as prochaine) {
+          <span class="contrat-factures__etiquette">Prochaine échéance</span>
+          <strong>{{ formaterDate(prochaine.date) }} · {{ formaterPrix(prochaine.montantTtc) }}&#160;€ TTC</strong>
+        } @else {
+          <span class="contrat-factures__etiquette">Aucune échéance à venir</span>
+        }
+      </div>
+      <button
+        type="button"
+        class="bascule"
+        [attr.aria-expanded]="ouvert(contrat.numero)"
+        [attr.aria-controls]="ancreContrat(contrat.numero) + '-corps'"
+        [attr.aria-label]="(ouvert(contrat.numero) ? 'Replier' : 'Déplier') + ' le contrat ' + contrat.numero"
+        (click)="basculer(contrat.numero)"
+      >
+        <svg class="bascule__fleche" [class.bascule__fleche--ouverte]="ouvert(contrat.numero)" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+          <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+    </div>
 
+    @if (ouvert(contrat.numero)) {
+      <div class="contrat-factures__corps" [id]="ancreContrat(contrat.numero) + '-corps'">
         <!-- AC1 : échéancier, du plus récent au plus ancien -->
         <h3>Échéancier</h3>
         @if (contrat.echeances.length === 0) {
           <p class="carte-contrat__message">Aucune échéance pour ce contrat pour le moment.</p>
         } @else {
           <ul class="lignes" [attr.aria-label]="'Échéancier du contrat ' + contrat.numero">
-            @for (echeance of contrat.echeances; track echeance.date) {
+            @for (echeance of echeancesVisibles(contrat); track echeance.date) {
               <li class="ligne">
                 <span class="ligne__date">{{ formaterDate(echeance.date) }}</span>
                 <span class="ligne__montant">{{ formaterPrix(echeance.montantTtc) }}&#160;€ TTC</span>
@@ -40,7 +121,7 @@
                     @if (facture.documentId !== null) {
                       <button
                         type="button"
-                        class="ligne__action ligne__action--secondaire"
+                        class="ligne__action"
                         [attr.aria-label]="'Télécharger la facture ' + facture.numero + ' de l\'échéance du ' + formaterDate(echeance.date)"
                         (click)="telecharger(facture)"
                       >
@@ -65,6 +146,16 @@
               </li>
             }
           </ul>
+          @if (echeancesMasquees(contrat) > 0 || toutVoir()[contrat.numero]) {
+            <button
+              type="button"
+              class="contrat-factures__voir-tout"
+              [attr.aria-expanded]="!!toutVoir()[contrat.numero]"
+              (click)="basculerEcheancier(contrat.numero)"
+            >
+              {{ toutVoir()[contrat.numero] ? "Réduire l'échéancier" : "Voir tout l'échéancier" }}
+            </button>
+          }
         }
 
         <!-- AC2 : année de cotisation, d'une date anniversaire à la suivante -->
@@ -80,7 +171,7 @@
                     @if (facture.documentId !== null) {
                       <button
                         type="button"
-                        class="ligne__action ligne__action--secondaire"
+                        class="ligne__action"
                         [attr.aria-label]="'Télécharger la facture ' + facture.numero + ' de l\'année du ' + formaterDate(annee.debut)"
                         (click)="telecharger(facture)"
                       >
@@ -111,7 +202,7 @@
 
         @if (messagesContrat()[contrat.numero]?.texte; as texte) {
           <p
-            [class]="messagesContrat()[contrat.numero].succes ? 'mes-factures__succes' : 'mes-devis__erreur'"
+            [class]="messagesContrat()[contrat.numero].succes ? 'mes-devis__succes' : 'mes-devis__erreur'"
             role="status"
           >
             {{ texte }}
@@ -132,7 +223,7 @@
                 @if (facture.documentId !== null) {
                   <button
                     type="button"
-                    class="ligne__action ligne__action--secondaire"
+                    class="ligne__action"
                     [attr.aria-label]="'Télécharger la facture ' + facture.numero"
                     (click)="telecharger(facture)"
                   >
@@ -148,7 +239,7 @@
             }
           </ul>
         }
-      </section>
+      </div>
     }
-  }
-</section>
+  </section>
+</ng-template>

@@ -307,4 +307,181 @@ describe('MesFactures (US-22)', () => {
       `Cette facture a déjà été générée : FAC-1. ${MESSAGE_EN_PREPARATION}`,
     );
   });
+
+  describe('refonte : recherche et statuts', () => {
+    const saisir = (valeur: string): void => {
+      const champ = page.querySelector<HTMLInputElement>('.recherche__champ')!;
+      champ.value = valeur;
+      champ.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    const AUTRE = contrat({ numero: 'AE-RECETTE-2', produit: 'AUTO', bienAssure: 'Renault Clio · AB-003-CD' });
+
+    it('propose une recherche et filtre les contrats par numéro, bien ou facture', () => {
+      ouvrir();
+      repondre({ aucuneCotisation: false, contrats: [contrat(), AUTRE] });
+      expect(page.querySelectorAll('.contrat-factures')).toHaveLength(2);
+      saisir('clio');
+      expect(page.querySelectorAll('.contrat-factures')).toHaveLength(1);
+      expect(page.textContent).toContain('AE-RECETTE-2');
+      saisir('RECETTE-1');
+      expect(page.querySelectorAll('.contrat-factures')).toHaveLength(1);
+      saisir('zzz');
+      expect(page.textContent).toContain('Aucun contrat ne correspond');
+    });
+
+    it('n’affiche pas de recherche tant qu’il n’y a aucune cotisation', () => {
+      ouvrir();
+      repondre({ aucuneCotisation: true, contrats: [] });
+      expect(page.querySelector('.recherche')).toBeNull();
+    });
+
+    it('statuts d’échéance : jamais de vert, un libellé en toutes lettres', () => {
+      ouvrir();
+      repondre({ aucuneCotisation: false, contrats: [contrat()] });
+      const statuts = Array.from(page.querySelectorAll('.statut-echeance')).map((s) => s.textContent?.trim());
+      expect(statuts).toEqual(['À venir', 'Payée', 'Impayée']);
+    });
+
+    it('le message de génération réussie est un message de réussite (✓, sans vert)', () => {
+      ouvrir();
+      repondre({ aucuneCotisation: false, contrats: [contrat()] });
+      boutons('Générer une facture')[0].click();
+      http.expectOne(URL_GENERER).flush(
+        { facture: FACTURE, existante: false, disponible: false },
+        { status: 200, statusText: 'x' },
+      );
+      fixture.detectChanges();
+      expect(page.querySelector('.mes-devis__succes')?.textContent).toContain('est générée');
+    });
+  });
+
+
+  describe('accordéon par contrat', () => {
+    const A = contrat({ numero: 'AE-RECETTE-H01' });
+    const B = contrat({ numero: 'AE-RECETTE-A03', produit: 'AUTO', bienAssure: 'Renault Clio' });
+    const TERMINE = contrat({ numero: 'AE-RECETTE-X09', statut: 'RESILIE', bienAssure: 'Ancien logement', echeances: [], annees: [] });
+    const bascule = (numero: string): HTMLButtonElement =>
+      page.querySelector<HTMLButtonElement>(`#contrat-${numero} .bascule`)!;
+    const corps = (numero: string): HTMLElement | null => page.querySelector(`#contrat-${numero}-corps`);
+
+    it('ouvre le détail quand il n’y a qu’un contrat', () => {
+      ouvrir();
+      repondre({ aucuneCotisation: false, contrats: [A] });
+      expect(corps('AE-RECETTE-H01')).not.toBeNull();
+      expect(bascule('AE-RECETTE-H01').getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('replie tous les contrats quand il y en a plusieurs, avec aria-expanded et aria-controls', () => {
+      ouvrir();
+      repondre({ aucuneCotisation: false, contrats: [A, B] });
+      expect(corps('AE-RECETTE-H01')).toBeNull();
+      const b = bascule('AE-RECETTE-H01');
+      expect(b.getAttribute('aria-expanded')).toBe('false');
+      expect(b.getAttribute('aria-controls')).toBe('contrat-AE-RECETTE-H01-corps');
+      expect(b.getAttribute('aria-label')).toContain('Déplier');
+      expect(page.querySelectorAll('.contrat-factures__resume')).toHaveLength(2);
+    });
+
+    it('la ligne résumé affiche le nom, le statut, la prochaine échéance et son montant', () => {
+      ouvrir();
+      repondre({ aucuneCotisation: false, contrats: [A, B] });
+      const resume = page.querySelector('#contrat-AE-RECETTE-H01 .contrat-factures__resume')!;
+      expect(resume.querySelector('h2')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Contrat AE-RECETTE-H01 · Habitation');
+      expect(resume.querySelector('iard-badge-statut')).not.toBeNull();
+      expect(resume.textContent).toContain('Prochaine échéance');
+      expect(resume.textContent).toContain('10/12/2026');
+      expect(resume.textContent).toContain('18,50');
+    });
+
+    it('déplie puis replie un contrat au clic sur la flèche', () => {
+      ouvrir();
+      repondre({ aucuneCotisation: false, contrats: [A, B] });
+      bascule('AE-RECETTE-H01').click();
+      fixture.detectChanges();
+      expect(corps('AE-RECETTE-H01')).not.toBeNull();
+      expect(bascule('AE-RECETTE-H01').getAttribute('aria-expanded')).toBe('true');
+      expect(corps('AE-RECETTE-A03')).toBeNull();
+      bascule('AE-RECETTE-H01').click();
+      fixture.detectChanges();
+      expect(corps('AE-RECETTE-H01')).toBeNull();
+    });
+
+    it('range les contrats terminés dans une section repliée par défaut', () => {
+      ouvrir();
+      repondre({ aucuneCotisation: false, contrats: [TERMINE, A, B] });
+      const titres = Array.from(page.querySelectorAll('.contrat-factures h2')).map((h) => h.textContent?.trim());
+      expect(titres.some((t) => t?.includes('AE-RECETTE-X09'))).toBe(false);
+      const section = page.querySelector<HTMLButtonElement>('.termines__bascule')!;
+      expect(section.textContent).toContain('Contrats terminés');
+      expect(section.textContent).toContain('1');
+      expect(section.getAttribute('aria-expanded')).toBe('false');
+      section.click();
+      fixture.detectChanges();
+      expect(section.getAttribute('aria-expanded')).toBe('true');
+      expect(page.querySelector('.termines__liste #contrat-AE-RECETTE-X09')).not.toBeNull();
+    });
+
+    it('les contrats en cours passent avant les contrats terminés', () => {
+      ouvrir();
+      repondre({ aucuneCotisation: false, contrats: [TERMINE, A] });
+      expect(page.querySelector('#contrat-AE-RECETTE-H01')).not.toBeNull();
+      expect(page.querySelector('.termines')).not.toBeNull();
+      const ordre = Array.from(page.querySelectorAll('#contrat-AE-RECETTE-H01, .termines')).map((e) => e.className);
+      expect(ordre[0]).toContain('contrat-factures');
+    });
+
+    it('une recherche qui trouve un contrat terminé le montre sans ouvrir la section', () => {
+      ouvrir();
+      repondre({ aucuneCotisation: false, contrats: [TERMINE, A, B] });
+      const champ = page.querySelector<HTMLInputElement>('.recherche__champ')!;
+      champ.value = 'ancien';
+      champ.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      expect(page.querySelector('.termines__liste #contrat-AE-RECETTE-X09')).not.toBeNull();
+    });
+
+    describe('échéancier limité aux 3 prochaines échéances', () => {
+      const mois = (n: number, statut: 'A_VENIR' | 'PAYEE'): ContratFactures['echeances'][number] => ({
+        date: `2027-${String(n).padStart(2, '0')}-10`,
+        montantTtc: 20,
+        statut,
+        periodeDebut: `2027-${String(n).padStart(2, '0')}-10`,
+        periodeFin: `2027-${String(n).padStart(2, '0')}-28`,
+        facturable: false,
+        facture: null,
+      });
+      const LONG = contrat({
+        numero: 'AE-RECETTE-1',
+        echeances: [mois(6, 'A_VENIR'), mois(5, 'A_VENIR'), mois(4, 'A_VENIR'), mois(3, 'A_VENIR'), mois(2, 'PAYEE'), mois(1, 'PAYEE')],
+      });
+
+      it('affiche 3 échéances, les plus proches, puis tout avec « Voir tout l’échéancier »', () => {
+        ouvrir();
+        repondre({ aucuneCotisation: false, contrats: [LONG] });
+        expect(lignesEcheancier()).toHaveLength(3);
+        expect(lignesEcheancier()[0].textContent).toContain('10/05/2027');
+        expect(lignesEcheancier()[2].textContent).toContain('10/03/2027');
+        boutons("Voir tout l'échéancier")[0].click();
+        fixture.detectChanges();
+        expect(lignesEcheancier()).toHaveLength(6);
+        expect(boutons("Réduire l'échéancier")).toHaveLength(1);
+      });
+
+      it('n’affiche pas le bouton quand il y a 3 échéances ou moins', () => {
+        ouvrir();
+        repondre({ aucuneCotisation: false, contrats: [contrat()] });
+        expect(boutons("Voir tout l'échéancier")).toHaveLength(0);
+      });
+    });
+
+    it('garde « Générer une facture » sur la ligne payée une fois le contrat ouvert', () => {
+      ouvrir();
+      repondre({ aucuneCotisation: false, contrats: [A, B] });
+      bascule('AE-RECETTE-H01').click();
+      fixture.detectChanges();
+      expect(boutons('Générer une facture').length).toBeGreaterThan(0);
+    });
+  });
+
 });

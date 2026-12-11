@@ -16,16 +16,20 @@
     } @else {
       <ul class="mes-devis__liste">
         @for (sinistre of sinistres; track sinistre.id) {
-          <li class="devis-ligne">
-            <div class="devis-ligne__entete">
+          <li class="devis-ligne sinistre-ligne">
+            <div class="sinistre-ligne__tete">
               <h2>{{ sinistre.libelleType }}</h2>
               @if (sinistre.statut === 'BROUILLON') {
                 <span class="badge-brouillon">Brouillon</span>
+                <a class="btn btn--contour btn--ligne sinistre-ligne__action" [routerLink]="lienReprise(sinistre)">Reprendre</a>
               } @else {
-                <span class="badge-brouillon">Déclaré</span>
+                <span class="badge-brouillon badge-brouillon--declare">Déclaré</span>
+                @if (sinistre.piecesManquantes) {
+                  <a class="btn btn--contour btn--ligne sinistre-ligne__action" [routerLink]="lienReprise(sinistre)">Compléter mes justificatifs</a>
+                }
               }
             </div>
-            <p>
+            <p class="sinistre-ligne__details">
               {{ LIBELLES_PRODUIT[sinistre.produit] }} {{ sinistre.numeroContrat }}
               @if (sinistre.numero) {
                 · Dossier {{ sinistre.numero }}
@@ -38,16 +42,10 @@
               <p class="sinistre__note">
                 Brouillon sans valeur de déclaration, conservé jusqu’au {{ dateFrancaise(sinistre.brouillonExpireLe) }}.
               </p>
-              <div class="sinistre__actions">
-                <a class="btn" [routerLink]="lienReprise(sinistre)">Reprendre</a>
-              </div>
             } @else {
               <p class="sinistre__note">Déclaré le {{ dateFrancaise(sinistre.declareLe) }}.</p>
               @if (sinistre.piecesManquantes) {
                 <p class="sinistre__message">Des justificatifs obligatoires restent à déposer.</p>
-                <div class="sinistre__actions">
-                  <a class="btn btn--contour" [routerLink]="lienReprise(sinistre)">Compléter mes justificatifs</a>
-                </div>
               }
             }
           </li>

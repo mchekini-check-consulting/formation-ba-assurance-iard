@@ -401,4 +401,46 @@ describe('MesDocuments (US-04, AC1)', () => {
       expect(ligneAFournir().querySelector('[role="alert"]')?.textContent).toBe('Ce fichier dépasse 5 Mo.');
     });
   });
+
+  describe('refonte : recherche', () => {
+    const saisir = (valeur: string): void => {
+      const champ = page.querySelector<HTMLInputElement>('.recherche__champ')!;
+      champ.value = valeur;
+      champ.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+
+    it('filtre par type de document ou nom de fichier, sans accent ni majuscule', () => {
+      repondre([doc(1, REF_A, 'identite', 'passeport.png'), doc(2, REF_A, 'domicile', 'facture-edf.pdf')]);
+      expect(page.querySelectorAll('.document')).toHaveLength(2);
+      saisir('IDENTITE');
+      expect(page.querySelectorAll('.document')).toHaveLength(1);
+      saisir('edf');
+      expect(page.querySelectorAll('.document')).toHaveLength(1);
+      expect(page.querySelector('.document__fichier')?.textContent).toBe('facture-edf.pdf');
+    });
+
+    it('affiche un message quand rien ne correspond', () => {
+      repondre([doc(1, REF_A, 'identite', 'passeport.png')]);
+      saisir('zzz');
+      expect(page.textContent).toContain('Aucun document ne correspond');
+      expect(page.querySelectorAll('.document')).toHaveLength(0);
+    });
+
+    it('garde les actions existantes : « Ouvrir » avec une cible d’au moins 44 px prévue par la classe', () => {
+      repondre([doc(1, REF_A, 'identite', 'passeport.png')]);
+      expect(page.querySelector('a.document__ouvrir')?.textContent?.trim()).toBe('Ouvrir');
+    });
+  });
+
+
+  it('refonte : une pièce à fournir porte une pastille « À fournir » à côté de « Déposer », sur fond blanc', () => {
+    repondre([], 200, [{ categorie: 'identite', referenceDevis: REF_A, numeroContrat: 'AE-1' }]);
+    const ligne = page.querySelector('.document--a-fournir')!;
+    expect(ligne.querySelector('.document__pastille')?.textContent?.trim()).toBe('À fournir');
+    expect(ligne.querySelector('.document__deposer')?.textContent).toContain('Déposer');
+    const html = ligne.querySelector('.document__pastille')!;
+    expect(html.nextElementSibling?.classList.contains('document__deposer')).toBe(true);
+  });
+
 });

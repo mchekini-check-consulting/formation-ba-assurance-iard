@@ -6,17 +6,10 @@ import { GroupeStatut, decrireStatut, groupeStatut } from '../../core/model/stat
 import { ContratService } from '../../core/service/contrat.service';
 import { ApercuContrat } from '../apercu-contrat/apercu-contrat';
 import { LigneContrat } from '../ligne-contrat/ligne-contrat';
+import { normaliser } from '../../core/model/recherche';
 
 type OngletStatut = 'tous' | GroupeStatut;
 type FiltreType = 'tous' | Produit;
-
-/** Sans accent ni majuscule : « Sérénité » se trouve avec « serenite ». */
-function normaliser(texte: string): string {
-  return texte
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase();
-}
 
 /**
  * US-04, AC1 / US-18 : les contrats habitation et auto du client connecté, et seulement les siens. Refonte : liste en

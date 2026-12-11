@@ -12,7 +12,7 @@ import { SinistreService } from '../../core/service/sinistre.service';
 @Component({
   selector: 'iard-mes-sinistres',
   imports: [RouterLink],
-  styleUrls: ['../mes-devis/mes-devis.scss', '../sinistre-commun/sinistre.scss'],
+  styleUrls: ['../mes-devis/mes-devis.scss', '../sinistre-commun/sinistre.scss', './mes-sinistres.scss'],
   templateUrl: './mes-sinistres.html',
 })
 export class MesSinistres {

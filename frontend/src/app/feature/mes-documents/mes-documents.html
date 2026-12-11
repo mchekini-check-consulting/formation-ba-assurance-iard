@@ -1,5 +1,9 @@
 <section class="mes-devis" aria-labelledby="mes-documents-titre">
-  <h1 id="mes-documents-titre" class="serif">Mes documents</h1>
+  <div class="mes-devis__entete">
+    <div class="mes-devis__titres">
+      <h1 id="mes-documents-titre" class="serif">Mes documents</h1>
+    </div>
+  </div>
 
   @if (chargement()) {
     <p>Chargement de vos documents…</p>
@@ -8,9 +12,25 @@
   } @else if (aucunDocument()) {
     <p>Vous n'avez pas encore déposé de document.</p>
   } @else {
+    <div class="mes-devis__outils">
+      <label class="recherche">
+        <span class="recherche__libelle">Rechercher un document</span>
+        <input
+          class="recherche__champ"
+          type="search"
+          autocomplete="off"
+          placeholder="Type, nom du fichier, numéro de contrat…"
+          [value]="recherche()"
+          (input)="chercher($event)"
+        />
+      </label>
+    </div>
+    @if (rienNeCorrespond()) {
+      <p class="mes-devis__vide">Aucun document ne correspond à votre recherche.</p>
+    }
     <!-- US-18 : un seul bloc, une ligne par document, regroupée par souscription -->
     <div class="documents">
-      @for (groupe of groupes(); track groupe.referenceDevis) {
+      @for (groupe of groupesAffiches(); track groupe.referenceDevis) {
         <section class="documents__groupe" [attr.aria-labelledby]="'souscription-' + groupe.referenceDevis">
           <h2 class="documents__titre" [id]="'souscription-' + groupe.referenceDevis">
             {{ groupe.titre }}
@@ -79,6 +99,7 @@
                     <span class="document__erreur" role="alert">{{ message }}</span>
                   }
                 </div>
+                <span class="badge document__pastille">À fournir</span>
                 <label class="document__ouvrir document__deposer">
                   {{ depotPieceEnCours() === clePiece(piece) ? 'Envoi…' : 'Déposer' }}
                   <input
@@ -99,12 +120,12 @@
   }
 
   <!-- US-23 : avenants acceptés de mes contrats -->
-  @if (!chargement() && avenants().length) {
+  @if (!chargement() && avenantsAffiches().length) {
     <div class="documents">
       <section class="documents__groupe" aria-labelledby="avenants-titre">
         <h2 class="documents__titre" id="avenants-titre">Avenants de mes contrats</h2>
         <ul class="documents__liste">
-          @for (ligne of avenants(); track ligne.avenant.numero) {
+          @for (ligne of avenantsAffiches(); track ligne.avenant.numero) {
             <li class="document">
               <svg class="document__icone" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
                 <path

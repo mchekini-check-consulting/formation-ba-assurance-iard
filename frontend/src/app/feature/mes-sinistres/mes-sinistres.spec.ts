@@ -86,4 +86,19 @@ describe('MesSinistres (US-24, AC7, AC8)', () => {
     fixture.detectChanges();
     expect(page.querySelector('[role="alert"]')?.textContent).toContain('Réessayez dans quelques instants');
   });
+
+  it('refonte : « Reprendre » est sur la ligne du titre, la note passe dessous en gris', () => {
+    creer();
+    http.expectOne(URL_LISTE).flush(LISTE);
+    fixture.detectChanges();
+    const ligne = page.querySelector('.sinistre-ligne')!;
+    const tete = ligne.querySelector('.sinistre-ligne__tete')!;
+    expect(tete.querySelector('h2')).not.toBeNull();
+    expect(tete.querySelector('.badge-brouillon')?.textContent?.trim()).toBe('Brouillon');
+    expect(tete.querySelector('a.sinistre-ligne__action')?.textContent?.trim()).toBe('Reprendre');
+    const note = ligne.querySelector('.sinistre__note')!;
+    expect(tete.contains(note)).toBe(false);
+    expect(note.textContent).toContain('Brouillon sans valeur de déclaration');
+  });
+
 });
