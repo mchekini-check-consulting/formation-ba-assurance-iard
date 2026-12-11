@@ -45,10 +45,16 @@
     font-size: 15px;
   }
 
+  // Erreur : rouge, précédée de « ! » (jamais la couleur seule).
   &__erreur {
     margin: 0;
     color: var(--rouge);
     font-weight: 600;
+
+    &::before {
+      content: '! ';
+      font-weight: 700;
+    }
   }
 
   // Réussite : rose pâle et ✓ (jamais de vert).
