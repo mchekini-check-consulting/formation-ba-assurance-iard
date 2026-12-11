@@ -54,7 +54,7 @@
     </div>
   }
 
-  @if (actions().length) {
+  @if (actionsVisibles() && actions().length) {
     <ul class="apercu__actions" aria-label="Actions sur ce contrat">
       @for (action of actions(); track action.action) {
         <li>

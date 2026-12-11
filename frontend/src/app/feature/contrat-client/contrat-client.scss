@@ -1,3 +1,5 @@
+@use '../etat';
+
 // US-18, AC3 : fiche contrat. Libellés au-dessus des valeurs sur mobile (RG5 : pas de défilement horizontal).
 .fiche {
   margin: 0;
@@ -6,7 +8,7 @@
   gap: 4px;
 
   dt {
-    color: var(--texte-discret);
+    color: var(--texte-secondaire);
     font-size: 14px;
   }
 
@@ -44,22 +46,82 @@
     flex-direction: column;
     gap: 12px;
 
+    // Colonnes alignées d'une ligne à l'autre : libellé | bouton (aligné à droite).
     li {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      gap: 8px 16px;
     }
   }
 
   &__message {
-    flex-basis: 100%;
+    grid-column: 1 / -1;
   }
 }
 
 .carte-contrat__message {
-  color: var(--texte-doux);
+  color: var(--texte-secondaire);
+}
+
+// En-tête : nom, statut et prix du contrat.
+.fiche-entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+
+  h1 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__infos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+  }
+
+  &__prix {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+
+    strong {
+      font-size: 20px;
+    }
+
+    span {
+      color: var(--texte-secondaire);
+    }
+  }
+}
+
+// Page : cartes à gauche, aperçu du PDF à droite sur grand écran (comme « Mes contrats »).
+.fiche-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+
+  @media (width >= 1100px) {
+    grid-template-columns: minmax(0, 1.4fr) minmax(360px, 1fr);
+  }
+
+  &__colonne {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  &__apercu {
+    position: sticky;
+    top: 16px;
+    height: min(85vh, 920px);
+    min-width: 0;
+  }
 }
 
 .iban {
@@ -73,17 +135,34 @@
   flex-direction: column;
   gap: 10px;
   padding: 12px 16px;
-  border-left: 4px solid #c46a00;
-  border-radius: 10px;
-  background: #fdf3e6;
+  border-left: 4px solid var(--rouge);
+  border-radius: 12px;
+  background: #fbe4e1;
+  color: var(--rose-texte);
 
   p {
     margin: 0;
   }
+
+  > p:first-child::before {
+    content: '!';
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin-right: 10px;
+    border-radius: 50%;
+    background: var(--rouge);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    vertical-align: middle;
+  }
 }
 
 .avenants__changement {
-  color: var(--texte-doux);
+  color: var(--texte-secondaire);
   font-size: 14px;
 }
 
@@ -93,23 +172,43 @@
   flex-direction: column;
   gap: 10px;
   padding: 12px 16px;
-  border-left: 4px solid #1a5fa8;
-  border-radius: 10px;
-  background: #e8f1fb;
+  border-left: 4px solid var(--rouge);
+  border-radius: 12px;
+  background: #fbe4e1;
+  color: var(--rose-texte);
 
   p {
     margin: 0;
   }
 
+  > p:first-child::before {
+    content: '!';
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin-right: 10px;
+    border-radius: 50%;
+    background: var(--rouge);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    vertical-align: middle;
+  }
+
   &__label {
+    min-height: 44px;
+    align-items: center;
     display: flex;
-    align-items: flex-start;
     gap: 8px;
     cursor: pointer;
     font-size: 15px;
 
     input[type='checkbox'] {
-      margin-top: 2px;
+      width: 22px;
+      height: 22px;
+      margin: 0;
       flex-shrink: 0;
     }
   }
@@ -117,43 +216,39 @@
 
 // US-21 : section « Versions » et message de confirmation de la régénération.
 .fiche__confirmation {
-  margin: 0;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: #e7f5ea;
-  color: #1e6b34;
-  font-weight: 600;
+  @include etat.etat('succes');
 
   &--erreur {
-    background: #fbeaea;
-    color: #a82b27;
+    @include etat.etat('alerte');
   }
 }
 
 .versions {
+  // Statut de version : gris (ancienne), rose pâle (en vigueur), toujours en toutes lettres.
   &__statut {
     margin-left: 6px;
     padding: 2px 10px;
-    border: 1px solid currentcolor;
     border-radius: 999px;
-    color: #4a4a4f;
+    background: var(--gris-fini-fond);
+    color: var(--gris-fini-texte);
     font-size: 13px;
     font-weight: 600;
 
     &--en-vigueur {
-      color: #1e6b34;
+      background: #fbe4e1;
+      color: var(--rose-texte);
     }
   }
 
   &__date,
   &__motif {
-    color: var(--texte-discret);
+    color: var(--texte-secondaire);
     font-size: 14px;
   }
 
   // Recette US-21 : à la place du bouton quand rien n'a changé.
   &__a-jour {
     margin: 0;
-    color: var(--texte-doux);
+    color: var(--texte-secondaire);
   }
 }

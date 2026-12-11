@@ -167,4 +167,29 @@ describe('ApercuContrat (refonte)', () => {
       'Générer une facture',
     ]);
   });
+
+  it('avec la fiche déjà chargée par la page : pas de seconde lecture de la fiche, seul le PDF est demandé', () => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:contrat');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    fixture.componentRef.setInput('fiche', {
+      ...FICHE_AUTO,
+      versionsConditionsParticulieres: [
+        { id: 12, version: 2, statut: 'EN_VIGUEUR', dateCreation: null, motif: null, disponible: true, emailEnvoye: false },
+      ],
+    });
+    afficher(CONTRAT_AUTO);
+    http.expectOne('/api/assurance-iard-api/documents-contrat/12').flush(new Blob(['%PDF'], { type: 'application/pdf' }));
+    fixture.detectChanges();
+
+    expect(page.querySelector('iframe')).not.toBeNull();
+  });
+
+  it('actions masquées à la demande (la fiche contrat les regroupe déjà)', () => {
+    fixture.componentRef.setInput('actionsVisibles', false);
+    afficher(CONTRAT_AUTO);
+    http.expectOne(URL_FICHE).flush({ ...FICHE_AUTO, versionsConditionsParticulieres: [] });
+    fixture.detectChanges();
+
+    expect(page.querySelector('.apercu__actions')).toBeNull();
+  });
 });

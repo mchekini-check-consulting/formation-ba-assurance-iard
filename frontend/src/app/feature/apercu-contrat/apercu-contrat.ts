@@ -4,11 +4,11 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { of, switchMap } from 'rxjs';
 import { raccourcisDuContrat } from '../../core/config/raccourcis';
-import { ContratResume, LIBELLES_PRODUIT, libelleFormule } from '../../core/model/contrat';
+import { ContratResume, FicheContrat, LIBELLES_PRODUIT, libelleFormule } from '../../core/model/contrat';
 import { formaterDate } from '../../core/model/devis-enregistre';
 import { formaterNomPropre } from '../../core/model/identite';
 import { formaterPrix } from '../../core/model/recommandation';
-import { ContratService } from '../../core/service/contrat.service';
+import { ContratService, ResultatFiche } from '../../core/service/contrat.service';
 import { DocumentsContratService, enregistrerFichier } from '../../core/service/documents-contrat.service';
 import { BadgeStatut } from '../badge-statut/badge-statut';
 import { TextePlaque } from '../texte-plaque/texte-plaque';
@@ -35,6 +35,10 @@ export class ApercuContrat {
   private readonly sanitizer = inject(DomSanitizer);
 
   readonly contrat = input.required<ContratResume>();
+  /** Fiche déjà chargée par la page (fiche contrat) : évite de la lire une seconde fois. */
+  readonly fiche = input<FicheContrat | null>(null);
+  /** Faux sur la fiche contrat, qui regroupe déjà les actions. */
+  readonly actionsVisibles = input(true);
 
   protected readonly etat = signal<EtatPdf>('chargement');
   protected readonly adressePdf = signal<SafeResourceUrl | null>(null);
@@ -77,8 +81,9 @@ export class ApercuContrat {
       this.contenuPdf = null;
       this.adresseBrute = null;
       let adresse: string | null = null;
-      const abonnement = this.contrats
-        .obtenirFiche(numero)
+      const prechargee = this.fiche();
+      const source = prechargee ? of<ResultatFiche>({ statut: 'obtenu', fiche: prechargee }) : this.contrats.obtenirFiche(numero);
+      const abonnement = source
         .pipe(
           switchMap((resultat) => {
             if (resultat.statut !== 'obtenu') return of(null);

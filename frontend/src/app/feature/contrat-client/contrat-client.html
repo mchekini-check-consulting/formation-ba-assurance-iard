@@ -1,13 +1,18 @@
 <section class="mes-devis" aria-labelledby="contrat-titre">
   <a routerLink="/espace-client/contrats">← Mes contrats</a>
   @if (fiche(); as f) {
-    <h1 id="contrat-titre" class="serif">Contrat {{ LIBELLES_PRODUIT[f.produit] }} {{ f.numero }}</h1>
-
-    <div class="devis-ligne">
-      <div class="devis-ligne__entete">
-        <h2 class="serif">Statut</h2>
+    <header class="fiche-entete">
+      <h1 id="contrat-titre" class="serif">Contrat {{ LIBELLES_PRODUIT[f.produit] }} {{ f.numero }}</h1>
+      <div class="fiche-entete__infos">
         <iard-badge-statut [statut]="f.statut" />
+        <p class="fiche-entete__prix"><strong>{{ formaterPrix(f.cotisationMensuelle) }}&#160;€</strong><span>/mois</span></p>
       </div>
+    </header>
+
+    <div class="fiche-page">
+    <div class="fiche-page__colonne">
+    <div class="carte">
+      <h2 class="serif">Statut et actions</h2>
       @if (statut()?.message; as message) {
         <p class="carte-contrat__message">{{ message }}</p>
       }
@@ -96,7 +101,7 @@
       }
     </div>
 
-    <div class="devis-ligne">
+    <div class="carte">
       <h2 class="serif">{{ f.produit === 'AUTO' ? 'Véhicule assuré' : 'Logement assuré' }}</h2>
       @if (f.vehicule; as v) {
         <dl class="fiche">
@@ -120,7 +125,7 @@
       }
     </div>
 
-    <div class="devis-ligne">
+    <div class="carte">
       <h2 class="serif">Garanties</h2>
       <dl class="fiche">
         <dt>Formule</dt>
@@ -162,7 +167,7 @@
       </dl>
     </div>
 
-    <div class="devis-ligne">
+    <div class="carte">
       <h2 class="serif">Paiement</h2>
       <dl class="fiche">
         @if (f.paiement.jourPrelevement) {
@@ -180,7 +185,7 @@
       </dl>
     </div>
 
-    <div class="devis-ligne">
+    <div class="carte">
       <h2 class="serif">Documents</h2>
       @if (f.documents.length === 0) {
         <p>Vos documents seront disponibles ici dès leur création.</p>
@@ -208,7 +213,7 @@
 
     <!-- US-23 : historique des avenants (numéro, date d'effet, garanties changées, statut) -->
     @if (f.avenants?.length) {
-      <section class="devis-ligne" aria-labelledby="titre-avenants">
+      <section class="carte" aria-labelledby="titre-avenants">
         <h2 id="titre-avenants" class="serif">Historique des avenants</h2>
         <ul class="fiche__documents avenants">
           @for (avenant of f.avenants; track avenant.numero) {
@@ -247,7 +252,7 @@
     }
 
     <!-- US-21 : versions des conditions particulières (AC2) et régénération (AC1, AC3) -->
-    <section class="devis-ligne" [id]="'versions'" aria-labelledby="titre-versions">
+    <section class="carte" [id]="'versions'" aria-labelledby="titre-versions">
       <div class="devis-ligne__entete">
         <h2 id="titre-versions" class="serif">Versions de mes conditions particulières</h2>
       </div>
@@ -306,6 +311,13 @@
         </ul>
       }
     </section>
+    </div>
+    @if (grandEcran() && resume(); as r) {
+      <div class="fiche-page__apercu">
+        <iard-apercu-contrat [contrat]="r" [fiche]="f" [actionsVisibles]="false" />
+      </div>
+    }
+    </div>
   } @else if (erreur()) {
     <h1 id="contrat-titre" class="serif">Contrat</h1>
     <p class="mes-devis__erreur" role="alert">{{ erreur() }}</p>

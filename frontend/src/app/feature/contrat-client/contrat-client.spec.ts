@@ -588,4 +588,76 @@ describe('ContratClient (US-18, AC3)', () => {
       expect(page.querySelector('[role="alert"]')?.textContent).toContain("n'a pas pu être chargé");
     });
   });
+
+  describe('refonte de la fiche (étape 6)', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    const ecranLarge = (large: boolean): void => {
+      vi.stubGlobal('matchMedia', () => ({
+        matches: large,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }));
+    };
+
+    it("l'en-tête réunit le nom, le statut et le prix du contrat", () => {
+      ouvrir('AE-RECETTE-A03');
+      repondreFiche('AE-RECETTE-A03', FICHE_AUTO);
+
+      const entete = page.querySelector('.fiche-entete')!;
+      expect(entete.querySelector('h1')?.textContent).toContain('Contrat Auto AE-RECETTE-A03');
+      expect(entete.querySelector('.badge-statut')?.textContent?.trim()).toBe('Actif');
+      expect(entete.querySelector('.fiche-entete__prix')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('45,00 €/mois');
+    });
+
+    it('les sections sont des cartes (statut et actions, bien assuré, garanties, paiement, documents, versions)', () => {
+      ouvrir('AE-RECETTE-A03');
+      repondreFiche('AE-RECETTE-A03', FICHE_AUTO);
+
+      const titres = Array.from(page.querySelectorAll('.carte h2')).map((h) => h.textContent?.trim());
+      expect(titres).toEqual([
+        'Statut et actions',
+        'Véhicule assuré',
+        'Garanties',
+        'Paiement',
+        'Documents',
+        'Versions de mes conditions particulières',
+      ]);
+      expect(page.querySelector('.devis-ligne')).toBeNull();
+    });
+
+    it('petit écran : pas d’aperçu du contrat à droite', () => {
+      ecranLarge(false);
+      ouvrir('AE-RECETTE-A03');
+      repondreFiche('AE-RECETTE-A03', FICHE_AUTO);
+
+      expect(page.querySelector('iard-apercu-contrat')).toBeNull();
+    });
+
+    it('grand écran : l’aperçu du PDF s’affiche à droite sans relire la fiche, et sans répéter les actions', () => {
+      ecranLarge(true);
+      vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:contrat');
+      vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+      ouvrir('AE-RECETTE-A03');
+      repondreFiche('AE-RECETTE-A03', FICHE_AUTO);
+      // Seul le PDF en vigueur est demandé : la fiche déjà chargée est réutilisée.
+      http.expectOne('/api/assurance-iard-api/documents-contrat/14').flush(new Blob(['%PDF'], { type: 'application/pdf' }));
+      fixture.detectChanges();
+
+      const apercu = page.querySelector('.fiche-page__apercu iard-apercu-contrat')!;
+      expect(apercu).not.toBeNull();
+      expect(apercu.querySelector('.apercu__titre')?.textContent).toContain('Renault Clio');
+      expect(apercu.textContent).toContain('Télécharger le PDF');
+      expect(apercu.querySelector('.apercu__actions')).toBeNull();
+    });
+
+    it('les documents sont alignés en deux colonnes : libellé puis bouton Télécharger', () => {
+      ouvrir('AE-RECETTE-A03');
+      repondreFiche('AE-RECETTE-A03', FICHE_AUTO);
+
+      const ligne = page.querySelector('.fiche__documents:not(.versions) li')!;
+      expect(ligne.children.length).toBe(2);
+      expect(ligne.querySelector('button')?.textContent?.trim()).toBe('Télécharger');
+    });
+  });
 });
