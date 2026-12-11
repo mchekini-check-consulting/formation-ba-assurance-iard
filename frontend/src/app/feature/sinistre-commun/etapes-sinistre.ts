@@ -17,6 +17,11 @@ import { Component, input } from '@angular/core';
         </li>
       }
     </ol>
+    <div class="etapes__progression" aria-hidden="true">
+      @for (libelle of libelles; track libelle; let i = $index) {
+        <span class="etapes__segment" [class.etapes__segment--fait]="i + 1 <= etape()"></span>
+      }
+    </div>
   `,
 })
 export class EtapesSinistre {

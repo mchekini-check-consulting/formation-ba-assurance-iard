@@ -23,7 +23,7 @@
       </p>
 
       <form class="formulaire" novalidate (submit)="$event.preventDefault(); suivant()">
-        <div class="devis-ligne formulaire">
+        <div class="carte formulaire">
           <h2 class="serif">Quand et où ?</h2>
           <div class="formulaire__ligne">
             <div class="champ">
@@ -87,7 +87,7 @@
           }
         </div>
 
-        <div class="devis-ligne formulaire">
+        <div class="carte formulaire">
           <h2 class="serif">Que s’est-il passé ?</h2>
           @if (d.type === AUTRE) {
             <p class="sinistre__message" role="status">{{ MESSAGE_AUTRE }}</p>
@@ -144,7 +144,7 @@
           }
         </div>
 
-        <div class="devis-ligne formulaire">
+        <div class="carte formulaire">
           <h2 class="serif">Les personnes concernées</h2>
           <fieldset [attr.aria-describedby]="erreurs().tiersImplique ? 'erreur-tiers' : null">
             <legend>Un tiers est-il impliqué ? <span class="rouge">*</span></legend>
@@ -271,7 +271,7 @@
         </div>
 
         @if (controles(); as c) {
-          <div class="devis-ligne formulaire" aria-live="polite">
+          <div class="carte formulaire" aria-live="polite">
             @if (messageCouverture(); as message) {
               <p class="sinistre__message sinistre__message--attention">{{ message }}</p>
             }

@@ -11,7 +11,7 @@
         Votre déclaration est envoyée
       }
     </h1>
-    <div class="devis-ligne">
+    <div class="carte">
       <p class="sinistre__succes" role="status">Dossier {{ d.numero }} · Déclaré</p>
       <p>
         {{ d.libelleType }}, contrat {{ d.contrat.numero }}, déclaré le {{ dateFrancaise(d.declareLe) }}.
@@ -25,7 +25,7 @@
       }
     </div>
 
-    <div class="devis-ligne">
+    <div class="carte">
       <h2 class="serif">Les prochaines étapes</h2>
       <ol>
         @for (etape of PROCHAINES_ETAPES; track etape) {
