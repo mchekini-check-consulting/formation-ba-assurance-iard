@@ -1,0 +1,81 @@
+// Ligne de sinistre : titre, statut et action à droite sur la même ligne ; le détail et la note passent dessous.
+.sinistre-ligne {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+
+  &__tete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  &__tete h2 {
+    margin: 0;
+    font-size: 18px;
+  }
+
+  // « Reprendre » / « Compléter mes justificatifs » : à droite, sur la ligne du titre.
+  &__action {
+    margin-left: auto;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  &__details {
+    color: var(--texte-secondaire);
+    font-size: 14px;
+  }
+}
+
+// Texte secondaire sous le titre, en gris (contraste de 4,5:1 sur blanc).
+.sinistre__note {
+  color: var(--texte-secondaire);
+  font-size: 14px;
+}
+
+.sinistre__message {
+  color: var(--texte-secondaire);
+  font-size: 14px;
+}
+
+// Statuts : Brouillon en gris, Déclaré en rose pâle.
+.badge-brouillon {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 12px;
+  border: 0;
+  background: var(--gris-fini-fond);
+  color: var(--gris-fini-texte);
+  font-size: 14px;
+
+  &--declare {
+    background: #fbe4e1;
+    color: var(--rose-texte);
+  }
+}
+
+// Réussite : rose pâle et ✓ (jamais de vert).
+.sinistre__succes {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fbe4e1;
+  color: var(--rose-texte);
+  font-weight: 600;
+
+  &::before {
+    content: '✓ ';
+  }
+}
+
+.sinistre__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}

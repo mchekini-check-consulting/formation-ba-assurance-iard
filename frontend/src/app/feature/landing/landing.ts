@@ -56,11 +56,13 @@ export class Landing implements AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly champCodePostal = viewChild.required<ElementRef<HTMLInputElement>>('champCodePostal');
   private readonly btnPlaque = viewChild.required<ElementRef<HTMLButtonElement>>('btnPlaque');
+  private readonly boutonMenu = viewChild<ElementRef<HTMLButtonElement>>('boutonMenu');
   private readonly btnMarque = viewChild.required<ElementRef<HTMLButtonElement>>('btnMarque');
 
   protected readonly titrePrincipal = TITRE_PRINCIPAL;
   protected readonly texteUrgence = TEXTE_URGENCE;
   protected readonly numeroAssistance = NUMERO_ASSISTANCE;
+  protected readonly lienAssistance = 'tel:' + NUMERO_ASSISTANCE.replace(/[^+\d]/g, '');
   protected readonly formeSociale = FORME_SOCIALE;
   protected readonly capitalSocial = CAPITAL_SOCIAL;
   protected readonly villeRcs = VILLE_RCS;
@@ -71,9 +73,10 @@ export class Landing implements AfterViewInit, OnDestroy {
   protected readonly typeLogement = signal<TypeLogement | null>(null);
   protected readonly codePostal = signal('');
   private readonly tentative = signal(false);
+  private readonly codePostalQuitte = signal(false);
 
   protected readonly erreurChoix = computed(() => this.tentative() && (!this.statut() || !this.typeLogement()));
-  protected readonly erreurCodePostal = computed(() => this.tentative() && !codePostalValide(this.codePostal()));
+  protected readonly erreurCodePostal = computed(() => (this.tentative() || this.codePostalQuitte()) && !codePostalValide(this.codePostal()));
 
   protected readonly modeAuto = signal<ModeAuto | null>(Landing.getModeInitial());
   private readonly tentativeAuto = signal(false);
@@ -185,6 +188,11 @@ export class Landing implements AfterViewInit, OnDestroy {
     this.codePostal.set(chiffres);
   }
 
+  // Validation en ligne : le message apparaît dès qu'on quitte le champ (pas à chaque frappe).
+  protected quitterCodePostal(): void {
+    if (this.codePostal() !== '') this.codePostalQuitte.set(true);
+  }
+
   protected calculerTarif(event: Event): void {
     event.preventDefault();
     this.tentative.set(true);
@@ -268,8 +276,16 @@ export class Landing implements AfterViewInit, OnDestroy {
     this.menuOuvert.update((v) => !v);
   }
 
+  // Ferme le tiroir ; si on le ferme au clavier ou avec le bouton, le focus revient sur « Menu ».
   protected fermerMenu(): void {
+    const etaitOuvert = this.menuOuvert();
     this.menuOuvert.set(false);
+    if (etaitOuvert) this.boutonMenu()?.nativeElement.focus();
+  }
+
+  protected allerALaConnexionDepuisMenu(): void {
+    this.menuOuvert.set(false);
+    this.allerALaConnexion();
   }
 
   ngAfterViewInit(): void {

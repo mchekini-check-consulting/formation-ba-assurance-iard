@@ -1,8 +1,8 @@
 // US-18 (recette) : liste compacte dans un seul bloc blanc, une ligne par document.
 .documents {
-  border-radius: 16px;
+  border-radius: var(--rayon-carte);
   background: #fff;
-  box-shadow: 0 8px 28px rgb(20 20 30 / 8%);
+  box-shadow: 0 1px 0 var(--bordure), 0 6px 18px rgb(35 24 22 / 5%);
   overflow: hidden;
 
   &__groupe + &__groupe {
@@ -12,11 +12,9 @@
   &__titre {
     margin: 0;
     padding: 14px 20px 6px;
-    color: var(--texte-discret);
-    font-size: 13px;
+    color: var(--texte-secondaire);
+    font-size: 15px;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   &__liste {
@@ -39,7 +37,7 @@
 
   &__icone {
     flex: none;
-    color: var(--texte-discret);
+    color: var(--texte-secondaire);
   }
 
   &__texte {
@@ -56,29 +54,37 @@
   }
 
   &__fichier {
-    color: var(--texte-discret);
+    color: var(--texte-secondaire);
     font-size: 14px;
     overflow-wrap: anywhere;
   }
 
-  // Simple lien rouge, aligné à droite (pas un bouton).
+  // Action de ligne : pastille à contour rouge, 44 px au minimum (jamais plus d'un bouton principal par vue).
   &__ouvrir {
     flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1.5px solid var(--rouge);
+    border-radius: 999px;
+    background: #fff;
     color: var(--rouge);
+    font-size: 14px;
     font-weight: 600;
+    text-decoration: none;
 
-    &:hover,
-    &:focus-visible {
-      color: var(--rouge-fonce);
+    &:hover {
+      background: #fbe4e1;
     }
   }
 
   // US-23 : « Télécharger » un avenant est un bouton, présenté comme le lien « Ouvrir ».
   button#{&}__ouvrir {
-    padding: 0;
-    border: 0;
-    background: none;
     font: inherit;
+    font-size: 14px;
+    font-weight: 600;
     cursor: pointer;
   }
 }
@@ -92,11 +98,16 @@
   }
 
   &__perdu {
-    color: var(--texte-discret);
+    color: var(--texte-secondaire);
   }
 
   &__erreur {
     color: var(--rouge-fonce);
+  }
+
+  // Pastille « À fournir » (rose pâle) à côté du bouton « Déposer » ; la ligne reste sur fond blanc.
+  &__pastille {
+    flex: none;
   }
 
   &__deposer {
@@ -104,8 +115,8 @@
     cursor: pointer;
 
     &:focus-within {
-      outline: 2px solid var(--rouge);
-      outline-offset: 2px;
+      outline: 3px solid var(--texte);
+      outline-offset: 3px;
     }
   }
 

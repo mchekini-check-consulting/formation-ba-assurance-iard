@@ -1,5 +1,5 @@
 import { StatutContrat } from './contrat';
-import { STATUTS_CONTRAT, decrireStatut } from './statut-contrat';
+import { STATUTS_CONTRAT, decrireStatut, groupeStatut } from './statut-contrat';
 
 describe('statuts du contrat (US-18, RG3 et AC5)', () => {
   it('connaît les 10 statuts avec leur libellé exact', () => {
@@ -69,5 +69,21 @@ describe('statuts du contrat (US-18, RG3 et AC5)', () => {
 
   it('affiche en texte un statut inconnu, sans autre action que le détail', () => {
     expect(decrireStatut('NOUVEAU')).toEqual({ libelle: 'NOUVEAU', ton: 'gris', message: '', actions: ['detail'] });
+  });
+
+  it('refonte : chaque statut est dans un seul onglet (en cours, à traiter, terminés)', () => {
+    const groupes = Object.keys(STATUTS_CONTRAT).map((statut) => [statut, groupeStatut(statut)]);
+    expect(groupes).toEqual([
+      ['EN_ATTENTE_DE_SIGNATURE', 'atraiter'],
+      ['EN_ATTENTE_EFFET', 'cours'],
+      ['ACTIF', 'cours'],
+      ['ACTIF_JUSTIFICATIFS_ATTENDUS', 'cours'],
+      ['AVENANT_EN_ATTENTE', 'atraiter'],
+      ['IMPAYE', 'atraiter'],
+      ['SUSPENDU', 'atraiter'],
+      ['RESILIATION_EN_COURS', 'termines'],
+      ['RESILIE', 'termines'],
+      ['RENONCE', 'termines'],
+    ]);
   });
 });

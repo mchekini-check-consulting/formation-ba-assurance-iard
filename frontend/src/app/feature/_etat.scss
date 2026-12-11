@@ -1,0 +1,45 @@
+// Messages d'état : rose pâle (réussite, alerte) ou gris (information), toujours avec une icône et un texte,
+// jamais la couleur seule. Pas de vert, de bleu ni d'ambre.
+//   succes : ✓   alerte : !   info : i
+@mixin etat($type: 'alerte') {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-weight: 600;
+
+  @if $type == 'info' {
+    background: var(--gris-fini-fond);
+    color: var(--gris-fini-texte);
+    border-left: 4px solid var(--gris-fini-texte);
+  } @else {
+    background: #fbe4e1;
+    color: var(--rose-texte);
+    border-left: 4px solid var(--rouge);
+  }
+
+  &::before {
+    @if $type == 'succes' {
+      content: '✓';
+    } @else if $type == 'info' {
+      content: 'i';
+    } @else {
+      content: '!';
+    }
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin-right: 10px;
+    border-radius: 50%;
+    background: var(--rouge);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    vertical-align: middle;
+
+    @if $type == 'info' {
+      background: var(--gris-fini-texte);
+    }
+  }
+}

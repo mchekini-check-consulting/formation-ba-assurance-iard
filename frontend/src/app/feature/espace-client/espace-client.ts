@@ -21,13 +21,21 @@ import {
   enregistrerFichier,
 } from '../../core/service/documents-contrat.service';
 import { EspaceClientService } from '../../core/service/espace-client.service';
-import { CarteContrat } from '../carte-contrat/carte-contrat';
+import { CarteKpi } from '../carte-kpi/carte-kpi';
+import { LigneContrat } from '../ligne-contrat/ligne-contrat';
 import { TextePlaque } from '../texte-plaque/texte-plaque';
 
 type Etat = 'chargement' | 'affiche' | 'erreur' | 'sans-droit';
 
 /** Nombre de contrats sur le tableau de bord (recette US-18). */
 export const CONTRATS_AFFICHES = 4;
+/** Statuts d'un contrat en cours (couvert, y compris jusqu'à la fin d'une résiliation) : indicateur « Contrats en cours ». */
+const STATUTS_EN_COURS: readonly StatutContrat[] = [
+  'ACTIF',
+  'ACTIF_JUSTIFICATIFS_ATTENDUS',
+  'AVENANT_EN_ATTENTE',
+  'RESILIATION_EN_COURS',
+];
 /** Statuts qui demandent une action du client : affichés en premier. */
 export const STATUTS_A_TRAITER: readonly StatutContrat[] = [
   'EN_ATTENTE_DE_SIGNATURE',
@@ -39,11 +47,12 @@ export const STATUTS_A_TRAITER: readonly StatutContrat[] = [
 /**
  * US-18 : tableau de bord du client connecté (AC1 prénom, contrats, devis en cours, factures, sinistres ; AC2
  * raccourcis ; AC5 statuts ; AC6 sans contrat ; AC7 ses données seulement, filtrées par le serveur). Mise en page de
- * la maquette validée : contrats en grille, puis échéance, devis et sinistres, puis « Que voulez-vous faire ? ».
+ * la refonte : indicateurs, contrats en lignes, puis échéance et factures à gauche, devis et sinistres à droite, puis
+ * raccourcis sobres.
  */
 @Component({
   selector: 'iard-espace-client',
-  imports: [RouterLink, CarteContrat, TextePlaque],
+  imports: [RouterLink, CarteKpi, LigneContrat, TextePlaque],
   styleUrl: './espace-client.scss',
   templateUrl: './espace-client.html',
 })
@@ -79,6 +88,11 @@ export class EspaceClient {
     const produits = new Map((this.tableau()?.contrats ?? []).map((c) => [c.numero, c.produit]));
     return (numero: string) => produits.get(numero) ?? null;
   });
+
+  /** Indicateurs du haut de page, calculés avec les données déjà chargées. */
+  protected readonly nombreContratsEnCours = computed(
+    () => (this.tableau()?.contrats ?? []).filter((c) => STATUTS_EN_COURS.includes(c.statut)).length,
+  );
 
   protected readonly tuiles = tuiles();
   protected readonly adresseFactures = adresseSiLivree('factures');

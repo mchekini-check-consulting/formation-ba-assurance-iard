@@ -7,10 +7,18 @@
   --texte: #1a1a1a;
   --texte-doux: #4a4a4f;
   --texte-discret: #5a5a5f;
+  // Gris secondaire chaud de la direction visuelle (libellés des listes de l'espace client).
+  --texte-secondaire: #5f514d;
   --gris: #8a8a90;
   --bordure: #e3e3e6;
   --bordure-claire: #ececef;
   --erreur: #b00020;
+  /* Refonte : bordeaux réservé à la barre latérale et au bouton « Espace client » */
+  --bordeaux: #5a1512;
+  --rose-texte: #7e1f1b;
+  --gris-fini-fond: #e5e7eb;
+  --gris-fini-texte: #374151;
+  --rayon-carte: 20px;
   --police-texte: 'Inter', system-ui, sans-serif;
   --police-titre: 'Source Serif 4', Georgia, serif;
 }
@@ -32,10 +40,31 @@ a {
   color: var(--rouge);
 }
 
-/* Contour visible pour la navigation au clavier */
+/* Contour visible pour la navigation au clavier : 3 px, sombre sur fond clair, blanc sur fond sombre */
 :focus-visible {
-  outline: 2px solid var(--rouge);
-  outline-offset: 2px;
+  outline: 3px solid var(--texte);
+  outline-offset: 3px;
+}
+
+.sur-fonce :focus-visible {
+  outline-color: #fff;
+}
+
+/* Lien « Aller au contenu » : premier élément, visible au focus */
+.lien-evitement {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 50;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--texte);
+  font-weight: 600;
+
+  &:focus {
+    left: 16px;
+  }
 }
 
 .serif {

@@ -1,7 +1,10 @@
+// Refonte : le contenu occupe toute la zone à droite de la barre latérale (marges fixées par le cadre commun).
 .tableau-de-bord {
+  box-sizing: border-box;
+  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 16px;
 
   p,
   h1,
@@ -16,19 +19,36 @@
     gap: 6px;
 
     h1 {
-      font-size: clamp(26px, 2vw + 18px, 34px);
+      font-size: clamp(28px, 2vw + 20px, 38px);
+      line-height: 1.1;
     }
   }
 
   &__sous-titre {
-    color: var(--texte-doux);
+    color: var(--texte-discret);
+    font-size: 15px;
+  }
+}
+
+// Indicateurs : une seule rangée sur toute la largeur (2 colonnes sur mobile).
+.kpis {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  // 4 colonnes égales au plus : une carte absente laisse sa place vide, les autres gardent leur largeur.
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+
+  @media (width < 900px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 .section {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 
   h2 {
     font-size: 22px;
@@ -45,52 +65,71 @@
   &__lien {
     color: var(--rouge);
     font-weight: 600;
+
+    // Lien discret sous la liste.
+    &--discret {
+      align-self: flex-start;
+      font-size: 14px;
+    }
   }
 }
 
-.grille {
+// Mes contrats : une ligne par contrat.
+.lignes {
   margin: 0;
   padding: 0;
   list-style: none;
-  display: grid;
-  gap: 16px;
-
-  // Contrats : 2 colonnes sur ordinateur, 1 sur mobile.
-  &--contrats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  // Échéance, devis, sinistres : une ligne de 3 cartes (celles qui s'affichent).
-  &--resume {
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  }
-
-  &--tuiles {
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  }
-}
-
-.bloc {
-  padding: 20px;
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 8px 28px rgb(20 20 30 / 8%);
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+// Cartes à parts égales (2 ou 3 selon ce qui existe), de même hauteur ; 2 colonnes sous 1100 px, 1 sous 700 px.
+.colonnes {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+
+  @media (width < 1100px) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (width < 700px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// Aucun sinistre : ligne fine sous les cartes.
+.ligne-fine {
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--texte-discret);
+  font-size: 14px;
+}
+
+.bloc {
+  padding: 16px;
+  border-radius: var(--rayon-carte);
+  background: #fff;
+  box-shadow: 0 2px 12px rgb(35 24 22 / 8%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   overflow-wrap: break-word;
 
   &__titre {
     color: var(--texte-discret);
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
   }
 
   // Classe doublée : plus précise que la remise à zéro des marges de .tableau-de-bord h3.
   &__sous-titre.bloc__sous-titre {
-    margin-top: 8px;
+    margin-top: 12px;
     font-size: 15px;
   }
 
@@ -103,6 +142,12 @@
   &__discret {
     color: var(--texte-discret);
     font-size: 14px;
+  }
+
+  // Lien juste après la dernière facture (pas repoussé en bas de la carte).
+  &__lien-bas {
+    align-self: flex-start;
+    margin-top: 4px;
   }
 
   &__actions {
@@ -152,31 +197,45 @@
   cursor: pointer;
 }
 
+// Statut d'un sinistre : « déclaré » = à suivre (rose pâle), « brouillon » = pas terminé (gris).
 .badge-sinistre {
   padding: 2px 10px;
-  border: 1px solid currentcolor;
   border-radius: 999px;
-  background: #e8f0fb;
-  color: #1d4f91;
-  font-size: 13px;
+  background: #fbe4e1;
+  color: var(--rose-texte);
+  font-size: 14px;
   font-weight: 600;
+
+  &--brouillon {
+    background: var(--gris-fini-fond);
+    color: var(--gris-fini-texte);
+  }
+}
+
+// Raccourcis sobres : pastilles à contour, sans cartes.
+.raccourcis__liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .tuile {
-  min-height: 72px;
-  height: 100%;
-  padding: 16px;
-  border-radius: 14px;
-  border: 1px solid var(--bordure);
-  background: #fff;
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1.5px solid var(--bordure);
+  border-radius: 999px;
+  background: #fff;
   color: var(--texte);
+  font-size: 15px;
   font-weight: 600;
   text-decoration: none;
 
-  &:hover,
-  &:focus-visible {
+  &:hover {
     border-color: var(--rouge);
     color: var(--rouge);
   }
@@ -196,8 +255,3 @@
   letter-spacing: 0.04em;
 }
 
-@media (width < 700px) {
-  .grille--contrats {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}

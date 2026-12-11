@@ -1,4 +1,6 @@
 :host {
+  // Marge latérale commune : en-tête, hero, offres, sinistre, aide et pied de page s'alignent sur le logo.
+  --marge-landing: clamp(24px, 4vw, 48px);
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -6,12 +8,13 @@
 
 .conteneur {
   width: 100%;
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 0 1.5rem;
+  padding: 0 var(--marge-landing);
 
+  // Même largeur que les autres sections (la section Aide n'est plus resserrée).
   &--etroit {
-    max-width: 860px;
+    max-width: 1280px;
   }
 }
 
@@ -44,27 +47,23 @@
   }
 }
 
+// En-tête : une seule barre blanche collée en haut, filet rouge de 4 px, ombre douce.
 .entete {
   position: sticky;
   top: 0;
   z-index: 5;
   background: #fff;
-  height: 84px;
-  box-shadow: 0 1px 0 var(--bordure), 0 4px 18px rgba(30, 10, 10, 0.05);
+  border-top: 4px solid var(--rouge);
+  box-shadow: 0 10px 24px rgb(35 24 22 / 8%);
 
   &__bande {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    height: 100%;
-    gap: 1rem;
-  }
-
-  &__gauche {
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    min-width: 0;
+    gap: 4px 28px;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 10px var(--marge-landing);
   }
 
   &__nav {
@@ -73,190 +72,158 @@
     gap: 2px;
   }
 
-  &__lien-nav {
+  &__lien-nav,
+  &__creer {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    padding: 6px 12px;
-    border-radius: 8px;
+    min-height: 48px;
+    padding: 0 14px;
+    border-radius: 10px;
     color: var(--texte);
-    text-decoration: none;
     font-size: 16px;
     font-weight: 500;
+    text-decoration: none;
     white-space: nowrap;
-    position: relative;
-    transition: background 0.15s, color 0.15s;
 
     &:hover {
-      background: #fbeeee;
-      color: var(--rouge);
-    }
-
-    &--actif {
-      color: var(--rouge);
-
-      &::after {
-        content: '';
-        position: absolute;
-        bottom: -6px;
-        left: 12px;
-        right: 12px;
-        height: 3px;
-        border-radius: 3px;
-        background: var(--rouge);
-      }
+      background: var(--beige);
     }
   }
 
+  &__lien-nav--actif::after {
+    content: '';
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 4px;
+    height: 3px;
+    border-radius: 3px;
+    background: var(--rouge);
+  }
+
+  // « Déclarer un sinistre » : pastille rose pâle avec éclair.
+  &__sinistre {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 999px;
+    background: #fbe4e1;
+    color: var(--rose-texte);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+      background: #f6d3cf;
+    }
+  }
+
+  // Zone de droite : « Créer un compte », « Déclarer un sinistre » et « Espace client » (8 px entre les deux pastilles).
   &__actions {
     display: flex;
     align-items: center;
     gap: 8px;
+    margin-left: auto;
   }
 
-  &__aide {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 10px;
-    border-radius: 8px;
-    color: var(--texte-doux);
-    text-decoration: none;
-    font-size: 14px;
-    white-space: nowrap;
-    transition: color 0.15s, background 0.15s;
-
-    &:hover {
-      color: var(--texte);
-      background: var(--beige);
-    }
-  }
-
-  &__aide-label {
-    // visible > 1280px, masqué en dessous via media query
-  }
-
-  &__sinistre {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 8px 14px;
-    border: 0;
-    border-radius: 999px;
-    background: #fbe9e8;
-    color: var(--rouge);
-    font: inherit;
-    font-size: 14px;
-    font-weight: 700;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: background 0.15s;
-
-    &:hover {
-      background: #f6d6d4;
-    }
-
-    &--long {
-      // masqué < 1560px
-    }
-
-    &--court {
-      display: none; // masqué > 1560px, visible entre 860px et 1560px
-    }
-  }
-
-  &__sep {
-    width: 1px;
-    height: 24px;
-    background: var(--bordure);
-    flex: none;
-  }
-
-  &__creer {
-    color: var(--rouge);
-    font-size: 14px;
-    font-weight: 600;
-    text-decoration: none;
-    white-space: nowrap;
-    padding: 4px 6px;
-    border-radius: 6px;
-    transition: background 0.15s;
-
-    &:hover {
-      background: var(--rose);
-    }
-  }
-
+  // « Espace client » : pastille bordeaux, texte blanc.
   &__espace {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 22px;
+    border-radius: 999px;
+    background: var(--bordeaux);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
     white-space: nowrap;
-    min-height: 40px;
-    font-size: 14px;
-    padding: 0 16px;
+
+    &:hover {
+      background: #46100d;
+    }
   }
 
-  &__devis {
-    white-space: nowrap;
-  }
-
+  // Bouton « Menu » : visible seulement sous 900 px.
   &__burger {
     display: none;
-    flex-direction: column;
-    justify-content: center;
     align-items: center;
-    gap: 5px;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border: 1.5px solid var(--bordure);
-    border-radius: 10px;
-    background: none;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1.5px solid #fff;
+    border-radius: 999px;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
     cursor: pointer;
-    transition: background 0.15s;
-
-    &:hover {
-      background: var(--beige);
-    }
   }
 
-  &__burger-barre {
-    width: 20px;
-    height: 2px;
-    background: var(--texte);
-    border-radius: 2px;
-  }
-
+  // Tiroir de navigation (mobile), même principe que dans l'espace client.
   &__menu {
-    position: absolute;
-    left: 0;
-    right: 0;
-    background: #fff;
-    border-top: 1px solid var(--bordure);
-    box-shadow: 0 8px 24px rgba(30, 10, 10, 0.1);
-    z-index: 4;
     display: flex;
     flex-direction: column;
+    gap: 4px;
+    position: fixed;
+    top: 60px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 4;
+    overflow-y: auto;
+    padding: 12px 16px 24px;
+    background: var(--bordeaux);
   }
 
-  &__menu-lien {
-    padding: 16px 1.5rem;
-    color: var(--texte);
-    text-decoration: none;
+  &__menu-lien,
+  &__menu-sinistre,
+  &__menu-espace {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: #fff;
+    font: inherit;
     font-size: 16px;
     font-weight: 500;
-    border-bottom: 1px solid var(--bordure-claire);
-    white-space: nowrap;
-    transition: background 0.15s;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
 
     &:hover {
-      background: var(--beige);
+      background: rgb(255 255 255 / 12%);
     }
+  }
 
-    &--creer {
-      color: var(--rouge);
-      font-weight: 600;
+  &__menu-sinistre {
+    margin-top: 12px;
+    justify-content: center;
+    background: #fbe4e1;
+    color: var(--rose-texte);
+    font-weight: 600;
+
+    &:hover {
+      background: #f6d3cf;
     }
+  }
+
+  &__menu-espace {
+    justify-content: center;
+    border: 1.5px solid #fff;
+    font-weight: 600;
   }
 
   &__icone {
@@ -264,50 +231,62 @@
   }
 }
 
-// Responsive header
-@media (max-width: 1560px) {
-  .entete__sinistre--long { display: none; }
-  .entete__sinistre--court { display: inline; }
-}
-
-@media (max-width: 1280px) {
-  .entete__aide-label { display: none; }
-  .entete__aide { padding: 6px; }
-}
-
-@media (max-width: 1040px) {
-  .entete__creer { display: none; }
-  .entete__sep { display: none; }
-}
-
-@media (max-width: 860px) {
-  .entete__nav { display: none; }
-  .entete__aide { display: none; }
-  .entete__burger { display: inline-flex; }
-
-  .entete__sinistre {
-    padding: 8px;
-    gap: 0;
-    &--court { display: none; }
+// Entre 1100 et 1200 px : espacements resserrés pour rester sur une seule ligne.
+@media (width < 1200px) {
+  .entete__bande {
+    gap: 0 12px;
   }
 
-  .entete__espace span {
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    overflow: hidden;
-    position: absolute;
-    width: 1px;
-    height: 1px;
+  .entete__lien-nav,
+  .entete__creer {
+    padding: 0 10px;
+  }
+
+  .entete__sinistre {
+    padding: 0 14px;
   }
 
   .entete__espace {
-    padding: 0 10px;
-    min-height: 40px;
+    padding: 0 16px;
   }
 }
 
-@media (max-width: 480px) {
-  .entete__devis { display: none; }
+// Sous 1100 px : barre fine de 56 px (logo + bouton Menu), sur fond bordeaux.
+@media (width < 1100px) {
+  .entete {
+    border-top-width: 0;
+
+    &__bande {
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      height: 56px;
+      padding: 0 var(--marge-landing);
+      background: var(--bordeaux);
+    }
+
+    &__nav,
+    &__actions {
+      display: none;
+    }
+
+    &__burger {
+      display: inline-flex;
+    }
+
+    .logo {
+      color: #fff;
+    }
+
+    // Fond bordeaux : contour de focus blanc.
+    &__burger:focus-visible,
+    .logo:focus-visible {
+      outline-color: #fff;
+    }
+
+    &__menu {
+      top: 56px;
+    }
+  }
 }
 
 .logo {
@@ -368,7 +347,7 @@
 }
 
 .bloc {
-  scroll-margin-top: 84px;
+  scroll-margin-top: 110px;
   padding: 80px 0;
 
   &--beige {
@@ -424,6 +403,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 48px;
 
   &__texte {
@@ -543,12 +523,6 @@
     cursor: pointer;
     transition: color 0.15s;
 
-    &:focus-visible {
-      outline: 2px solid var(--rouge);
-      outline-offset: 2px;
-      border-radius: 4px 4px 0 0;
-    }
-
     &[aria-selected='true'] {
       color: var(--rouge-fonce);
       border-bottom-color: var(--rouge);
@@ -580,6 +554,10 @@
     font-size: 15px;
     font-weight: 500;
     cursor: pointer;
+
+    &--actif::before {
+      content: '✓ ';
+    }
 
     &--actif {
       border-color: var(--rouge);
@@ -634,6 +612,14 @@
       margin-top: 8px;
     }
   }
+}
+
+.urgence__tel {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #fff;
+  font-weight: 700;
 }
 
 .offre__entete {
@@ -786,11 +772,18 @@
   &__liens {
     display: flex;
     flex-wrap: wrap;
-    gap: 24px;
+    gap: 8px 24px;
+  }
+
+  &__liens--principaux .lien {
+    font-weight: 600;
   }
 }
 
 .lien {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: none;
@@ -802,6 +795,10 @@
 }
 
 @media (max-width: 600px) {
+  :host {
+    --marge-landing: 24px;
+  }
+
   .bloc {
     padding: 56px 0;
   }
@@ -812,5 +809,129 @@
 
   .tarif {
     padding: 20px;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Grand écran (1100 px et plus) : le contenu grandit avec la fenêtre (environ 86 % de la largeur, 1700 px maximum).
+// Sous 1100 px, rien ne change. Ce bloc reste en fin de fichier pour l'emporter sur les valeurs de base.
+// ---------------------------------------------------------------------------
+@media (width >= 1100px) {
+  .conteneur,
+  .conteneur--etroit,
+  .entete__bande {
+    width: min(86vw, 1700px);
+    max-width: none;
+    margin-inline: auto;
+    padding-inline: 0;
+  }
+
+  // En-tête : liens et hauteur de barre qui suivent la taille.
+  .entete__lien-nav,
+  .entete__creer,
+  .entete__sinistre,
+  .entete__espace {
+    font-size: clamp(15px, 1vw, 18px);
+    min-height: max(48px, 3em);
+  }
+
+  .logo__nom {
+    font-size: clamp(22px, 1.5vw, 28px);
+  }
+
+  .logo__icone {
+    width: clamp(36px, 2.4vw, 46px);
+    height: clamp(36px, 2.4vw, 46px);
+  }
+
+  // Hero
+  .bloc--image {
+    display: flex;
+    align-items: center;
+    min-height: max(560px, 72vh);
+  }
+
+  .accroche h1 {
+    font-size: clamp(36px, 3.6vw, 72px);
+  }
+
+  .accroche__intro {
+    max-width: 32em;
+    font-size: clamp(16px, 1.25vw, 22px);
+  }
+
+  .avantages {
+    max-width: 32em;
+  }
+
+  .avantages li {
+    font-size: clamp(15px, 1.1vw, 19px);
+  }
+
+  .accroche .tarif {
+    flex: 0 0 clamp(380px, 28vw, 520px);
+    font-size: clamp(14px, 1vw, 18px);
+
+    h2 {
+      font-size: clamp(26px, 1.9vw, 34px);
+    }
+
+    .libelle,
+    .tarif__mention,
+    .tarif__obligatoire,
+    .choix__option,
+    .onglets__onglet,
+    .saisie,
+    .btn {
+      font-size: clamp(14px, 1vw, 18px);
+    }
+
+    .choix__option,
+    .saisie,
+    .btn--large {
+      min-height: 48px;
+    }
+  }
+
+  // Sections du dessous
+  .titre-section {
+    font-size: clamp(30px, 2.4vw, 52px);
+  }
+
+  .sous-titre,
+  .prix {
+    font-size: clamp(17px, 1.2vw, 22px);
+  }
+
+  .prix strong {
+    font-size: clamp(36px, 2.6vw, 54px);
+  }
+
+  .carte__titre {
+    font-size: clamp(24px, 1.7vw, 32px);
+  }
+
+  .carte p,
+  .carte__texte,
+  .urgence,
+  .faq__reponse {
+    font-size: clamp(15px, 1.05vw, 19px);
+  }
+
+  .etape strong,
+  .faq__question {
+    font-size: clamp(17px, 1.2vw, 21px);
+  }
+
+  .etape__numero {
+    font-size: clamp(40px, 2.8vw, 56px);
+  }
+
+  .pied {
+    font-size: clamp(13px, 0.95vw, 17px);
+  }
+
+  .lien {
+    font-size: clamp(14px, 1vw, 18px);
   }
 }

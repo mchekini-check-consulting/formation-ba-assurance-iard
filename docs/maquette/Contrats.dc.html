@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mes contrats avec aperçu PDF</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#231816}
+a{text-decoration:none}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #231816;outline-offset:3px}
+.on-dark a:focus-visible,.on-dark button:focus-visible{outline-color:#fff}
+.skip{position:absolute;left:-9999px;top:8px;background:#fff;color:#231816;padding:12px 18px;border-radius:12px;font-weight:600;z-index:10}
+.skip:focus{left:16px}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:1060px;background:#F6F2EF">
+<a class="skip" href="#contenu">Aller au contenu</a>
+
+<aside class="on-dark" style="flex:0 0 248px;width:248px;box-sizing:border-box;background:#5A1512;color:#fff;padding:24px 16px;display:flex;flex-direction:column;gap:28px">
+  <div style="display:flex;align-items:center;gap:12px;padding:0 6px">
+    <div style="width:40px;height:40px;border-radius:12px;background:#A82B27;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="22" height="22" style="fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+    <span style="font-family:Fraunces,Georgia,serif;font-size:22px;font-weight:600">Assur'Easy</span>
+  </div>
+  <nav aria-label="Espace client" style="display:flex;flex-direction:column;gap:4px">
+    <sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+      <a href="#" aria-current="{{n.current}}" style="box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:11px 14px;min-height:44px;border-radius:12px;font-size:15px;{{n.style}}"><svg viewBox="0 0 24 24" width="20" height="20" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="{{n.icon}}"/></svg><span style="flex:1">{{n.label}}</span><sc-if value="{{n.badge}}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;{{n.badgeStyle}}">{{n.badge}}</span></sc-if></a>
+    </sc-for>
+  </nav>
+  <div style="margin-top:auto;display:flex;flex-direction:column;gap:16px">
+    <a href="#" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;background:#fff;color:#5A1512;font-weight:600;font-size:14px">Déclarer un sinistre</a>
+    <div style="display:flex;align-items:center;gap:12px;padding:12px 6px 0;border-top:1px solid rgba(255,255,255,.18)">
+      <div style="width:40px;height:40px;border-radius:50%;background:#F5C8C4;color:#5A1512;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px">CD</div>
+      <div style="display:flex;flex-direction:column"><span style="font-size:14px;font-weight:600">Camille Durand</span><a href="#" style="font-size:13px;color:rgba(255,255,255,.8);text-decoration:underline">Se déconnecter</a></div>
+    </div>
+  </div>
+</aside>
+
+<main id="contenu" style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:32px 32px 48px;display:flex;flex-direction:column;gap:20px">
+  <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <h1 style="margin:0;font-family:Fraunces,Georgia,serif;font-size:36px;line-height:1.1">Mes contrats</h1>
+      <span style="font-size:15px;color:#5F514D">{{subtitle}}</span>
+    </div>
+    <a href="#" style="display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:#A82B27;color:#fff;font-weight:600;font-size:14px">Nouveau devis</a>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+    <div style="flex:1 1 280px;display:flex;align-items:center;gap:10px;box-sizing:border-box;min-height:48px;padding:0 16px;border-radius:999px;background:#fff;border:1.5px solid #D9CBC6">
+      <svg viewBox="0 0 24 24" width="20" height="20" style="flex:none;fill:none;stroke:#5F514D;stroke-width:1.8;stroke-linecap:round" aria-hidden="true"><path d="M11 18a7 7 0 100-14 7 7 0 000 14z M20 20l-4-4"/></svg>
+      <input type="search" value="{{q}}" onChange="{{onSearch}}" aria-label="Rechercher un contrat" placeholder="Rechercher par véhicule, numéro de contrat, formule…" style="flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:15px;color:#231816">
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <sc-for list="{{types}}" as="t" hint-placeholder-count="3">
+        <button onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="min-height:44px;padding:0 16px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;{{t.style}}">{{t.mark}}{{t.label}}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div role="group" aria-label="Statut" style="display:flex;gap:8px;flex-wrap:wrap;padding-bottom:4px;border-bottom:1px solid #E3D7D2">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+      <button onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="min-height:44px;padding:0 16px;border-radius:12px 12px 0 0;font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px;{{t.style}}">{{t.mark}}{{t.label}}<span style="font-size:13px;padding:1px 8px;border-radius:999px;{{t.countStyle}}">{{t.count}}</span></button>
+    </sc-for>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <sc-for list="{{rows}}" as="c" hint-placeholder-count="8">
+      <button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;width:100%;box-sizing:border-box;text-align:left;cursor:pointer;padding:12px 16px;min-height:72px;border-radius:16px;color:#231816;{{c.rowStyle}}">
+        <div style="flex:none;width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;{{c.chip}}"><svg viewBox="0 0 24 24" width="22" height="22" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="{{c.icon}}"/></svg></div>
+        <div style="flex:1 1 180px;min-width:0;display:flex;flex-direction:column"><span style="font-weight:600;font-size:15px">{{c.name}}</span><span style="font-size:13px;color:#5F514D">N° {{c.num}} · {{c.formule}}</span></div>
+        <span style="flex:none;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;{{c.pill}}">{{c.status}}</span>
+        <span style="flex:none;width:104px;text-align:right;font-weight:700;font-size:15px">{{c.price}} €<span style="font-weight:400;font-size:13px;color:#5F514D">/mois</span></span>
+      </button>
+    </sc-for>
+    <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+      <div style="padding:32px;text-align:center;border-radius:16px;background:#fff;color:#5F514D;font-size:15px">Aucun contrat ne correspond à votre recherche.</div>
+    </sc-if>
+    <sc-if value="{{showHint}}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;box-sizing:border-box;padding:18px 20px;border-radius:16px;background:#FBE4E1;color:#5A1512">
+        <div style="display:flex;flex-direction:column;gap:2px"><span style="font-family:Fraunces,Georgia,serif;font-size:18px">Un autre bien à assurer ?</span><span style="font-size:14px">Obtenez un tarif en quelques questions, sans créer de compte.</span></div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px">
+          <a href="#" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:#A82B27;color:#fff;font-weight:600;font-size:14px">Devis habitation</a>
+          <a href="#" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:#fff;border:1.5px solid #A82B27;color:#A82B27;font-weight:600;font-size:14px">Devis auto</a>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+  <span style="font-size:13px;color:#5F514D">Les contrats résiliés ou renoncés restent consultables, avec leurs documents et factures.</span>
+</main>
+
+<aside style="flex:1 1 380px;max-width:440px;min-width:0;box-sizing:border-box;background:#fff;border-left:1px solid #EADFDA;padding:32px 28px;display:flex;flex-direction:column;gap:18px">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <span style="font-size:13px;font-weight:700;letter-spacing:.06em;color:#A82B27">APERÇU DU CONTRAT · {{sel.typeLabel}}</span>
+    <h2 style="margin:0;font-family:Fraunces,Georgia,serif;font-size:26px;line-height:1.15">{{sel.name}}</h2>
+    <span style="align-self:flex-start;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;{{sel.pill}}">{{sel.status}}</span>
+  </div>
+
+  <div style="background:#F6F2EF;border-radius:14px;padding:18px">
+    <div style="background:#fff;border:1px solid #E3D7D2;border-radius:6px;box-shadow:0 10px 24px rgba(90,21,18,.14);padding:22px;height:400px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;overflow:hidden">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span style="font-family:Fraunces,Georgia,serif;font-size:15px;color:#A82B27">Assur'Easy</span>
+        <span style="font-size:11px;color:#5F514D">Page 1 sur 4</span>
+      </div>
+      <span style="font-family:Fraunces,Georgia,serif;font-size:19px">Conditions particulières</span>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:12px">
+        <div style="display:flex;justify-content:space-between;gap:8px"><span style="color:#5F514D">Contrat n°</span><b>{{sel.num}}</b></div>
+        <div style="display:flex;justify-content:space-between;gap:8px"><span style="color:#5F514D">Souscripteur</span><b>Camille Durand</b></div>
+        <div style="display:flex;justify-content:space-between;gap:16px"><span style="color:#5F514D;flex:none">{{sel.objLabel}}</span><b style="text-align:right">{{sel.objValue}}</b></div>
+        <div style="display:flex;justify-content:space-between;gap:8px"><span style="color:#5F514D">Formule</span><b>{{sel.formule}}</b></div>
+        <div style="display:flex;justify-content:space-between;gap:8px"><span style="color:#5F514D">Cotisation</span><b>{{sel.price}} € TTC par mois</b></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px;margin-top:6px">
+        <div style="height:7px;border-radius:4px;background:#E6DCD8;width:100%"></div>
+        <div style="height:7px;border-radius:4px;background:#E6DCD8;width:94%"></div>
+        <div style="height:7px;border-radius:4px;background:#E6DCD8;width:98%"></div>
+        <div style="height:7px;border-radius:4px;background:#E6DCD8;width:60%"></div>
+        <div style="height:7px;border-radius:4px;background:#E6DCD8;width:100%;margin-top:8px"></div>
+        <div style="height:7px;border-radius:4px;background:#E6DCD8;width:90%"></div>
+        <div style="height:7px;border-radius:4px;background:#E6DCD8;width:96%"></div>
+        <div style="height:7px;border-radius:4px;background:#E6DCD8;width:45%"></div>
+      </div>
+      <div style="margin-top:auto;display:flex;justify-content:space-between;font-size:11px;color:#5F514D"><span>Fait à Paris</span><span>Signé électroniquement</span></div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:10px">
+    <a href="#" style="flex:1 1 150px;display:inline-flex;align-items:center;justify-content:center;min-height:46px;border-radius:999px;background:#A82B27;color:#fff;font-weight:600;font-size:14px">Télécharger le PDF</a>
+    <a href="#" style="flex:1 1 110px;display:inline-flex;align-items:center;justify-content:center;min-height:46px;border-radius:999px;border:1.5px solid #A82B27;color:#A82B27;font-weight:600;font-size:14px">Imprimer</a>
+  </div>
+
+  <div style="display:flex;flex-direction:column">
+    <sc-if value="{{sel.hasExtra}}" hint-placeholder-val="{{ true }}">
+      <a href="#" style="display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 4px;border-top:1px solid #EFE7E3;color:#A82B27;font-weight:600;font-size:15px">{{sel.extra}}<span aria-hidden="true">›</span></a>
+    </sc-if>
+    <a href="#" style="display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 4px;border-top:1px solid #EFE7E3;color:#231816;font-weight:500;font-size:15px">Générer une facture<span aria-hidden="true">›</span></a>
+    <a href="#" style="display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 4px;border-top:1px solid #EFE7E3;color:#231816;font-weight:500;font-size:15px">Déclarer un sinistre<span aria-hidden="true">›</span></a>
+    <a href="#" style="display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 4px;border-top:1px solid #EFE7E3;border-bottom:1px solid #EFE7E3;color:#231816;font-weight:500;font-size:15px">Régénérer mon contrat<span aria-hidden="true">›</span></a>
+  </div>
+</aside>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = Object.assign({ tab: "tous", type: "tous", q: "", sel: "H01" }, this.state || {});
+    const I = {
+      dash: "M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z",
+      shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+      quote: "M6 3h9l4 4v14H6z M14 3v5h5 M9 13h7 M9 17h7",
+      folder: "M3 7h6l2 2h10v10H3z",
+      receipt: "M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6",
+      alert: "M12 3l10 18H2z M12 10v5 M12 18v.5",
+      user: "M12 12a4 4 0 100-8 4 4 0 000 8z M4 21c0-4 4-6 8-6s8 2 8 6",
+      home: "M3 11l9-8 9 8 M5 10v10h14V10",
+      car: "M5 16l1.5-5h11L19 16 M4 16h16v3H4z M7 19v1.5 M17 19v1.5"
+    };
+    const T = {
+      amber: "background:#FBE4E1;color:#7E1F1B",
+      blue: "background:#FBE4E1;color:#7E1F1B",
+      red: "background:#A82B27;color:#fff",
+      gray: "background:#E5E7EB;color:#374151"
+    };
+    const on = "background:#fff;color:#5A1512;font-weight:600";
+    const off = "color:rgba(255,255,255,.9);font-weight:500";
+    const mk = (label, icon, badge, active) => ({
+      label, icon, badge,
+      style: active ? on : off,
+      current: active ? "page" : "false",
+      badgeStyle: active ? "background:#A82B27;color:#fff" : "background:#F5C8C4;color:#5A1512"
+    });
+    const nav = [
+      mk("Tableau de bord", I.dash, "", false),
+      mk("Mes contrats", I.shield, "8", true),
+      mk("Mes devis", I.quote, "1", false),
+      mk("Mes documents", I.folder, "5", false),
+      mk("Mes factures", I.receipt, "", false),
+      mk("Mes sinistres", I.alert, "3", false),
+      mk("Mon compte", I.user, "", false)
+    ];
+    const all = [
+      { id: "H01", type: "Habitation", name: "Appartement · Bordeaux", num: "AE-RECETTE-H01", formule: "Confort", price: "18,50", status: "Avenant en attente", tone: "amber", group: "cours", extra: "Relire et accepter mon avenant" },
+      { id: "3008", type: "Auto", name: "Peugeot 3008", num: "AE-2026-000022", formule: "Tous risques", price: "56,25", status: "Justificatifs attendus", tone: "blue", group: "cours", extra: "Déposer mes justificatifs" },
+      { id: "A05", type: "Auto", name: "Renault Clio · AB-005-CD", num: "AE-RECETTE-A05", formule: "Intermédiaire", price: "55,00", status: "Avenant en attente", tone: "amber", group: "cours", extra: "Relire et accepter mon avenant" },
+      { id: "A06", type: "Auto", name: "Renault Clio · AB-006-CD", num: "AE-RECETTE-A06", formule: "Tous risques", price: "60,00", status: "Impayé", tone: "red", group: "regul", extra: "Régulariser mon paiement" },
+      { id: "A07", type: "Auto", name: "Renault Clio · AB-007-CD", num: "AE-RECETTE-A07", formule: "Tiers", price: "65,00", status: "Suspendu", tone: "red", group: "regul", extra: "Régulariser mon paiement" },
+      { id: "A08", type: "Auto", name: "Renault Clio · AB-008-CD", num: "AE-RECETTE-A08", formule: "Intermédiaire", price: "70,00", status: "Résiliation en cours", tone: "gray", group: "termines", extra: "" },
+      { id: "A09", type: "Auto", name: "Renault Clio · AB-009-CD", num: "AE-RECETTE-A09", formule: "Tous risques", price: "75,00", status: "Résilié", tone: "gray", group: "termines", extra: "" },
+      { id: "A10", type: "Auto", name: "Renault Clio · AB-010-CD", num: "AE-RECETTE-A10", formule: "Tiers", price: "80,00", status: "Renoncé", tone: "gray", group: "termines", extra: "" }
+    ];
+    const q = st.q.trim().toLowerCase();
+    const shown = all.filter(c =>
+      (st.tab === "tous" || c.group === st.tab) &&
+      (st.type === "tous" || c.type === st.type) &&
+      (!q || (c.name + " " + c.num + " " + c.formule + " " + c.status).toLowerCase().indexOf(q) >= 0)
+    );
+    const count = g => all.filter(c => g === "tous" || c.group === g).length;
+    const btnOn = "background:#A82B27;color:#fff;border:1.5px solid #A82B27";
+    const btnOff = "background:#fff;color:#5A1512;border:1.5px solid #D9CBC6";
+    const tabs = [["tous", "Tous"], ["cours", "En cours"], ["regul", "À régulariser"], ["termines", "Terminés"]].map(([id, label]) => {
+      const a = st.tab === id;
+      return {
+        label, count: count(id), mark: a ? "✓ " : "", on: a,
+        style: a ? "background:#fff;color:#A82B27;border:1px solid #E3D7D2;border-bottom:3px solid #A82B27" : "background:transparent;color:#5F514D;border:1px solid transparent",
+        countStyle: a ? "background:#A82B27;color:#fff" : "background:#E6DCD8;color:#5A1512",
+        pick: () => this.setState({ tab: id })
+      };
+    });
+    const types = [["tous", "Tous les types"], ["Habitation", "Habitation"], ["Auto", "Auto"]].map(([id, label]) => ({
+      label, mark: st.type === id ? "✓ " : "", on: st.type === id, style: st.type === id ? btnOn : btnOff,
+      pick: () => this.setState({ type: id })
+    }));
+    const rows = shown.map(c => {
+      const a = st.sel === c.id;
+      return {
+        name: c.name, num: c.num, formule: c.formule, price: c.price, status: c.status, on: a,
+        pill: T[c.tone],
+        icon: c.type === "Auto" ? I.car : I.home,
+        chip: "background:#FBE4E1;color:#A82B27",
+        rowStyle: a ? "background:#FFF5F3;border:1.5px solid #A82B27" : "background:#fff;border:1.5px solid #EADFDA",
+        pick: () => this.setState({ sel: c.id })
+      };
+    });
+    const s0 = all.filter(c => c.id === st.sel)[0] || all[0];
+    const sel = { name: s0.name, num: s0.num, formule: s0.formule, price: s0.price, status: s0.status, pill: T[s0.tone], extra: s0.extra, hasExtra: s0.extra !== "",
+      typeLabel: s0.type === "Habitation" ? "HABITATION" : "AUTO",
+      objLabel: s0.type === "Habitation" ? "Adresse du logement" : "Véhicule assuré",
+      objValue: s0.type === "Habitation" ? "3 rue de la Recette, 33000 Bordeaux" : s0.name };
+    return {
+      nav, tabs, types, rows, sel, q: st.q, empty: rows.length === 0, showHint: rows.length > 0 && rows.length <= 2,
+      subtitle: shown.length + " contrat" + (shown.length > 1 ? "s" : "") + " affiché" + (shown.length > 1 ? "s" : "") + " sur 8",
+      onSearch: (e) => this.setState({ q: e.target.value })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -10,6 +10,7 @@ import {
 } from '../../core/model/devis-auto-client';
 import { DevisEnregistre, MENTION_CONSERVATION, formaterDate, messageReprise } from '../../core/model/devis-enregistre';
 import { FORMULES, formaterPrix } from '../../core/model/recommandation';
+import { normaliser } from '../../core/model/recherche';
 import { DevisAutoClientService } from '../../core/service/devis-auto-client.service';
 import { enregistrerFichier } from '../../core/service/documents-contrat.service';
 import { DevisEnregistreService } from '../../core/service/devis-enregistre.service';
@@ -19,6 +20,16 @@ import { DevisService } from '../../core/service/devis.service';
 export type LigneDevis =
   | { produit: 'HABITATION'; devis: DevisEnregistre; creation: string }
   | { produit: 'AUTO'; devis: DevisAutoResume; creation: string };
+
+/** Statut d'un devis pour les onglets : souscrit (devenu contrat), expiré ou valide. */
+export type StatutDevis = 'valides' | 'expires' | 'souscrits';
+type OngletDevis = 'tous' | StatutDevis;
+type TypeDevis = 'tous' | 'HABITATION' | 'AUTO';
+
+export function statutDevis(ligne: LigneDevis): StatutDevis {
+  if (ligne.produit === 'AUTO' && ligne.devis.devenuContrat) return 'souscrits';
+  return ligne.devis.expire ? 'expires' : 'valides';
+}
 
 const MESSAGE_CHARGEMENT = "Vos devis n'ont pas pu être chargés. Réessayez dans quelques instants.";
 const NOM_PDF_AUTO = 'devis-auto-assureasy.pdf';
@@ -48,6 +59,42 @@ export class MesDevis {
     ];
     return toutes.sort((a, b) => rang(a) - rang(b) || b.creation.localeCompare(a.creation));
   });
+  protected readonly recherche = signal('');
+  protected readonly type = signal<TypeDevis>('tous');
+  protected readonly onglet = signal<OngletDevis>('tous');
+  protected readonly types: { id: TypeDevis; libelle: string }[] = [
+    { id: 'tous', libelle: 'Tous les types' },
+    { id: 'HABITATION', libelle: 'Habitation' },
+    { id: 'AUTO', libelle: 'Auto' },
+  ];
+
+  /** Compteurs des onglets, sur tous les devis (ni la recherche ni le type ne les changent). */
+  protected readonly onglets = computed(() => {
+    const toutes = this.lignes();
+    const compte = (statut: StatutDevis): number => toutes.filter((l) => statutDevis(l) === statut).length;
+    return [
+      { id: 'tous' as OngletDevis, libelle: 'Tous', nombre: toutes.length },
+      { id: 'valides' as OngletDevis, libelle: 'Valides', nombre: compte('valides') },
+      { id: 'expires' as OngletDevis, libelle: 'Expirés', nombre: compte('expires') },
+      { id: 'souscrits' as OngletDevis, libelle: 'Souscrits', nombre: compte('souscrits') },
+    ];
+  });
+
+  protected readonly sousTitre = computed(() => {
+    const n = this.lignes().length;
+    return n === 0 ? '' : `${n} devis`;
+  });
+
+  /** Lignes après onglet, type et recherche (sans accent ni majuscule). */
+  protected readonly lignesAffichees = computed(() => {
+    const requete = normaliser(this.recherche().trim());
+    return this.lignes().filter((ligne) => {
+      if (this.onglet() !== 'tous' && statutDevis(ligne) !== this.onglet()) return false;
+      if (this.type() !== 'tous' && ligne.produit !== this.type()) return false;
+      if (!requete) return true;
+      return normaliser(this.texteRecherche(ligne)).includes(requete);
+    });
+  });
   protected readonly chargement = signal(true);
   protected readonly erreur = signal<string | null>(null);
   /** Devis habitation dont la suppression attend une confirmation. */
@@ -70,6 +117,19 @@ export class MesDevis {
         this.erreur.set(MESSAGE_CHARGEMENT);
       }
     });
+  }
+
+  protected chercher(evenement: Event): void {
+    this.recherche.set((evenement.target as HTMLInputElement).value);
+  }
+
+  private texteRecherche(ligne: LigneDevis): string {
+    if (ligne.produit === 'AUTO') {
+      const d = ligne.devis;
+      return [d.marque, d.modele, d.formule, d.numero, d.numeroContrat ?? '', 'auto'].join(' ');
+    }
+    const d = ligne.devis;
+    return [this.nomFormule(d), d.typeLogement, d.adresse, d.codePostal, d.ville, 'habitation'].join(' ');
   }
 
   protected telechargerAuto(devis: DevisAutoResume): void {

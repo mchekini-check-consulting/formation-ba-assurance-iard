@@ -1,23 +1,234 @@
+// Refonte : pleine largeur de la zone principale ; l'aperçu passe sous la liste sous 900 px.
+// Le composant occupe toute la largeur de la zone principale, sans la dépasser (la marge de 32 px est celle du cadre).
+:host {
+  display: block;
+  min-width: 0;
+}
+
 .mes-contrats {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 16px;
 
-  h1 {
+  h1,
+  p {
     margin: 0;
   }
 
-  // Cartes en grille de 2 colonnes, 1 sur mobile (maquette US-18).
-  &__grille {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  &__entete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
     gap: 16px;
+  }
 
-    @media (width < 700px) {
+  &__titres {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    h1 {
+      font-size: clamp(28px, 2vw + 20px, 36px);
+      line-height: 1.1;
+    }
+  }
+
+  &__sous-titre {
+    color: var(--texte-discret);
+    font-size: 15px;
+  }
+
+  &__erreur {
+    color: var(--rouge);
+    font-weight: 600;
+  }
+
+  &__outils {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  &__corps {
+    display: grid;
+    // Aperçu : 34 % de la largeur, entre 320 et 440 px (la liste garde le reste, sans être écrasée vers 900 px).
+    grid-template-columns: minmax(0, 1fr) clamp(320px, 34%, 440px);
+    gap: 16px;
+    align-items: start;
+
+    @media (width < 900px) {
       grid-template-columns: minmax(0, 1fr);
     }
+  }
+
+  &__liste,
+  &__corps > * {
+    min-width: 0;
+  }
+
+  &__liste {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  // Aperçu collant à côté de la liste sur grand écran : toute la hauteur de la fenêtre (marges de 16 px haut et bas).
+  &__apercu {
+    min-width: 0;
+
+    @media (width >= 900px) {
+      position: sticky;
+      top: 16px;
+      height: calc(100vh - 32px);
+    }
+  }
+
+  &__vide {
+    padding: 32px;
+    border-radius: 16px;
+    background: #fff;
+    color: var(--texte-discret);
+    text-align: center;
+  }
+
+  &__mention {
+    color: var(--texte-discret);
+    font-size: 13px;
+  }
+
+  &__invitation {
+    padding: 18px 20px;
+    border-radius: 16px;
+    background: #fbe4e1;
+    color: var(--rose-texte);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  &__invitation-titre {
+    font-size: 18px;
+  }
+
+  &__invitation-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}
+
+.lignes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  li {
+    min-width: 0;
+  }
+}
+
+.recherche {
+  flex: 1 1 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  &__libelle {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  &__champ {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 18px;
+    border: 1.5px solid #d9cbc6;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--texte);
+    font: inherit;
+    font-size: 15px;
+  }
+}
+
+.filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-self: flex-end;
+
+  &__bouton {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1.5px solid #d9cbc6;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--texte);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &--actif {
+      border-color: var(--rouge);
+      background: var(--rouge);
+      color: #fff;
+    }
+  }
+}
+
+.onglets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--bordure);
+
+  &__bouton {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid transparent;
+    border-radius: 12px 12px 0 0;
+    background: transparent;
+    color: var(--texte-doux);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &--actif {
+      border-color: var(--bordure);
+      border-bottom: 3px solid var(--rouge);
+      background: #fff;
+      color: var(--rouge);
+    }
+  }
+
+  &__compteur {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--gris-fini-fond);
+    color: var(--gris-fini-texte);
+    font-size: 13px;
+  }
+
+  &__bouton--actif &__compteur {
+    background: var(--rouge);
+    color: #fff;
   }
 }

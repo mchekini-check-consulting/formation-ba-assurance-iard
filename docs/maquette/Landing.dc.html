@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Landing page Assur'Easy</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#231816}
+a{text-decoration:none}
+button{font-family:inherit}
+input{font-family:inherit}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #231816;outline-offset:3px}
+.on-dark a:focus-visible,.on-dark button:focus-visible{outline-color:#fff}
+.skip{position:absolute;left:-9999px;top:8px;background:#fff;color:#231816;padding:12px 18px;border-radius:12px;font-weight:600;z-index:10}
+.skip:focus{left:16px}
+</style>
+</helmet>
+<div style="position:relative;background:#fff;min-height:2200px">
+<a class="skip" href="#contenu">Aller au contenu</a>
+
+<header style="position:sticky;top:0;z-index:5;background:#fff;border-top:4px solid #A82B27;box-shadow:0 1px 0 #EADFDA,0 10px 24px rgba(35,24,22,.08)">
+  <div style="max-width:1200px;margin:0 auto;padding:14px 24px;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:12px 32px">
+    <a href="#" style="display:flex;align-items:center;gap:12px;color:#231816">
+      <span style="width:42px;height:42px;border-radius:12px;background:#A82B27;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="23" height="23" style="fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+      <span style="font-family:Fraunces,Georgia,serif;font-size:24px;font-weight:600">Assur'Easy</span>
+    </a>
+    <nav aria-label="Principal" style="display:flex;flex-wrap:wrap;align-items:center;gap:2px">
+      <a href="#offres" onClick="{{goHab}}" style="display:inline-flex;align-items:center;min-height:48px;padding:0 14px;font-size:16px;font-weight:500;color:#231816">Habitation</a>
+      <a href="#offres" onClick="{{goAuto}}" style="display:inline-flex;align-items:center;min-height:48px;padding:0 14px;font-size:16px;font-weight:500;color:#231816">Auto</a>
+      <a href="#sinistre" style="display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;margin:0 6px;border-radius:999px;background:#FBE4E1;font-size:16px;color:#7E1F1B;font-weight:600"><svg viewBox="0 0 24 24" width="17" height="17" style="flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Déclarer un sinistre</a>
+      <a href="#aide" style="display:inline-flex;align-items:center;min-height:48px;padding:0 14px;font-size:16px;font-weight:500;color:#231816">Aide</a>
+    </nav>
+    <div style="flex:1"></div>
+    <a href="#" style="display:inline-flex;align-items:center;min-height:48px;padding:0 14px;font-size:16px;font-weight:500;color:#231816">Créer un compte</a>
+    <a href="#" style="display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;background:#5A1512;font-size:16px;font-weight:600;color:#fff"><svg viewBox="0 0 24 24" width="20" height="20" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8z M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Espace client</a>
+  </div>
+</header>
+
+<main id="contenu">
+<section class="on-dark" style="background-color:#2A2024;background-image:linear-gradient(90deg,rgba(25,14,14,.55) 0%,rgba(25,14,14,.25) 60%,rgba(25,14,14,.1) 100%),url(./assets/hero.jpg);background-size:cover;background-position:75% center;color:#fff">
+  <div style="max-width:1200px;margin:0 auto;padding:64px 24px;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:48px">
+    <div style="flex:1 1 460px;max-width:600px;display:flex;flex-direction:column;gap:20px">
+      <span style="font-size:13px;font-weight:700;letter-spacing:.1em;color:#F5C8C4">ASSURANCE HABITATION ET AUTO</span>
+      <h1 style="margin:0;font-family:Fraunces,Georgia,serif;font-size:clamp(34px,4.6vw,52px);line-height:1.1">Votre logement, votre auto, zéro souci :<br><span style="color:#F5C8C4">chez Assur'Easy, tout est <i>easy.</i></span></h1>
+      <p style="margin:0;font-size:18px;line-height:1.55;color:rgba(255,255,255,.95);max-width:52ch">Obtenez votre tarif en quelques questions, recevez une formule conseillée et signez votre contrat depuis votre canapé.</p>
+      <ul style="list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:10px">
+        <sc-for list="{{perks}}" as="p" hint-placeholder-count="3">
+          <li style="display:flex;align-items:center;gap:12px;font-size:16px"><svg viewBox="0 0 24 24" width="22" height="22" style="flex:none;fill:none;stroke:#F5C8C4;stroke-width:2;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>{{p}}</li>
+        </sc-for>
+      </ul>
+    </div>
+
+    <div style="flex:0 1 420px;width:100%;max-width:420px;box-sizing:border-box;background:#fff;color:#231816;border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:16px;box-shadow:0 20px 50px rgba(0,0,0,.35)">
+      <div role="tablist" aria-label="Type d'assurance" style="display:flex;border-bottom:1.5px solid #EFE7E3">
+        <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+          <button role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="flex:1;min-height:48px;border:0;cursor:pointer;font-size:15px;font-weight:600;border-radius:12px 12px 0 0;{{t.style}}">{{t.label}}</button>
+        </sc-for>
+      </div>
+      <h2 style="margin:0;font-family:Fraunces,Georgia,serif;font-size:25px;color:#231816">{{formTitle}}</h2>
+
+      <sc-if value="{{isHab}}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div role="group" aria-labelledby="l1" style="display:flex;flex-direction:column;gap:8px">
+            <span id="l1" style="font-size:14px;font-weight:600">Vous êtes</span>
+            <div style="display:flex;gap:10px">
+              <sc-for list="{{statuts}}" as="c" hint-placeholder-count="2">
+                <button aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="flex:1;min-height:48px;border-radius:14px;font-size:15px;font-weight:500;cursor:pointer;{{c.style}}">{{c.mark}}{{c.label}}</button>
+              </sc-for>
+            </div>
+          </div>
+          <div role="group" aria-labelledby="l2" style="display:flex;flex-direction:column;gap:8px">
+            <span id="l2" style="font-size:14px;font-weight:600">Type de logement</span>
+            <div style="display:flex;gap:10px">
+              <sc-for list="{{logements}}" as="c" hint-placeholder-count="2">
+                <button aria-pressed="{{c.on}}" onClick="{{c.pick}}" style="flex:1;min-height:48px;border-radius:14px;font-size:15px;font-weight:500;cursor:pointer;{{c.style}}">{{c.mark}}{{c.label}}</button>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <label for="cp" style="font-size:14px;font-weight:600">Code postal du logement</label>
+            <input id="cp" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" value="{{cp}}" onChange="{{onCp}}" aria-describedby="cp-err" aria-invalid="{{cpBad}}" placeholder="Ex. 94000" style="box-sizing:border-box;min-height:48px;padding:0 16px;border-radius:14px;font-size:15px;color:#231816;{{cpStyle}}">
+            <sc-if value="{{cpBad}}" hint-placeholder-val="{{ false }}"><span id="cp-err" role="alert" style="font-size:13px;color:#A82B27;font-weight:600">Le code postal comporte 5 chiffres.</span></sc-if>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isAuto}}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <label for="plaque" style="font-size:14px;font-weight:600">Plaque d'immatriculation</label>
+            <input id="plaque" type="text" autocomplete="off" placeholder="Ex. AB-123-CD" style="box-sizing:border-box;min-height:48px;padding:0 16px;border-radius:14px;border:1.5px solid #D9CBC6;font-size:15px;color:#231816">
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <label for="cp2" style="font-size:14px;font-weight:600">Code postal</label>
+            <input id="cp2" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" value="{{cp}}" onChange="{{onCp}}" aria-invalid="{{cpBad}}" placeholder="Ex. 94000" style="box-sizing:border-box;min-height:48px;padding:0 16px;border-radius:14px;font-size:15px;color:#231816;{{cpStyle}}">
+            <sc-if value="{{cpBad}}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size:13px;color:#A82B27;font-weight:600">Le code postal comporte 5 chiffres.</span></sc-if>
+          </div>
+        </div>
+      </sc-if>
+
+      <a href="#" style="display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:999px;background:#A82B27;color:#fff;font-weight:700;font-size:16px">Calculer mon tarif</a>
+      <span style="text-align:center;font-size:13px;color:#5F514D">Gratuit et sans engagement. Aucun compte demandé.</span>
+    </div>
+  </div>
+</section>
+
+<section id="offres" style="background:#F6F2EF">
+  <div style="max-width:1200px;margin:0 auto;padding:56px 24px;box-sizing:border-box;display:flex;flex-direction:column;gap:28px">
+    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <h2 style="margin:0;font-family:Fraunces,Georgia,serif;font-size:clamp(28px,3.4vw,36px)">{{offerTitle}}</h2>
+        <span style="font-size:16px;color:#5F514D">{{offerSub}}</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:20px">
+        <span style="font-size:15px;color:#5F514D">À partir de <b style="font-family:Fraunces,Georgia,serif;font-size:32px;color:#A82B27">{{offerPrice}}</b>/mois TTC</span>
+        <div role="tablist" aria-label="Choisir l'assurance" style="display:flex;gap:4px;padding:4px;border-radius:999px;background:#fff;border:1px solid #EADFDA">
+          <sc-for list="{{offerTabs}}" as="o" hint-placeholder-count="2">
+            <button role="tab" aria-selected="{{o.on}}" onClick="{{o.pick}}" style="min-height:44px;padding:0 20px;border:0;border-radius:999px;cursor:pointer;font-size:15px;font-weight:600;{{o.style}}">{{o.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:16px">
+      <sc-for list="{{formules}}" as="f" hint-placeholder-count="3">
+        <div style="flex:1 1 300px;box-sizing:border-box;background:#fff;border-radius:22px;padding:26px;display:flex;flex-direction:column;gap:12px;{{f.style}}">
+          <div style="width:46px;height:46px;border-radius:14px;background:#FBE4E1;color:#A82B27;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="24" height="24" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="{{f.icon}}"/></svg></div>
+          <h3 style="margin:0;font-family:Fraunces,Georgia,serif;font-size:24px">{{f.name}}</h3>
+          <span style="font-size:15px;color:#5F514D;line-height:1.55">{{f.text}}</span>
+          <sc-if value="{{f.hasFig}}" hint-placeholder-val="{{ true }}">
+            <span style="margin-top:auto;padding-top:14px;border-top:1px solid #EFE7E3;font-size:14px;color:#231816">{{f.figLabel}} <b>{{f.fig}}</b></span>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+
+    <div>
+      <a href="#" style="display:inline-flex;align-items:center;min-height:52px;padding:0 28px;border-radius:999px;background:#A82B27;color:#fff;font-weight:700;font-size:16px">{{offerCta}}</a>
+    </div>
+  </div>
+</section>
+
+<section id="sinistre" style="background:#fff">
+  <div style="max-width:1200px;margin:0 auto;padding:64px 24px;box-sizing:border-box;display:flex;flex-wrap:wrap;gap:40px;align-items:stretch">
+    <div style="flex:1.5 1 520px;display:flex;flex-direction:column;gap:28px">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <h2 style="margin:0;font-family:Fraunces,Georgia,serif;font-size:clamp(28px,3.4vw,36px)">Un sinistre ? Déclarez-le en ligne</h2>
+        <span style="font-size:16px;color:#5F514D">Depuis votre espace client, à toute heure, puis suivez votre dossier pas à pas.</span>
+      </div>
+      <ol style="list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:20px">
+        <sc-for list="{{steps}}" as="s" hint-placeholder-count="3">
+          <li style="flex:1 1 150px;display:flex;flex-direction:column;gap:10px">
+            <span style="width:40px;height:40px;border-radius:50%;background:#FBE4E1;color:#A82B27;display:flex;align-items:center;justify-content:center;font-family:Fraunces,Georgia,serif;font-size:20px;font-weight:600">{{s.n}}</span>
+            <b style="font-size:16px">{{s.title}}</b>
+            <span style="font-size:14px;color:#5F514D;line-height:1.5">{{s.text}}</span>
+          </li>
+        </sc-for>
+      </ol>
+      <div>
+        <a href="#" style="display:inline-flex;align-items:center;min-height:52px;padding:0 28px;border-radius:999px;background:#A82B27;color:#fff;font-weight:700;font-size:16px">Déclarer un sinistre</a>
+      </div>
+    </div>
+
+    <div class="on-dark" style="flex:1 1 340px;box-sizing:border-box;background:#5A1512;color:#fff;border-radius:24px;padding:32px;display:flex;flex-direction:column;gap:14px;justify-content:center">
+      <span style="width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="24" height="24" style="fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/></svg></span>
+      <h3 style="margin:0;font-family:Fraunces,Georgia,serif;font-size:26px">Une urgence ?</h3>
+      <span style="font-size:15px;line-height:1.55;color:rgba(255,255,255,.95)">Incendie ou personne blessée : appelez d'abord le 112.</span>
+      <span style="font-size:15px;line-height:1.55;color:rgba(255,255,255,.95)">Dépannage ou remorquage : notre assistance répond 24h/24.</span>
+      <a href="tel:+33759331962" aria-label="Appeler l'assistance au +33 7 59 33 19 62" style="display:inline-flex;align-items:center;justify-content:center;min-height:52px;margin-top:6px;border-radius:999px;background:#fff;color:#5A1512;font-weight:700;font-size:17px">+33 7 59 33 19 62</a>
+    </div>
+  </div>
+</section>
+
+<section id="aide" style="background:#F6F2EF">
+  <div style="max-width:1200px;margin:0 auto;padding:56px 24px;box-sizing:border-box;display:flex;flex-wrap:wrap;gap:40px">
+    <div style="flex:1 1 280px;display:flex;flex-direction:column;gap:10px">
+      <h2 style="margin:0;font-family:Fraunces,Georgia,serif;font-size:clamp(28px,3.4vw,36px)">Aide</h2>
+      <span style="font-size:16px;color:#5F514D;line-height:1.5">Les réponses aux questions les plus fréquentes.</span>
+      <a href="#" style="display:inline-flex;align-items:center;min-height:44px;font-weight:600;font-size:15px;color:#A82B27;text-decoration:underline">Nous contacter</a>
+    </div>
+    <div style="flex:2 1 520px;display:flex;flex-direction:column;gap:12px">
+      <sc-for list="{{faq}}" as="q" hint-placeholder-count="3">
+        <div style="background:#fff;border-radius:18px;border:1px solid #EADFDA;overflow:hidden">
+          <button aria-expanded="{{q.open}}" onClick="{{q.toggle}}" style="width:100%;min-height:60px;padding:0 22px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:16px;background:#fff;border:0;cursor:pointer;text-align:left;font-size:16px;font-weight:600;color:#231816">
+            <span>{{q.q}}</span>
+            <span style="flex:none;font-size:24px;line-height:1;color:#A82B27">{{q.sign}}</span>
+          </button>
+          <sc-if value="{{q.open}}" hint-placeholder-val="{{ false }}">
+            <div style="padding:0 22px 20px;font-size:15px;line-height:1.6;color:#5F514D">{{q.a}}</div>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="on-dark" style="background:#231816;color:#fff">
+  <div style="max-width:1200px;margin:0 auto;padding:36px 24px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px">
+      <span style="font-family:Fraunces,Georgia,serif;font-size:22px;font-weight:600">Assur'Easy</span>
+      <nav aria-label="Liens utiles" style="display:flex;flex-wrap:wrap;gap:8px 24px">
+        <a href="#aide" style="font-size:15px;font-weight:600;color:#fff;min-height:44px;display:inline-flex;align-items:center">Aide</a>
+        <a href="#" style="font-size:15px;font-weight:600;color:#fff;min-height:44px;display:inline-flex;align-items:center">Espace client</a>
+        <a href="#" style="font-size:15px;font-weight:600;color:#fff;min-height:44px;display:inline-flex;align-items:center">Créer un compte</a>
+      </nav>
+    </div>
+    <nav aria-label="Informations légales" style="display:flex;flex-wrap:wrap;gap:4px 24px">
+      <sc-for list="{{legal}}" as="l" hint-placeholder-count="7">
+        <a href="#" style="font-size:14px;color:rgba(255,255,255,.88);text-decoration:underline;min-height:44px;display:inline-flex;align-items:center">{{l}}</a>
+      </sc-for>
+    </nav>
+    <span style="font-size:13px;color:rgba(255,255,255,.75);line-height:1.5">Assur'Easy - [FORME SOCIALE] au capital de [CAPITAL] - RCS [VILLE] [NUMÉRO] - Entreprise régie par le Code des assurances, contrôlée par l'ACPR</span>
+  </div>
+</footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = Object.assign({ tab: "hab", statut: "", logement: "", offer: "hab", faq: -1, cp: "" }, this.state || {});
+    const cpBad = st.cp !== "" && !/^\d{5}$/.test(st.cp);
+    const on = "background:#FBE4E1;border:1.5px solid #A82B27;color:#7E1F1B";
+    const off = "background:#fff;border:1.5px solid #D9CBC6;color:#231816";
+    const tabOn = "background:#FBE4E1;color:#A82B27;border-bottom:3px solid #A82B27";
+    const tabOff = "background:transparent;color:#5F514D;border-bottom:3px solid transparent";
+    const tabs = [["hab", "Habitation"], ["auto", "Auto"]].map(([id, label]) => ({
+      label, on: st.tab === id, style: st.tab === id ? tabOn : tabOff,
+      pick: () => this.setState({ tab: id })
+    }));
+    const choice = (key, items) => items.map(label => ({
+      label, on: st[key] === label, mark: st[key] === label ? "✓ " : "", style: st[key] === label ? on : off,
+      pick: () => this.setState({ [key]: label })
+    }));
+    const segOn = "background:#A82B27;color:#fff";
+    const segOff = "background:transparent;color:#231816";
+    const offerTabs = [["hab", "Habitation"], ["auto", "Auto"]].map(([id, label]) => ({
+      label, on: st.offer === id, style: st.offer === id ? segOn : segOff,
+      pick: () => this.setState({ offer: id })
+    }));
+    const base = "border:1.5px solid #EADFDA";
+    const star = "border:2px solid #A82B27";
+    const shield = "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z";
+    const house = "M3 11l9-7 9 7 M5 10v10h14V10 M10 20v-6h4v6";
+    const hand = "M12 21c-5-3.5-8-6.5-8-10a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 11c0 3.5-3 6.5-8 10z";
+    const hab = [
+      { name: "Essentielle", icon: shield, text: "Les garanties indispensables : dégâts des eaux, incendie, vol et responsabilité civile.", figLabel: "Contenu assuré jusqu'à", fig: "10 000 €", hasFig: true, style: base },
+      { name: "Confort", icon: house, text: "L'équilibre entre protection et budget, pour la plupart des logements.", figLabel: "Contenu assuré jusqu'à", fig: "20 000 €", hasFig: true, style: star },
+      { name: "Sérénité", icon: hand, text: "La protection la plus large, avec remboursement à neuf.", figLabel: "Contenu assuré jusqu'à", fig: "35 000 €", hasFig: true, style: base }
+    ];
+    const auto = [
+      { name: "Tiers", icon: shield, text: "L'essentiel obligatoire : les dommages que vous causez aux autres.", figLabel: "", fig: "", hasFig: false, style: base },
+      { name: "Intermédiaire", icon: house, text: "Le Tiers, plus le vol, l'incendie, le bris de glace et les événements climatiques.", figLabel: "", fig: "", hasFig: false, style: star },
+      { name: "Tous risques", icon: hand, text: "Votre véhicule protégé, même en cas d'accident responsable.", figLabel: "", fig: "", hasFig: false, style: base }
+    ];
+    const isHabO = st.offer === "hab";
+    const faqData = [
+      { q: "Dois-je créer un compte pour obtenir un tarif ?", a: "Non. Le tarif s'obtient en quelques questions, sans compte et sans engagement." },
+      { q: "Pouvez-vous résilier mon ancien contrat ?", a: "[Réponse à rédiger avec l'équipe produit]" },
+      { q: "Comment déclarer un sinistre ?", a: "Depuis votre espace client : répondez aux questions selon le type de sinistre, ajoutez vos photos, puis suivez l'avancement de votre dossier." }
+    ];
+    return {
+      goHab: () => this.setState({ offer: "hab" }),
+      goAuto: () => this.setState({ offer: "auto" }),
+      cp: st.cp,
+      cpBad,
+      cpStyle: cpBad ? "border:1.5px solid #A82B27;background:#FFF7F6" : "border:1.5px solid #D9CBC6;background:#fff",
+      onCp: (e) => this.setState({ cp: e.target.value }),
+      tabs,
+      isHab: st.tab === "hab",
+      isAuto: st.tab === "auto",
+      formTitle: st.tab === "hab" ? "Votre tarif habitation" : "Votre tarif auto",
+      statuts: choice("statut", ["Locataire", "Propriétaire"]),
+      logements: choice("logement", ["Appartement", "Maison"]),
+      perks: ["Tarif immédiat, sans créer de compte", "Souscription et signature 100 % en ligne", "Sinistre déclaré et suivi depuis votre espace"],
+      offerTabs,
+      offerTitle: isHabO ? "L'assurance habitation Assur'Easy" : "L'assurance auto Assur'Easy",
+      offerSub: isHabO ? "Locataire ou propriétaire, appartement ou maison : trois formules, des options à la carte." : "Trois formules, des options à la carte, une formule conseillée selon vos besoins.",
+      offerPrice: isHabO ? "7,90 €" : "25,00 €",
+      offerCta: isHabO ? "Faire mon devis habitation" : "Faire mon devis auto",
+      formules: isHabO ? hab : auto,
+      steps: [
+        { n: "1", title: "Je me connecte", text: "À mon espace client, avec mon code de sécurité." },
+        { n: "2", title: "Je déclare", text: "Quelques questions selon le type de sinistre, photos à l'appui." },
+        { n: "3", title: "Je suis mon dossier", text: "Avancement, pièces demandées et messages avec mon gestionnaire." }
+      ],
+      faq: faqData.map((f, i) => ({
+        q: f.q, a: f.a, open: st.faq === i, sign: st.faq === i ? "−" : "+",
+        toggle: () => this.setState({ faq: st.faq === i ? -1 : i })
+      })),
+      legal: ["Mentions légales", "Données personnelles", "Cookies", "CGU", "Accessibilité", "Réclamations", "Contact"]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,55 +1,376 @@
+@use '../etat';
+
+// Mon compte : contenu à 85 % de la zone principale (1400 px au plus), centré. Trois colonnes de même hauteur (celle du
+// formulaire) : profil | formulaire | aide à partir de 1760 px ; de 900 à 1759 px, profil et aide côte à côte puis le formulaire ; sous 900 px, une seule
+// colonne (profil, formulaire, aide) de hauteur automatique.
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .mon-compte {
-  &__formulaire {
+  box-sizing: border-box;
+  width: 85%;
+  min-width: 0;
+  max-width: 1400px;
+  margin-inline: auto;
+
+  @media (width < 900px) {
+    width: 100%;
+  }
+
+  > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  &__grille {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'profil'
+      'formulaire'
+      'aide';
+    gap: 24px;
+    align-items: stretch;
+
+    > * {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    // De 900 à 1759 px : profil et aide côte à côte (même hauteur), formulaire en dessous sur toute la largeur.
+    // (La barre latérale prend 248 px : trois colonnes avant 1760 px rendraient le formulaire trop étroit.)
+    @media (width >= 900px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas:
+        'profil aide'
+        'formulaire formulaire';
+    }
+
+    // 1760 px et plus : trois colonnes de même hauteur, profil | formulaire | aide.
+    @media (width >= 1760px) {
+      grid-template-columns: clamp(240px, 20vw, 300px) minmax(0, 1fr) clamp(240px, 20vw, 300px);
+      grid-template-areas: 'profil formulaire aide';
+    }
+
+    @media (width < 900px) {
+      gap: 16px;
+    }
+  }
+
+  // Carte du formulaire : les deux parties séparées par un filet (28 px), boutons à droite, en bas de la carte.
+  &__carte {
+    container-type: inline-size;
+    grid-area: formulaire;
+    box-sizing: border-box;
+    width: 100%;
+    gap: 0;
+    padding: 28px;
+
+    @media (width < 900px) {
+      padding: 20px;
+    }
+  }
+
+  &__partie {
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 20px;
+
+    & + & {
+      margin-top: 28px;
+      padding-top: 28px;
+      border-top: 1px solid var(--bordure-claire);
+    }
   }
 
+  // Messages de réussite ou d'erreur : sous les champs, avant les boutons.
+  &__carte > p {
+    margin-top: 20px;
+  }
+
+  // Identité : Prénom | Nom | Téléphone en 3 colonnes égales. Adresse : Adresse (3fr) | Code postal (1fr) | Ville (1,4fr).
+  // Une colonne sous 900 px.
+  &__champs {
+    display: grid;
+    gap: 16px;
+
+    > * {
+      min-width: 0;
+    }
+
+    // Champs : toute la largeur de leur colonne, 48 px de haut.
+    .saisie {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      height: 48px;
+    }
+
+    &--identite {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    &--adresse {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1.4fr);
+    }
+
+    // Une colonne sous 900 px, et aussi quand la carte est étroite (écran de 1100 à 1250 px environ).
+    @media (width < 900px) {
+      &--identite,
+      &--adresse {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @container (width < 460px) {
+      &--identite,
+      &--adresse {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    > .champ--pleine {
+      grid-column: 1 / -1;
+    }
+  }
+
+  // Boutons à droite, en bas de la carte (au moins 24 px sous les champs), pleine largeur sous 900 px.
   &__actions {
+    margin-top: auto;
+    padding-top: 24px;
     display: flex;
     flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 12px;
+
+    @media (width < 900px) {
+      .btn {
+        flex: 1 1 100%;
+      }
+    }
   }
 
+  // Réussite : rose pâle et ✓.
   &__succes {
-    margin: 0;
-    color: #1f6b3a;
-    font-weight: 600;
+    @include etat.etat('succes');
   }
 }
 
+// Carte profil : centrée, pastille de 80 px, nom, sous-titre, filet, puis e-mail et date de naissance en gras.
+.profil {
+  grid-area: profil;
+  box-sizing: border-box;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px;
+  border-radius: var(--rayon-carte);
+  background: #fff;
+  box-shadow: 0 1px 0 var(--bordure), 0 6px 18px rgb(35 24 22 / 5%);
+  text-align: center;
+
+  > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  &__pastille {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: #fbe4e1;
+    color: #7e1f1b;
+    font-family: var(--police-titre);
+    font-size: 30px;
+    font-weight: 700;
+  }
+
+  &__nom {
+    margin: 8px 0 0;
+    font-size: 24px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  &__sous-titre {
+    margin: 0;
+    color: var(--texte-secondaire);
+    font-size: 14px;
+  }
+
+  // Liste : libellé gris, valeur en gras (retour à la ligne autorisé), après un filet de séparation.
+  &__details {
+    width: 100%;
+    margin: 12px 0 0;
+    padding-top: 20px;
+    border-top: 1px solid var(--bordure-claire);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    text-align: left;
+
+    dt {
+      color: var(--texte-secondaire);
+    }
+
+    dd {
+      margin: 2px 0 0;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  // Note collée en bas de la carte profil (la carte s'étire sur la hauteur du formulaire). Sélecteur renforcé : la
+  // règle `.mes-devis p { margin: 0 }` partagée l'emporterait sinon.
+  .mon-compte &__note {
+    width: 100%;
+    margin: auto 0 0;
+    padding-top: 20px;
+    color: var(--texte-secondaire);
+    font-size: 13px;
+    text-align: left;
+  }
+}
+
+// Carte d'aide : bordeaux, s'étire sur la hauteur de la grille, contenu aligné en haut.
+.aide-compte {
+  grid-area: aide;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px;
+  border-radius: var(--rayon-carte);
+  background: var(--bordeaux);
+  color: #fff;
+
+  h2,
+  p {
+    margin: 0;
+  }
+
+  h2 {
+    font-size: 22px;
+  }
+
+  // Pastille ronde translucide avec une bouée.
+  &__pastille {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 4px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 18%);
+    color: #fff;
+
+    svg {
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  &__bouton {
+    background: #fff;
+    color: var(--bordeaux);
+
+    &:hover {
+      background: var(--rose);
+    }
+  }
+}
+
+// Début de chaque partie : pastille ronde rose pâle de 40 px avec une icône rouge, titre serif, phrase d'aide grise.
+.partie-entete {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  &__pastille {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #fbe4e1;
+    color: var(--rouge);
+
+    svg {
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  &__texte {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    h2,
+    p {
+      margin: 0;
+    }
+  }
+
+  &__aide {
+    color: var(--texte-secondaire);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+}
+
+// Civilité : deux pastilles compactes (44 px de haut), aucune choisie tant que la valeur est vide.
 .civilite {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 
   &__option {
-    min-height: 48px;
+    min-width: 120px;
+    min-height: 44px;
+    padding: 0 20px;
     border: 1.5px solid var(--gris);
-    border-radius: 10px;
+    border-radius: 999px;
     background: #fff;
     color: var(--texte);
     font: inherit;
     cursor: pointer;
 
+    // Choix actif : fond rose pâle, bordure rouge et ✓ (pas la couleur seule).
     &--actif {
       border-color: var(--rouge);
-      background: var(--rose);
-      color: var(--rouge);
+      background: #fbe4e1;
+      color: var(--rose-texte);
       font-weight: 600;
+
+      &::before {
+        content: '✓ ';
+      }
     }
-  }
-}
-
-.non-modifiables {
-  dl {
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  dd {
-    margin: 0 0 8px;
   }
 }

@@ -1,87 +1,48 @@
 :host {
-  display: flex;
-  flex-direction: column;
+  display: block;
   min-height: 100vh;
   background: var(--beige);
 }
 
-.entete {
-  background: #fff;
-  border-bottom: 1px solid var(--bordure);
-
-  &__ligne {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 14px 24px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px 16px;
-  }
-}
-
-.compte {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  min-width: 0;
-
-  &__initiales {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: var(--rose);
-    color: var(--rouge-fonce);
-    font-weight: 700;
-    letter-spacing: 0.02em;
-  }
-
-  &__nom {
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-
-  // Lien discret : pas un bouton plein.
-  &__deconnexion {
-    padding: 4px 0;
-    border: 0;
-    background: none;
-    color: var(--texte-discret);
-    font: inherit;
-    font-size: 14px;
-    text-decoration: underline;
-    cursor: pointer;
-
-    &:hover,
-    &:focus-visible {
-      color: var(--rouge);
-    }
-  }
-}
-
+// Barre latérale pleine hauteur (248 px) à gauche, contenu sur toute la largeur restante.
 .cadre {
-  flex: 1;
-  width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: clamp(16px, 4vw, 32px) 16px;
+  min-height: 100vh;
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-columns: 248px minmax(0, 1fr);
   align-items: start;
-  gap: 32px;
 }
 
 .barre {
   position: sticky;
-  top: 16px;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+  box-sizing: border-box;
+  padding: 24px 16px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 28px;
+  background: var(--bordeaux);
+  color: #fff;
+
+  &__logo {
+    padding: 0 6px;
+    color: #fff;
+  }
+
+  // Seule cette zone défile : le bloc utilisateur reste toujours visible en bas.
+  &__defilement {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  &__navigation {
+    display: block;
+  }
 
   &__liste {
     margin: 0;
@@ -93,71 +54,256 @@
   }
 
   &__lien {
-    display: block;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
     padding: 10px 14px;
-    border-radius: 10px;
-    color: var(--texte);
+    border-radius: 12px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: none;
+
+    &:hover {
+      background: rgb(255 255 255 / 12%);
+    }
+
+    // Contour à l'intérieur : la zone défilante le couperait sinon.
+    &:focus-visible {
+      outline-offset: -3px;
+    }
+
+    // Lien actif : fond blanc et texte bordeaux (la page courante est aussi annoncée par aria-current).
+    &--actif {
+      background: #fff;
+      color: var(--bordeaux);
+      font-weight: 700;
+
+      &:hover {
+        background: #fff;
+      }
+    }
+  }
+
+  &__icone {
+    flex: none;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  // Bas de la barre : sinistre, puis identité séparée par un filet.
+  &__bas {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  &__sinistre {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--bordeaux);
+    font-size: 14px;
     font-weight: 600;
     text-decoration: none;
 
-    &:hover,
-    &:focus-visible {
-      background: #fff;
-      color: var(--rouge);
+    &:hover {
+      background: var(--rose);
     }
+  }
+}
 
-    // Lien actif : fond, couleur et filet (pas la couleur seule).
-    &--actif {
-      background: #fff;
-      color: var(--rouge-fonce);
-      box-shadow: inset 4px 0 0 var(--rouge);
+.logo__nom {
+  color: #fff;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.compte {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 6px 0;
+  border-top: 1px solid rgb(255 255 255 / 18%);
+  min-width: 0;
+
+  &__initiales {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #f5c8c4;
+    color: var(--bordeaux);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  &__texte {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+  }
+
+  &__nom {
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  // Lien discret : pas un bouton plein.
+  &__deconnexion {
+    min-height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: rgb(255 255 255 / 85%);
+    font: inherit;
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+
+    &:hover {
+      color: #fff;
     }
   }
 }
 
 // Bloc séparé, visuellement distinct de la navigation client.
 .interne {
-  padding: 14px 10px 10px;
-  border: 1px dashed var(--gris);
+  padding: 14px 8px 10px;
+  border: 1px dashed rgb(255 255 255 / 40%);
   border-radius: 12px;
-  background: var(--bordure-claire);
 
   &__titre {
-    margin: 0 4px 8px;
-    color: var(--texte-discret);
+    margin: 0 6px 8px;
+    color: rgb(255 255 255 / 85%);
     font-size: 13px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
   }
 }
 
 .contenu {
   min-width: 0;
-}
+  box-sizing: border-box;
+  padding: 32px 32px 48px;
 
-// RG5 : sur mobile, la navigation passe au-dessus du contenu et revient à la ligne (pas de défilement horizontal).
-@media (width < 900px) {
-  .cadre {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
+  // Petit écran : marges de 16 px, le titre commence juste sous la barre fine.
+  @media (width < 900px) {
+    padding: 16px 16px 32px;
   }
 
-  .barre {
-    position: static;
-    gap: 12px;
+  &:focus {
+    outline: none;
+  }
+}
 
-    &__liste {
-      flex-direction: row;
-      flex-wrap: wrap;
+// Barre fine du petit écran : cachée sur ordinateur.
+.entete-mobile {
+  display: none;
+}
+
+// RG5 : sous 900 px, barre fine (56 px, collée en haut) avec le logo et le bouton « Menu » ; la navigation est un tiroir
+// bordeaux sous la barre, fermé par défaut. Pas de défilement horizontal.
+@media (width < 900px) {
+  .entete-mobile {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-sizing: border-box;
+    height: 56px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--bordeaux);
+    color: #fff;
+
+    &__logo {
+      color: #fff;
+      min-width: 0;
     }
 
-    &__lien {
-      padding: 8px 12px;
+    &__menu {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 16px;
+      border: 1.5px solid #fff;
+      border-radius: 999px;
+      background: transparent;
+      color: #fff;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
 
-      &--actif {
-        box-shadow: inset 0 -3px 0 var(--rouge);
+      svg {
+        fill: none;
+        stroke: currentcolor;
+        stroke-width: 2;
+        stroke-linecap: round;
       }
+
+      &:hover,
+      &[aria-expanded='true'] {
+        background: #fff;
+        color: var(--bordeaux);
+      }
+    }
+  }
+
+  .cadre {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  // Tiroir : fermé par défaut, ouvert sous la barre fine, il défile si la navigation est longue.
+  .barre {
+    display: none;
+    position: fixed;
+    top: 56px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    height: auto;
+    overflow-y: auto;
+    padding: 16px;
+    gap: 16px;
+
+    &--ouverte {
+      display: flex;
+    }
+
+    // Le logo est déjà dans la barre fine.
+    &__logo {
+      display: none;
+    }
+
+    &__defilement {
+      flex: none;
+      overflow: visible;
+    }
+
+    &__bas {
+      margin-top: auto;
     }
   }
 }

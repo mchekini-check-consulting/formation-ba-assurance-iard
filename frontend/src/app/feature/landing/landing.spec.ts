@@ -101,13 +101,45 @@ describe('Landing', () => {
     expect(entete.querySelector('.logo img')?.getAttribute('src')).toBe('favicon.png');
 
     const liensNav = Array.from(entete.querySelectorAll('.entete__nav a'));
-    expect(liensNav.map((l) => l.textContent?.trim())).toEqual(['Habitation', 'Auto']);
+    expect(liensNav.map((l) => l.textContent?.trim())).toEqual(['Habitation', 'Auto', 'Aide']);
 
     expect(entete.querySelector('.entete__aide')).toBeTruthy();
     expect(entete.querySelector('.entete__sinistre')).toBeTruthy();
     expect(entete.querySelector('.entete__creer')?.textContent?.trim()).toBe('Créer un compte');
     expect(entete.querySelector('.entete__espace')?.textContent?.trim()).toBe('Espace client');
-    expect(Array.from(entete.querySelectorAll('button')).some((b) => b.textContent?.trim() === 'Devis gratuit')).toBe(true);
+    // Pas de bouton « Devis gratuit » dans l'en-tête : le devis démarre dans la carte de tarif.
+    expect(Array.from(entete.querySelectorAll('button, a')).some((b) => b.textContent?.trim() === 'Devis gratuit')).toBe(false);
+    expect(entete.querySelector('.entete__sinistre')?.textContent?.trim()).toBe('Déclarer un sinistre');
+  });
+
+  it('range « Créer un compte », « Déclarer un sinistre » puis « Espace client » dans la zone de droite', () => {
+    const droite = Array.from(page.querySelectorAll('.entete__actions > *')).map((e) => e.textContent?.trim());
+    expect(droite).toEqual(['Créer un compte', 'Déclarer un sinistre', 'Espace client']);
+    expect(page.querySelector('.entete__nav .entete__sinistre')).toBeNull();
+  });
+
+  it("propose « Aide » dans la navigation de gauche, avant les actions de droite", () => {
+    const aide = page.querySelector<HTMLAnchorElement>('.entete__nav .entete__aide')!;
+    expect(aide.getAttribute('href')).toBe('#section-aide');
+    expect(aide.textContent?.trim()).toBe('Aide');
+  });
+
+  it("rend le numéro d'assistance cliquable (lien tel:)", () => {
+    const lien = page.querySelector<HTMLAnchorElement>('.urgence a')!;
+    expect(lien.getAttribute('href')).toBe('tel:+33759331962');
+    expect(lien.textContent?.trim()).toBe('+33 7 59 33 19 62');
+  });
+
+  it('ajoute Aide, Espace client et Créer un compte dans le pied de page', () => {
+    const liens = Array.from(page.querySelectorAll('footer nav[aria-label="Liens utiles"] a')).map((l) => l.textContent?.trim());
+    expect(liens).toEqual(['Aide', 'Espace client', 'Créer un compte']);
+    expect(page.querySelector('footer nav[aria-label="Informations légales"]')).not.toBeNull();
+  });
+
+  it('propose le lien « Aller au contenu » vers la zone principale', () => {
+    const lien = page.querySelector<HTMLAnchorElement>('.evitement')!;
+    expect(lien.getAttribute('href')).toBe('#contenu');
+    expect(page.querySelector('main#contenu')).not.toBeNull();
   });
 
   it('« Créer un compte » mène à la création de compte (US-05)', () => {
@@ -124,7 +156,7 @@ describe('Landing', () => {
     const pied = page.querySelector('footer')!;
     expect(pied.textContent).toContain('ACPR');
     expect(pied.textContent).toContain('Code des assurances');
-    expect(Array.from(pied.querySelectorAll('.lien')).map((l) => l.textContent?.trim())).toEqual([
+    expect(Array.from(pied.querySelectorAll('nav[aria-label="Informations légales"] .lien')).map((l) => l.textContent?.trim())).toEqual([
       'Mentions légales',
       'Données personnelles',
       'Cookies',
@@ -133,7 +165,7 @@ describe('Landing', () => {
       'Réclamations',
       'Contact',
     ]);
-    expect(Array.from(pied.querySelectorAll('a.lien')).map((l) => l.getAttribute('href'))).toEqual([
+    expect(Array.from(pied.querySelectorAll('nav[aria-label="Informations légales"] a.lien')).map((l) => l.getAttribute('href'))).toEqual([
       '/cookies',
       '/cgu',
       '/accessibilite',
@@ -163,12 +195,6 @@ describe('Landing', () => {
     cliquer('Mentions légales');
     page.querySelector<HTMLButtonElement>('[aria-label="Fermer le message"]')!.click();
     fixture.detectChanges();
-    expect(annonce()).toBeUndefined();
-  });
-
-  it("Devis gratuit navigue vers etape 1 du devis (US-09)", () => {
-    cliquer('Devis gratuit');
-    expect(router.navigate).toHaveBeenCalledWith(['/devis/logement']);
     expect(annonce()).toBeUndefined();
   });
 
@@ -379,6 +405,25 @@ describe('Landing', () => {
       expect(bouton('Maison').classList).toContain('choix__option--actif');
     });
 
+    it('valide le code postal en ligne dès la sortie du champ, sans cliquer sur le bouton', () => {
+      const champ = saisirCodePostal('940');
+      expect(page.querySelector('#erreur-code-postal')).toBeNull();
+      champ.dispatchEvent(new Event('blur'));
+      fixture.detectChanges();
+      expect(page.querySelector('#erreur-code-postal')?.textContent).toContain('code postal à 5 chiffres');
+      expect(champ.getAttribute('aria-invalid')).toBe('true');
+      saisirCodePostal('94000');
+      fixture.detectChanges();
+      expect(page.querySelector('#erreur-code-postal')).toBeNull();
+    });
+
+    it("ne signale rien quand on quitte le champ sans rien avoir saisi", () => {
+      const champ = saisirCodePostal('');
+      champ.dispatchEvent(new Event('blur'));
+      fixture.detectChanges();
+      expect(page.querySelector('#erreur-code-postal')).toBeNull();
+    });
+
     it('ne garde que 5 chiffres dans le code postal', () => {
       expect(saisirCodePostal('9a40-001').value).toBe('94000');
     });
@@ -437,7 +482,7 @@ describe('Landing', () => {
       burger().click();
       fixture.detectChanges();
       const liens = Array.from(menu()!.querySelectorAll('a')).map((l) => l.textContent?.trim());
-      expect(liens).toEqual(['Habitation', 'Auto', 'Aide', 'Créer un compte']);
+      expect(liens).toEqual(['Habitation', 'Auto', 'Aide', 'Créer un compte', 'Espace client']);
     });
 
     it('referme le menu au second clic sur le burger', () => {
@@ -456,6 +501,36 @@ describe('Landing', () => {
       fixture.detectChanges();
       expect(menu()).toBeNull();
       expect(burger().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('affiche « Menu » sur le bouton et le tiroir propose le sinistre et l’espace client', () => {
+      expect(burger().textContent?.trim()).toBe('Menu');
+      burger().click();
+      fixture.detectChanges();
+      expect(menu()!.querySelector('.entete__menu-sinistre')?.textContent?.trim()).toBe('Déclarer un sinistre');
+      expect(menu()!.querySelector('.entete__menu-espace')?.getAttribute('href')).toBe('/espace-client');
+    });
+
+    it('rend le focus au bouton Menu quand on ferme avec Échap', () => {
+      document.body.appendChild(fixture.nativeElement);
+      const style = document.createElement('style');
+      style.textContent = '.entete__burger{display:inline-flex !important}';
+      document.head.appendChild(style);
+      burger().click();
+      fixture.detectChanges();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      fixture.detectChanges();
+      expect(document.activeElement).toBe(burger());
+      style.remove();
+    });
+
+    it('le bouton « Déclarer un sinistre » du tiroir ferme le tiroir et mène à la connexion', () => {
+      burger().click();
+      fixture.detectChanges();
+      menu()!.querySelector<HTMLButtonElement>('.entete__menu-sinistre')!.click();
+      fixture.detectChanges();
+      expect(menu()).toBeNull();
+      expect(router.navigate).toHaveBeenCalledWith(['/connexion']);
     });
 
     it('referme le menu à la touche Échap', () => {

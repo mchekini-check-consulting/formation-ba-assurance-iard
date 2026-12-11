@@ -1,9 +1,15 @@
 <section class="mes-devis" aria-labelledby="mes-devis-titre">
-  <h1 id="mes-devis-titre" class="serif">Mes devis</h1>
-
-  <div class="mes-devis__nouveau">
-    <a class="btn" [routerLink]="ADRESSE_HABITATION">Nouveau devis habitation</a>
-    <a class="btn" [routerLink]="ADRESSE_AUTO">Nouveau devis auto</a>
+  <div class="mes-devis__entete">
+    <div class="mes-devis__titres">
+      <h1 id="mes-devis-titre" class="serif">Mes devis</h1>
+      @if (sousTitre()) {
+        <p class="mes-devis__sous-titre">{{ sousTitre() }}</p>
+      }
+    </div>
+    <div class="mes-devis__nouveau">
+      <a class="btn" [routerLink]="ADRESSE_HABITATION">Nouveau devis habitation</a>
+      <a class="btn btn--contour" [routerLink]="ADRESSE_AUTO">Nouveau devis auto</a>
+    </div>
   </div>
 
   @if (erreur()) {
@@ -14,10 +20,62 @@
     <p>Chargement de vos devis…</p>
   } @else if (lignes().length === 0) {
     <p>Vous n'avez pas encore de devis enregistré.</p>
+  } @else {
+    <div class="mes-devis__outils">
+      <label class="recherche">
+        <span class="recherche__libelle">Rechercher un devis</span>
+        <input
+          class="recherche__champ"
+          type="search"
+          autocomplete="off"
+          placeholder="Véhicule, adresse, formule…"
+          [value]="recherche()"
+          (input)="chercher($event)"
+        />
+      </label>
+      <div class="filtres" role="group" aria-label="Type de devis">
+        @for (t of types; track t.id) {
+          <button
+            type="button"
+            class="filtres__bouton"
+            [class.filtres__bouton--actif]="type() === t.id"
+            [attr.aria-pressed]="type() === t.id"
+            (click)="type.set(t.id)"
+          >
+            @if (type() === t.id) {
+              <span aria-hidden="true">✓ </span>
+            }
+            {{ t.libelle }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="onglets" role="group" aria-label="Statut">
+      @for (o of onglets(); track o.id) {
+        <button
+          type="button"
+          class="onglets__bouton"
+          [class.onglets__bouton--actif]="onglet() === o.id"
+          [attr.aria-pressed]="onglet() === o.id"
+          (click)="onglet.set(o.id)"
+        >
+          @if (onglet() === o.id) {
+            <span aria-hidden="true">✓ </span>
+          }
+          {{ o.libelle }}
+          <span class="onglets__compteur">{{ o.nombre }}</span>
+        </button>
+      }
+    </div>
+
+    @if (lignesAffichees().length === 0) {
+      <p class="mes-devis__vide">Aucun devis ne correspond à votre recherche.</p>
+    }
   }
 
-  <ul class="mes-devis__liste">
-    @for (ligne of lignes(); track ligne.produit + (ligne.produit === 'AUTO' ? ligne.devis.id : ligne.devis.reference)) {
+  <ul class="mes-devis__liste lignes">
+    @for (ligne of lignesAffichees(); track ligne.produit + (ligne.produit === 'AUTO' ? ligne.devis.id : ligne.devis.reference)) {
       @if (ligne.produit === 'AUTO') {
         <li class="devis-ligne devis-ligne--auto">
           <div class="devis-ligne__entete">
@@ -31,18 +89,20 @@
               <span class="badge" [class.badge--expire]="ligne.devis.expire">{{ ligne.devis.expire ? MENTION_EXPIRE : 'Valide' }}</span>
             }
           </div>
-          <p>Formule {{ ligne.devis.formule }}</p>
-          <p>
-            <strong>{{ formaterPrix(ligne.devis.prixMensuel) }}&#160;€/mois</strong>
-          </p>
-          <p>Fin de validité : {{ formaterDate(ligne.devis.dateFinValidite) }}</p>
+          <div class="devis-ligne__details">
+            <p>Formule {{ ligne.devis.formule }}</p>
+            <p>
+              <strong>{{ formaterPrix(ligne.devis.prixMensuel) }}&#160;€/mois</strong>
+            </p>
+            <p>Fin de validité : {{ formaterDate(ligne.devis.dateFinValidite) }}</p>
+          </div>
           <div class="devis-ligne__actions">
-            <a class="btn" [routerLink]="['/espace-client/devis/auto', ligne.devis.id]">Voir le détail</a>
-            <button type="button" class="btn btn--contour" (click)="telechargerAuto(ligne.devis)">
+            <a class="btn btn--contour btn--ligne" [routerLink]="['/espace-client/devis/auto', ligne.devis.id]">Voir le détail</a>
+            <button type="button" class="btn btn--contour btn--ligne" (click)="telechargerAuto(ligne.devis)">
               Télécharger le PDF
             </button>
             @if (ligne.devis.expire) {
-              <a class="btn btn--contour" [routerLink]="ADRESSE_AUTO">Refaire un devis auto</a>
+              <a class="btn btn--contour btn--ligne" [routerLink]="ADRESSE_AUTO">Refaire un devis auto</a>
             }
           </div>
         </li>
@@ -55,22 +115,24 @@
             </h2>
             <span class="badge" [class.badge--expire]="ligne.devis.expire">{{ ligne.devis.expire ? 'Expiré' : 'Valide' }}</span>
           </div>
-          <p>{{ ligne.devis.adresse }}, {{ ligne.devis.codePostal }} {{ ligne.devis.ville }}</p>
-          <p>
-            <strong>{{ formaterPrix(ligne.devis.prixMensuel) }}&#160;€/mois</strong>
-            ({{ formaterPrix(ligne.devis.prixAnnuel) }}&#160;€/an)
-          </p>
-          <p>Fin de validité : {{ formaterDate(ligne.devis.dateFinValidite) }}</p>
+          <div class="devis-ligne__details">
+            <p>{{ ligne.devis.adresse }}, {{ ligne.devis.codePostal }} {{ ligne.devis.ville }}</p>
+            <p>
+              <strong>{{ formaterPrix(ligne.devis.prixMensuel) }}&#160;€/mois</strong>
+              ({{ formaterPrix(ligne.devis.prixAnnuel) }}&#160;€/an)
+            </p>
+            <p>Fin de validité : {{ formaterDate(ligne.devis.dateFinValidite) }}</p>
+          </div>
           <div class="devis-ligne__actions">
             @if (aConfirmer() === ligne.devis.reference) {
               <p class="devis-ligne__question">Supprimer définitivement ce devis ?</p>
-              <button type="button" class="btn" (click)="supprimer(ligne.devis.reference)">
+              <button type="button" class="btn btn--ligne" (click)="supprimer(ligne.devis.reference)">
                 Confirmer la suppression
               </button>
-              <button type="button" class="btn btn--contour" (click)="annulerSuppression()">Annuler</button>
+              <button type="button" class="btn btn--contour btn--ligne" (click)="annulerSuppression()">Annuler</button>
             } @else {
-              <button type="button" class="btn" (click)="reprendre(ligne.devis.reference)">Reprendre</button>
-              <button type="button" class="btn btn--contour" (click)="demanderSuppression(ligne.devis.reference)">
+              <button type="button" class="btn btn--contour btn--ligne" (click)="reprendre(ligne.devis.reference)">Reprendre</button>
+              <button type="button" class="btn btn--contour btn--ligne" (click)="demanderSuppression(ligne.devis.reference)">
                 Supprimer
               </button>
             }

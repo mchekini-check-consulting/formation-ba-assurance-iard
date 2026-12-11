@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Tableau de bord espace client</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#231816}
+a{text-decoration:none}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #231816;outline-offset:3px}
+.on-dark a:focus-visible,.on-dark button:focus-visible{outline-color:#fff}
+.skip{position:absolute;left:-9999px;top:8px;background:#fff;color:#231816;padding:12px 18px;border-radius:12px;font-weight:600;z-index:10}
+.skip:focus{left:16px}
+</style>
+</helmet>
+<div style="display:flex;flex-wrap:wrap;min-height:1500px;background:#F6F2EF">
+<a class="skip" href="#contenu">Aller au contenu</a>
+
+<aside class="on-dark" style="flex:0 0 248px;width:248px;box-sizing:border-box;background:#5A1512;color:#fff;padding:24px 16px;display:flex;flex-direction:column;gap:28px">
+  <div style="display:flex;align-items:center;gap:12px;padding:0 6px">
+    <div style="width:40px;height:40px;border-radius:12px;background:#A82B27;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="22" height="22" style="fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+    <span style="font-family:Fraunces,Georgia,serif;font-size:22px;font-weight:600">Assur'Easy</span>
+  </div>
+  <nav aria-label="Espace client" style="display:flex;flex-direction:column;gap:4px">
+    <sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+      <a href="#" aria-current="{{n.current}}" style="box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:11px 14px;min-height:44px;border-radius:12px;font-size:15px;{{n.style}}"><svg viewBox="0 0 24 24" width="20" height="20" style="flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="{{n.icon}}"/></svg><span style="flex:1">{{n.label}}</span><sc-if value="{{n.badge}}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;{{n.badgeStyle}}">{{n.badge}}</span></sc-if></a>
+    </sc-for>
+  </nav>
+  <div style="margin-top:auto;display:flex;flex-direction:column;gap:16px">
+    <a href="#" style="box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;background:#fff;color:#5A1512;font-weight:600;font-size:14px">Déclarer un sinistre</a>
+    <div style="display:flex;align-items:center;gap:12px;padding:12px 6px 0;border-top:1px solid rgba(255,255,255,.18)">
+      <div style="width:40px;height:40px;border-radius:50%;background:#F5C8C4;color:#5A1512;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px">CD</div>
+      <div style="display:flex;flex-direction:column"><span style="font-size:14px;font-weight:600">Camille Durand</span><a href="#" style="font-size:13px;color:rgba(255,255,255,.8);text-decoration:underline">Se déconnecter</a></div>
+    </div>
+  </div>
+</aside>
+
+<main id="contenu" style="flex:999 1 560px;min-width:0;box-sizing:border-box;padding:32px 40px 48px;display:flex;flex-direction:column;gap:24px">
+
+  <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <span style="font-size:14px;color:#5F514D">Jeudi 10 décembre 2026</span>
+      <h1 style="margin:0;font-family:Fraunces,Georgia,serif;font-size:38px;line-height:1.1">Bonjour Camille</h1>
+      <span style="font-size:15px;color:#5F514D">6 actions vous attendent, tout le reste est à jour.</span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:12px">
+      <a href="#" style="display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:#A82B27;color:#fff;font-weight:600;font-size:14px">Nouveau devis habitation</a>
+      <a href="#" style="display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:#fff;color:#A82B27;border:1.5px solid #A82B27;font-weight:600;font-size:14px">Nouveau devis auto</a>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:16px">
+    <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+      <div style="flex:1 1 220px;box-sizing:border-box;padding:20px 22px;border-radius:20px;display:flex;flex-direction:column;gap:6px;{{k.style}}">
+        <span style="font-size:14px;font-weight:600">{{k.label}}</span>
+        <span style="font-family:Fraunces,Georgia,serif;font-size:42px;line-height:1.05">{{k.value}}</span>
+        <span style="font-size:13px">{{k.sub}}</span>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+    <section style="flex:1.7 1 420px;min-width:0;box-sizing:border-box;background:#fff;border-radius:20px;padding:24px 24px 12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <h2 style="margin:0;font-family:Fraunces,Georgia,serif;font-size:22px">À faire</h2>
+        <span style="font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:#FBE4E1;color:#7E1F1B">6 actions</span>
+      </div>
+      <sc-for list="{{todo}}" as="a" hint-placeholder-count="6">
+        <div style="display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #EFE7E3">
+          <div style="flex:none;width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;{{a.chip}}"><svg viewBox="0 0 24 24" width="22" height="22" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="{{a.icon}}"/></svg></div>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-weight:600;font-size:15px">{{a.title}}</span><span style="font-size:13px;color:#5F514D">{{a.detail}}</span></div>
+          <a href="#" style="flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid #A82B27;color:#A82B27;font-weight:600;font-size:14px">{{a.cta}}</a>
+        </div>
+      </sc-for>
+    </section>
+
+    <div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:16px">
+      <section style="box-sizing:border-box;background:#fff;border-radius:20px;padding:24px">
+        <h2 style="margin:0 0 8px;font-family:Fraunces,Georgia,serif;font-size:22px">Sinistres en cours</h2>
+        <sc-for list="{{claims}}" as="s" hint-placeholder-count="3">
+          <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #EFE7E3">
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column"><span style="font-weight:600;font-size:15px">{{s.title}}</span><span style="font-size:13px;color:#5F514D">{{s.detail}}</span></div>
+            <span style="flex:none;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;{{s.pill}}">{{s.status}}</span>
+          </div>
+        </sc-for>
+        <a href="#" style="display:inline-flex;margin-top:8px;font-size:14px;font-weight:600;color:#A82B27;text-decoration:underline">Voir tous mes sinistres</a>
+      </section>
+      <section style="box-sizing:border-box;background:#FBE4E1;border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:6px">
+        <h2 style="margin:0;font-family:Fraunces,Georgia,serif;font-size:22px;color:#5A1512">Devis en cours</h2>
+        <span style="font-weight:600;font-size:16px;color:#5A1512">Peugeot 208 · EF-003-GH</span>
+        <span style="font-size:14px;color:#5A1512">Formule Tous risques · 54,90 €/mois TTC</span>
+        <span style="font-size:13px;color:#5A1512">Valable jusqu'au 23/12/2026</span>
+        <a href="#" style="margin-top:10px;align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:#A82B27;color:#fff;font-weight:600;font-size:14px">Reprendre mon devis</a>
+      </section>
+    </div>
+  </div>
+
+  <section style="box-sizing:border-box;background:#fff;border-radius:20px;padding:24px 24px 12px">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+      <h2 style="margin:0;font-family:Fraunces,Georgia,serif;font-size:22px">Mes contrats</h2>
+      <a href="#" style="font-size:14px;font-weight:600;color:#A82B27;text-decoration:underline">Voir les 8 contrats, avec recherche et filtres</a>
+    </div>
+    <sc-for list="{{contracts}}" as="c" hint-placeholder-count="5">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:14px 0;border-top:1px solid #EFE7E3">
+        <div style="flex:none;width:44px;height:44px;border-radius:14px;background:#FBE4E1;color:#A82B27;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="22" height="22" style="fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round" aria-hidden="true"><path d="{{c.icon}}"/></svg></div>
+        <div style="flex:1 1 200px;min-width:0;display:flex;flex-direction:column"><span style="font-weight:600;font-size:15px">{{c.name}}</span><span style="font-size:13px;color:#5F514D">{{c.sub}}</span></div>
+        <span style="flex:none;font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;{{c.pill}}">{{c.status}}</span>
+        <span style="flex:none;width:110px;text-align:right;font-weight:700;font-size:15px">{{c.price}} €<span style="font-weight:400;font-size:13px;color:#5F514D">/mois</span></span>
+        <a href="#" style="flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:#A82B27;color:#fff;font-weight:600;font-size:14px">Voir</a>
+      </div>
+    </sc-for>
+  </section>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const I = {
+      dash: "M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z",
+      shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+      quote: "M6 3h9l4 4v14H6z M14 3v5h5 M9 13h7 M9 17h7",
+      folder: "M3 7h6l2 2h10v10H3z",
+      receipt: "M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6",
+      alert: "M12 3l10 18H2z M12 10v5 M12 18v.5",
+      user: "M12 12a4 4 0 100-8 4 4 0 000 8z M4 21c0-4 4-6 8-6s8 2 8 6",
+      card: "M3 6h18v12H3z M3 10h18",
+      upload: "M12 16V4 M7 9l5-5 5 5 M4 20h16",
+      home: "M3 11l9-8 9 8 M5 10v10h14V10",
+      car: "M5 16l1.5-5h11L19 16 M4 16h16v3H4z M7 19v1.5 M17 19v1.5"
+    };
+    const T = {
+      amber: "background:#FBE4E1;color:#7E1F1B",
+      blue: "background:#FBE4E1;color:#7E1F1B",
+      red: "background:#A82B27;color:#fff",
+      gray: "background:#E5E7EB;color:#374151"
+    };
+    const on = "background:#fff;color:#5A1512;font-weight:600";
+    const off = "color:rgba(255,255,255,.9);font-weight:500";
+    const mk = (label, icon, badge, active) => ({
+      label, icon, badge,
+      style: active ? on : off,
+      current: active ? "page" : "false",
+      badgeStyle: active ? "background:#A82B27;color:#fff" : "background:#F5C8C4;color:#5A1512"
+    });
+    const nav = [
+      mk("Tableau de bord", I.dash, "", true),
+      mk("Mes contrats", I.shield, "8", false),
+      mk("Mes devis", I.quote, "1", false),
+      mk("Mes documents", I.folder, "5", false),
+      mk("Mes factures", I.receipt, "", false),
+      mk("Mes sinistres", I.alert, "3", false),
+      mk("Mon compte", I.user, "", false)
+    ];
+    const kpis = [
+      { label: "Contrats en cours", value: "3", sub: "sur 8 contrats au total", style: "background:#A82B27;color:#fff" },
+      { label: "Cotisation mensuelle", value: "129,75 €", sub: "TTC, contrats en cours", style: "background:#fff;color:#231816" },
+      { label: "Prochaine échéance", value: "25/08/2027", sub: "Habitation · 18,50 €/mois", style: "background:#fff;color:#231816" },
+      { label: "Actions à faire", value: "6", sub: "avenants, paiements, justificatifs", style: "background:#fff;color:#231816" }
+    ];
+    const chip = t => ({ amber: "background:#FBE4E1;color:#A82B27", red: "background:#A82B27;color:#fff", blue: "background:#FBE4E1;color:#A82B27" }[t]);
+    const todo = [
+      { icon: I.quote, chip: chip("amber"), title: "Avenant à accepter", detail: "Appartement · Bordeaux · Formule Confort", cta: "Relire et accepter" },
+      { icon: I.quote, chip: chip("amber"), title: "Avenant à accepter", detail: "Renault Clio AB-005-CD · Intermédiaire", cta: "Relire et accepter" },
+      { icon: I.card, chip: chip("red"), title: "Paiement à régulariser", detail: "Renault Clio AB-006-CD · 60,00 €/mois", cta: "Régulariser" },
+      { icon: I.shield, chip: chip("red"), title: "Contrat suspendu", detail: "Renault Clio AB-007-CD · garanties suspendues", cta: "Régulariser" },
+      { icon: I.upload, chip: chip("blue"), title: "Justificatifs attendus", detail: "Peugeot 3008 · carte grise, permis", cta: "Déposer" },
+      { icon: I.upload, chip: chip("blue"), title: "Justificatifs de sinistre", detail: "Dégât des eaux · SIN-2026-000024", cta: "Compléter" }
+    ];
+    const claims = [
+      { title: "Dégât des eaux", detail: "Habitation · survenu le 23/11/2026", status: "Déclaré", pill: T.blue },
+      { title: "Bris de glace", detail: "Auto · survenu le 26/11/2026", status: "Brouillon", pill: T.gray },
+      { title: "Accident sans tiers", detail: "Auto · survenu le 21/11/2026", status: "Brouillon", pill: T.gray }
+    ];
+    const contracts = [
+      { icon: I.home, name: "Appartement · Bordeaux", sub: "N° AE-RECETTE-H01 · Formule Confort", status: "Avenant en attente", pill: T.amber, price: "18,50" },
+      { icon: I.car, name: "Peugeot 3008", sub: "N° AE-2026-000022 · Formule Tous risques", status: "Justificatifs attendus", pill: T.blue, price: "56,25" },
+      { icon: I.car, name: "Renault Clio · AB-005-CD", sub: "N° AE-RECETTE-A05 · Formule Intermédiaire", status: "Avenant en attente", pill: T.amber, price: "55,00" },
+      { icon: I.car, name: "Renault Clio · AB-006-CD", sub: "N° AE-RECETTE-A06 · Formule Tous risques", status: "Impayé", pill: T.red, price: "60,00" },
+      { icon: I.car, name: "Renault Clio · AB-007-CD", sub: "N° AE-RECETTE-A07 · Formule Tiers", status: "Suspendu", pill: T.red, price: "65,00" }
+    ];
+    return { nav, kpis, todo, claims, contracts };
+  }
+}
+</script>
+</body>
+</html>

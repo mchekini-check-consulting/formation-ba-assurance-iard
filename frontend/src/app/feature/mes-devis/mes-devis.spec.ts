@@ -286,4 +286,82 @@ describe('MesDevis', () => {
       expect(page.querySelector('[role="alert"]')?.textContent).toContain('pas pu être chargés');
     });
   });
+
+  describe('refonte : recherche, filtre de type et onglets de statut', () => {
+    const saisir = (valeur: string): void => {
+      const champ = page.querySelector<HTMLInputElement>('.recherche__champ')!;
+      champ.value = valeur;
+      champ.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    const titres = (): string[] =>
+      Array.from(page.querySelectorAll('.devis-ligne h2')).map((t) => t.textContent?.replace(/\s+/g, ' ').trim() ?? '');
+    const onglet = (libelle: string): HTMLButtonElement =>
+      Array.from(page.querySelectorAll<HTMLButtonElement>('.onglets__bouton')).find((b) => b.textContent?.includes(libelle))!;
+    const filtre = (libelle: string): HTMLButtonElement =>
+      Array.from(page.querySelectorAll<HTMLButtonElement>('.filtres__bouton')).find((b) => b.textContent?.includes(libelle))!;
+
+    it('compte les devis par statut : Tous, Valides, Expirés, Souscrits', () => {
+      afficher([valide, expire], [auto, souscrit, autoExpire]);
+      const compteurs = Array.from(page.querySelectorAll('.onglets__bouton')).map((b) => b.textContent?.replace(/\s+/g, ' ').trim());
+      expect(compteurs).toEqual(['✓ Tous 5', 'Valides 2', 'Expirés 2', 'Souscrits 1']);
+    });
+
+    it('un onglet ne garde que les devis du statut, avec ✓ et aria-pressed', () => {
+      afficher([valide, expire], [auto, souscrit, autoExpire]);
+      onglet('Souscrits').click();
+      fixture.detectChanges();
+      expect(titres()).toHaveLength(1);
+      expect(titres()[0]).toContain('Toyota');
+      expect(onglet('Souscrits').getAttribute('aria-pressed')).toBe('true');
+      expect(onglet('Souscrits').textContent).toContain('✓');
+      expect(onglet('Valides').getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('le filtre Auto ne garde que les devis auto, le filtre Habitation que les habitations', () => {
+      afficher([valide], [auto]);
+      filtre('Auto').click();
+      fixture.detectChanges();
+      expect(page.querySelectorAll('.devis-ligne--auto')).toHaveLength(1);
+      expect(page.querySelectorAll('.devis-ligne')).toHaveLength(1);
+      filtre('Habitation').click();
+      fixture.detectChanges();
+      expect(page.querySelectorAll('.devis-ligne--auto')).toHaveLength(0);
+      expect(page.querySelectorAll('.devis-ligne')).toHaveLength(1);
+    });
+
+    it('la recherche ignore accents et majuscules (véhicule, adresse, formule)', () => {
+      afficher([valide], [auto, souscrit]);
+      saisir('CLIO');
+      expect(titres()).toHaveLength(1);
+      saisir('intermediaire');
+      expect(titres()).toHaveLength(1);
+      saisir('lilas');
+      expect(titres()).toEqual(['Formule Confort']);
+    });
+
+    it('affiche un message quand rien ne correspond, sans perdre les devis', () => {
+      afficher([valide], [auto]);
+      saisir('zzz');
+      expect(page.textContent).toContain('Aucun devis ne correspond');
+      saisir('');
+      expect(page.querySelectorAll('.devis-ligne')).toHaveLength(2);
+    });
+
+    it('garde les boutons de nouveau devis en haut, un seul principal', () => {
+      afficher([valide]);
+      const boutons = Array.from(page.querySelectorAll('.mes-devis__nouveau a'));
+      expect(boutons.map((b) => b.textContent?.trim())).toEqual(['Nouveau devis habitation', 'Nouveau devis auto']);
+      expect(boutons.filter((b) => !b.classList.contains('btn--contour'))).toHaveLength(1);
+    });
+
+    it('classe un devis auto souscrit à part, jamais expiré', () => {
+      afficher([], [souscrit]);
+      expect(page.querySelector('.badge--souscrit')).not.toBeNull();
+      onglet('Expirés').click();
+      fixture.detectChanges();
+      expect(page.querySelectorAll('.devis-ligne')).toHaveLength(0);
+    });
+  });
+
 });

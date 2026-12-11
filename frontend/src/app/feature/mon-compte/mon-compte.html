@@ -6,11 +6,49 @@
   } @else if (saisie() === null) {
     <p class="mes-devis__erreur" role="alert">Vos informations n'ont pas pu être chargées. Réessayez dans quelques instants.</p>
   } @else {
-    <form class="mon-compte__formulaire" novalidate aria-labelledby="mon-compte-titre" (submit)="enregistrer($event)">
-      <section class="devis-ligne" aria-labelledby="titre-identite">
-        <h2 id="titre-identite">Mon identité</h2>
+    <div class="mon-compte__grille">
+    <!-- AC1 : e-mail et date de naissance en texte simple, non modifiables -->
+    <section class="profil" aria-labelledby="profil-nom">
+      <span class="profil__pastille" aria-hidden="true">{{ initiales() }}</span>
+      <p id="profil-nom" class="profil__nom serif">{{ nomComplet() || compte()!.email }}</p>
+      <p class="profil__sous-titre">Client Assur'Easy</p>
+      <dl class="profil__details">
+        <div>
+          <dt class="libelle">Adresse e-mail</dt>
+          <dd>{{ compte()!.email }}</dd>
+        </div>
+        <div>
+          <dt class="libelle">Date de naissance</dt>
+          <dd>{{ compte()!.dateNaissance ? formaterDate(compte()!.dateNaissance!) : 'Non renseignée' }}</dd>
+        </div>
+      </dl>
+      <p class="profil__note">Pour les modifier, contactez le service client.</p>
+    </section>
 
-        <div class="champ">
+    <!-- Colonne latérale : renvoie vers l'aide existante (page d'accueil), sans nouvelle fonction -->
+    <aside class="aide-compte sur-fonce" aria-labelledby="aide-compte-titre">
+      <span class="aide-compte__pastille" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" focusable="false">
+          <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM5.6 5.6l3.2 3.2M15.2 15.2l3.2 3.2M18.4 5.6l-3.2 3.2M8.8 15.2l-3.2 3.2" />
+        </svg>
+      </span>
+      <h2 id="aide-compte-titre" class="serif">Besoin d'aide ?</h2>
+      <p>Une question sur vos informations ou vos contrats ? Notre équipe vous répond.</p>
+      <a class="btn aide-compte__bouton" href="/#section-aide">Consulter l'aide</a>
+    </aside>
+
+    <form class="carte mon-compte__carte" novalidate aria-labelledby="mon-compte-titre" (submit)="enregistrer($event)">
+      <section class="mon-compte__partie" aria-labelledby="titre-identite">
+        <div class="partie-entete">
+          <span class="partie-entete__pastille" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" focusable="false"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c0-4 3.6-6 8-6s8 2 8 6" /></svg></span>
+          <div class="partie-entete__texte">
+            <h2 id="titre-identite" class="serif">Mon identité</h2>
+            <p class="partie-entete__aide">Ces informations nous permettent de vous contacter.</p>
+          </div>
+        </div>
+
+        <div class="mon-compte__champs mon-compte__champs--identite">
+        <div class="champ champ--pleine">
           <span id="libelle-civilite" class="libelle">Civilité</span>
           <div
             class="civilite"
@@ -36,7 +74,7 @@
         </div>
 
         @for (champ of identite; track champ.nom) {
-          <div class="champ">
+          <div class="champ" [class.champ--pleine]="champ.pleine">
             <label class="libelle" [for]="champ.nom">{{ champ.libelle }}</label>
             <input
               class="saisie"
@@ -55,15 +93,22 @@
             }
           </div>
         }
+        </div>
       </section>
 
-      <section class="devis-ligne" aria-labelledby="titre-adresse">
-        <h2 id="titre-adresse">Mon adresse</h2>
+      <section class="mon-compte__partie" aria-labelledby="titre-adresse">
         <!-- RG4 -->
-        <p class="carte-contrat__message">Ce changement ne modifie pas l'adresse du logement assuré par vos contrats.</p>
+        <div class="partie-entete">
+          <span class="partie-entete__pastille" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" focusable="false"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6" /></svg></span>
+          <div class="partie-entete__texte">
+            <h2 id="titre-adresse" class="serif">Mon adresse</h2>
+            <p class="partie-entete__aide">Ce changement ne modifie pas l'adresse du logement assuré par vos contrats.</p>
+          </div>
+        </div>
 
+        <div class="mon-compte__champs mon-compte__champs--adresse">
         @for (champ of adresse; track champ.nom) {
-          <div class="champ">
+          <div class="champ" [class.champ--pleine]="champ.pleine">
             <label class="libelle" [for]="champ.nom">{{ champ.libelle }}</label>
             <input
               class="saisie"
@@ -82,6 +127,7 @@
             }
           </div>
         }
+        </div>
       </section>
 
       @if (message(); as retour) {
@@ -94,23 +140,13 @@
       }
 
       <div class="mon-compte__actions">
+        <button type="button" class="btn btn--contour" [disabled]="enCours()" (click)="annuler()">Annuler</button>
         <button type="submit" class="btn" [disabled]="enCours()">
           {{ enCours() ? 'Enregistrement…' : 'Enregistrer' }}
         </button>
-        <button type="button" class="btn btn--contour" [disabled]="enCours()" (click)="annuler()">Annuler</button>
       </div>
     </form>
+    </div>
 
-    <!-- AC1 : texte simple, non modifiable -->
-    <section class="devis-ligne non-modifiables" aria-labelledby="titre-non-modifiables">
-      <h2 id="titre-non-modifiables">Informations non modifiables</h2>
-      <dl>
-        <dt class="libelle">Adresse e-mail</dt>
-        <dd>{{ compte()!.email }}</dd>
-        <dt class="libelle">Date de naissance</dt>
-        <dd>{{ compte()!.dateNaissance ? formaterDate(compte()!.dateNaissance!) : 'Non renseignée' }}</dd>
-      </dl>
-      <p class="carte-contrat__message">Pour les modifier, contactez le service client.</p>
-    </section>
   }
 </section>

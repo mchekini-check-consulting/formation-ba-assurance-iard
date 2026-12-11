@@ -6,9 +6,9 @@
 .carte {
   height: 100%;
   padding: 20px;
-  border-radius: 16px;
+  border-radius: var(--rayon-carte);
   background: #fff;
-  box-shadow: 0 8px 28px rgb(20 20 30 / 8%);
+  box-shadow: 0 2px 12px rgb(35 24 22 / 8%);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -27,13 +27,10 @@
     gap: 8px;
   }
 
-  // Produit en petites majuscules (HABITATION / AUTO).
   &__produit {
     color: var(--texte-discret);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
   }
 
   &__titre {

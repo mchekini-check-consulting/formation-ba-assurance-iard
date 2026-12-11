@@ -1,10 +1,11 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ANCRE_VERSIONS, CHEMIN_AVENANT, raccourcisDuContrat } from '../../core/config/raccourcis';
 import { Avenant, LIBELLES_STATUT_AVENANT, dateJjMmAaaa, montantTtc } from '../../core/model/avenant';
 import { AvenantService } from '../../core/service/avenant.service';
 import {
+  ContratResume,
   DocumentContrat,
   FicheContrat,
   LIBELLES_PRODUIT,
@@ -26,6 +27,7 @@ import {
   MESSAGE_ERREUR_TELECHARGEMENT,
   enregistrerFichier,
 } from '../../core/service/documents-contrat.service';
+import { ApercuContrat } from '../apercu-contrat/apercu-contrat';
 import { BadgeStatut } from '../badge-statut/badge-statut';
 import { TextePlaque } from '../texte-plaque/texte-plaque';
 
@@ -39,7 +41,7 @@ const REFERENCE_DEVIS = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-
  */
 @Component({
   selector: 'iard-contrat-client',
-  imports: [RouterLink, BadgeStatut, TextePlaque],
+  imports: [RouterLink, BadgeStatut, TextePlaque, ApercuContrat],
   styleUrls: ['../mes-devis/mes-devis.scss', './contrat-client.scss'],
   templateUrl: './contrat-client.html',
 })
@@ -123,7 +125,42 @@ export class ContratClient {
 
   private readonly route = inject(ActivatedRoute);
 
+  /** Grand écran : l'aperçu du contrat (PDF) s'affiche à droite, comme dans « Mes contrats ». */
+  protected readonly grandEcran = signal(false);
+  /** Résumé du contrat pour l'aperçu, tiré de la fiche déjà chargée. */
+  protected readonly resume = computed<ContratResume | null>(() => {
+    const f = this.fiche();
+    if (!f) return null;
+    const vehicule = f.vehicule
+      ? [[f.vehicule.marque, f.vehicule.modele].filter(Boolean).join(' '), f.vehicule.immatriculation]
+          .filter(Boolean)
+          .join(' · ')
+      : null;
+    return {
+      referenceDevis: f.referenceDevis,
+      numero: f.numero,
+      produit: f.produit,
+      statut: f.statut,
+      formule: f.formule,
+      bienAssure: vehicule ?? f.logement?.adresse ?? null,
+      typeLogement: f.logement?.type ?? null,
+      ville: f.logement?.ville ?? null,
+      cotisationMensuelle: f.cotisationMensuelle,
+      dateEffet: f.dateEffet,
+      dateEcheance: f.dateEcheance,
+      dateFin: f.dateFin,
+      ibanMasque: f.paiement.ibanMasque,
+    };
+  });
+
   constructor() {
+    if (typeof matchMedia === 'function') {
+      const requete = matchMedia('(width >= 1100px)');
+      const suivre = (): void => this.grandEcran.set(requete.matches);
+      suivre();
+      requete.addEventListener?.('change', suivre);
+      inject(DestroyRef).onDestroy(() => requete.removeEventListener?.('change', suivre));
+    }
     this.route.paramMap
       .pipe(takeUntilDestroyed())
       .subscribe((parametres) => this.ouvrir(parametres.get('numero') ?? ''));

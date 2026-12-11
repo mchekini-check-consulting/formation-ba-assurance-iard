@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { Avenant, dateJjMmAaaa } from '../../core/model/avenant';
 import { ContratResume } from '../../core/model/contrat';
+import { normaliser } from '../../core/model/recherche';
 import {
   DocumentClient,
   FORMATS_JUSTIFICATIF,
@@ -108,6 +109,42 @@ export class MesDocuments {
     }
     return [...groupes.values()];
   });
+
+  protected readonly recherche = signal('');
+
+  /** Groupes après recherche (type, nom de fichier, contrat) ; un groupe sans résultat disparaît. */
+  protected readonly groupesAffiches = computed<GroupeDocuments[]>(() => {
+    const requete = normaliser(this.recherche().trim());
+    if (!requete) return this.groupes();
+    const correspond = (...textes: string[]): boolean => normaliser(textes.join(' ')).includes(requete);
+    return this.groupes()
+      .map((groupe) => {
+        // Le nom du contrat (titre du groupe) rend tous ses documents.
+        if (correspond(groupe.titre)) return groupe;
+        return {
+          ...groupe,
+          documents: groupe.documents.filter((d) => correspond(libelleCategorie(d.categorie), d.nomFichier)),
+          aFournir: groupe.aFournir.filter((p) => correspond(libelleCategorie(p.categorie))),
+        };
+      })
+      .filter((groupe) => groupe.documents.length > 0 || groupe.aFournir.length > 0);
+  });
+
+  protected readonly avenantsAffiches = computed(() => {
+    const requete = normaliser(this.recherche().trim());
+    if (!requete) return this.avenants();
+    return this.avenants().filter((l) =>
+      normaliser(`avenant ${l.avenant.numero} ${l.numeroContrat}`).includes(requete),
+    );
+  });
+
+  protected readonly rienNeCorrespond = computed(
+    () => this.groupesAffiches().length === 0 && this.avenantsAffiches().length === 0,
+  );
+
+  protected chercher(evenement: Event): void {
+    this.recherche.set((evenement.target as HTMLInputElement).value);
+  }
 
   /** Aucun document déposé ni à fournir. */
   protected readonly aucunDocument = computed(() => this.liste()?.length === 0 && this.aFournir().length === 0);

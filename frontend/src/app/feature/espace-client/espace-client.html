@@ -19,13 +19,53 @@
     }
     @case ('affiche') {
       @if (tableau(); as t) {
-        <!-- AC1 : mes contrats -->
+        <!-- Indicateurs : uniquement avec les données déjà chargées -->
+        <ul class="kpis" aria-label="Indicateurs">
+          <li>
+            <iard-carte-kpi
+              [plein]="true"
+              libelle="Contrats en cours"
+              [valeur]="'' + nombreContratsEnCours()"
+              [detail]="'sur ' + t.contrats.length + (t.contrats.length > 1 ? ' contrats au total' : ' contrat au total')"
+            />
+          </li>
+          @if (t.contrats.length) {
+            <li>
+              @if (prochaineEcheance(); as c) {
+                <iard-carte-kpi
+                  libelle="Prochaine échéance"
+                  [valeur]="formaterDate(c.dateEcheance!)"
+                  [detail]="LIBELLES_PRODUIT[c.produit] + ' · ' + formaterPrix(c.cotisationMensuelle) + ' €/mois'"
+                />
+              } @else {
+                <iard-carte-kpi libelle="Prochaine échéance" valeur="Aucune" detail="Aucune échéance à venir" />
+              }
+            </li>
+          }
+          @if (t.devisVisibles) {
+            <li>
+              <iard-carte-kpi
+                libelle="Devis en cours"
+                [valeur]="'' + t.devisEnCours.length"
+                [detail]="t.devisEnCours.length ? 'Le plus récent : ' + LIBELLES_PRODUIT[t.devisEnCours[0].produit] : 'Aucun devis en cours'"
+              />
+            </li>
+          }
+          @if (t.sinistresVisibles) {
+            <li>
+              <iard-carte-kpi
+                libelle="Sinistres en cours"
+                [valeur]="'' + t.sinistres.length"
+                [detail]="t.sinistres.length ? 'Déclarés ou à reprendre' : 'Aucun sinistre en cours'"
+              />
+            </li>
+          }
+        </ul>
+
+        <!-- AC1 : mes contrats, en lignes -->
         <section class="section" aria-labelledby="titre-contrats">
           <div class="section__entete">
             <h2 id="titre-contrats" class="serif">Mes contrats</h2>
-            @if (t.contrats.length) {
-              <a class="section__lien" routerLink="/espace-client/contrats">Tout voir</a>
-            }
           </div>
           @if (t.contrats.length === 0) {
             <!-- AC6 : sans contrat, orientation vers la souscription -->
@@ -37,26 +77,28 @@
               </div>
             </div>
           } @else {
-            <ul class="grille grille--contrats">
+            <ul class="lignes">
               @for (contrat of contratsAffiches(); track contrat.numero) {
-                <li><iard-carte-contrat [contrat]="contrat" /></li>
+                <li><iard-ligne-contrat [contrat]="contrat" [adresse]="'/espace-client/contrats/' + contrat.numero" /></li>
               }
             </ul>
+            <a class="section__lien section__lien--discret" routerLink="/espace-client/contrats">Tout voir ({{ t.contrats.length }} {{ t.contrats.length > 1 ? 'contrats' : 'contrat' }})</a>
           }
         </section>
 
-        <!-- Prochaine échéance (avec les dernières factures), devis en cours, sinistres en cours -->
-        <div class="grille grille--resume">
+        <!-- Cartes à parts égales et de même hauteur : échéance et factures, devis, sinistres (seulement s'il y en a) ; action en bas de chaque carte -->
+        <div class="colonnes">
           @if (t.contrats.length) {
             <section class="bloc" aria-labelledby="titre-echeance">
               <h2 id="titre-echeance" class="bloc__titre">Prochaine échéance</h2>
+              <!-- La date et le prix sont dans l'indicateur : ici, seulement le contrat concerné et le compte prélevé -->
               @if (prochaineEcheance(); as c) {
-                <p class="bloc__valeur">{{ formaterDate(c.dateEcheance!) }}</p>
-                <p>{{ LIBELLES_PRODUIT[c.produit] }} · N° {{ c.numero }}</p>
-                <p><strong>{{ formaterPrix(c.cotisationMensuelle) }}&#160;€/mois TTC</strong></p>
-                @if (c.ibanMasque) {
-                  <p class="bloc__discret">Prélevé sur <span class="iban">{{ c.ibanMasque }}</span></p>
-                }
+                <p class="bloc__discret">
+                  Contrat N° {{ c.numero }}
+                  @if (c.ibanMasque) {
+                    · prélevé sur <span class="iban">{{ c.ibanMasque }}</span>
+                  }
+                </p>
               } @else {
                 <p class="bloc__discret">Aucune échéance à venir.</p>
               }
@@ -89,83 +131,93 @@
                 </ul>
               }
               @if (adresseFactures) {
-                <a class="section__lien" [routerLink]="adresseFactures">Voir mes factures</a>
+                <a class="section__lien bloc__lien-bas" [routerLink]="adresseFactures">Voir mes factures</a>
               }
             </section>
           }
 
-          @if (t.devisVisibles) {
-            <section class="bloc" aria-labelledby="titre-devis">
-              <h2 id="titre-devis" class="bloc__titre">Devis en cours</h2>
-              @if (devisRecent(); as devis) {
-                <p class="bloc__valeur">
-                  {{ LIBELLES_PRODUIT[devis.produit] }}@if (devis.description) { · <iard-texte-plaque [texte]="devis.description" />}
-                </p>
-                <p>Formule {{ libelleFormule(devis.formule) }}</p>
-                <p><strong>{{ formaterPrix(devis.prixMensuel) }}&#160;€/mois TTC</strong></p>
-                <p class="bloc__discret">Valable jusqu'au {{ formaterDate(devis.dateFinValidite) }}</p>
-                <!-- « Mes devis » ne montre que l'habitation (AC4 auto reporté au backlog) -->
-                @if (devis.produit === 'HABITATION') {
+            @if (t.devisVisibles) {
+              <section class="bloc" aria-labelledby="titre-devis">
+                <h2 id="titre-devis" class="bloc__titre">Devis en cours</h2>
+                @if (devisRecent(); as devis) {
+                  <p class="bloc__valeur">
+                    {{ LIBELLES_PRODUIT[devis.produit] }}@if (devis.description) { · <iard-texte-plaque [texte]="devis.description" />}
+                  </p>
+                  <p>Formule {{ libelleFormule(devis.formule) }}</p>
+                  <p><strong>{{ formaterPrix(devis.prixMensuel) }}&#160;€/mois TTC</strong></p>
+                  <p class="bloc__discret">Valable jusqu'au {{ formaterDate(devis.dateFinValidite) }}</p>
+                  <!-- « Mes devis » ne montre que l'habitation (AC4 auto reporté au backlog) -->
+                  @if (devis.produit === 'HABITATION') {
+                    <div class="bloc__actions">
+                      <a class="btn btn--contour" routerLink="/espace-client/devis">Voir mon devis</a>
+                    </div>
+                  }
+                } @else {
+                  <p class="bloc__discret">Aucun devis en cours.</p>
+                }
+              </section>
+            }
+
+            @if (t.sinistresVisibles && t.sinistres.length) {
+              <section class="bloc" aria-labelledby="titre-sinistres">
+                <h2 id="titre-sinistres" class="bloc__titre">Sinistres en cours</h2>
+                @if (t.sinistres.length === 0) {
+                  <p class="bloc__discret">Aucun sinistre en cours.</p>
+                } @else {
+                  <ul class="sinistres">
+                    @for (sinistre of t.sinistres; track $index) {
+                      <li>
+                        <p class="bloc__valeur">{{ libelleSinistre(sinistre.type) }}</p>
+                        <p>
+                          @if (produitDuContrat()(sinistre.numeroContrat); as produit) {
+                            {{ LIBELLES_PRODUIT[produit] }} ·
+                          }
+                          @if (sinistre.numero) {
+                            Sinistre {{ sinistre.numero }} ·
+                          }
+                          @if (sinistre.dateSurvenance) {
+                            survenu le {{ formaterDate(sinistre.dateSurvenance) }}
+                          } @else {
+                            déclaration commencée
+                          }
+                        </p>
+                        @if (sinistre.statut === 'BROUILLON') {
+                          <span class="badge-sinistre badge-sinistre--brouillon">{{ LIBELLE_SINISTRE_BROUILLON }}</span>
+                          <a [routerLink]="lienReprise(sinistre)">Reprendre ma déclaration</a>
+                        } @else {
+                          <span class="badge-sinistre">{{ LIBELLE_SINISTRE_DECLARE }}</span>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+                @if (adresseSinistres) {
                   <div class="bloc__actions">
-                    <a class="btn btn--contour" routerLink="/espace-client/devis">Voir mon devis</a>
+                    <a class="btn btn--contour" [routerLink]="adresseSinistres">Voir mes sinistres</a>
                   </div>
                 }
-              } @else {
-                <p class="bloc__discret">Aucun devis en cours.</p>
-              }
-            </section>
-          }
-
-          @if (t.sinistresVisibles) {
-            <section class="bloc" aria-labelledby="titre-sinistres">
-              <h2 id="titre-sinistres" class="bloc__titre">Sinistres en cours</h2>
-              @if (t.sinistres.length === 0) {
-                <p class="bloc__discret">Aucun sinistre en cours.</p>
-              } @else {
-                <ul class="sinistres">
-                  @for (sinistre of t.sinistres; track $index) {
-                    <li>
-                      <p class="bloc__valeur">{{ libelleSinistre(sinistre.type) }}</p>
-                      <p>
-                        @if (produitDuContrat()(sinistre.numeroContrat); as produit) {
-                          {{ LIBELLES_PRODUIT[produit] }} ·
-                        }
-                        @if (sinistre.numero) {
-                          Sinistre {{ sinistre.numero }} ·
-                        }
-                        @if (sinistre.dateSurvenance) {
-                          survenu le {{ formaterDate(sinistre.dateSurvenance) }}
-                        } @else {
-                          déclaration commencée
-                        }
-                      </p>
-                      @if (sinistre.statut === 'BROUILLON') {
-                        <span class="badge-sinistre">{{ LIBELLE_SINISTRE_BROUILLON }}</span>
-                        <a [routerLink]="lienReprise(sinistre)">Reprendre ma déclaration</a>
-                      } @else {
-                        <span class="badge-sinistre">{{ LIBELLE_SINISTRE_DECLARE }}</span>
-                      }
-                    </li>
-                  }
-                </ul>
-              }
-              @if (adresseSinistres) {
-                <div class="bloc__actions">
-                  <a class="btn btn--contour" [routerLink]="adresseSinistres">Voir mes sinistres</a>
-                </div>
-              }
-            </section>
-          }
+              </section>
+            }
         </div>
 
-        <section class="section" aria-labelledby="titre-actions">
-          <h2 id="titre-actions" class="serif">Que voulez-vous faire ?</h2>
-          <ul class="grille grille--tuiles">
+        <!-- Aucun sinistre : une ligne fine, pas une carte entière -->
+        @if (t.sinistresVisibles && t.sinistres.length === 0) {
+          <p class="ligne-fine">
+            Aucun sinistre en cours
+            @if (adresseSinistres) {
+              · <a [routerLink]="adresseSinistres">Voir mes sinistres</a>
+            }
+          </p>
+        }
+
+        <!-- Raccourcis sobres : les mêmes fonctions livrées qu'avant (tuiles()) -->
+        <nav class="raccourcis" aria-label="Raccourcis">
+          <ul class="raccourcis__liste">
             @for (tuile of tuiles; track tuile.adresse) {
               <li><a class="tuile" [routerLink]="tuile.adresse">{{ tuile.libelle }}</a></li>
             }
           </ul>
-        </section>
+        </nav>
       }
     }
   }

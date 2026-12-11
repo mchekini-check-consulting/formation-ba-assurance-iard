@@ -1,0 +1,325 @@
+// Style commun des écrans en lignes de l'espace client (Mes devis, Mes factures, Mes documents) :
+// pleine largeur de la zone principale (la marge de 32 px est celle du cadre), titre serif, recherche,
+// filtres, onglets, lignes compactes. Statuts : rouge, rose pâle et gris uniquement.
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.mes-devis {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  h1,
+  p {
+    margin: 0;
+  }
+
+  h1 {
+    font-size: clamp(28px, 2vw + 20px, 36px);
+    line-height: 1.1;
+  }
+
+  &__entete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  &__titres {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  &__sous-titre {
+    color: var(--texte-secondaire);
+    font-size: 15px;
+  }
+
+  // Erreur : rouge, précédée de « ! » (jamais la couleur seule).
+  &__erreur {
+    margin: 0;
+    color: var(--rouge);
+    font-weight: 600;
+
+    &::before {
+      content: '! ';
+      font-weight: 700;
+    }
+  }
+
+  // Réussite : rose pâle et ✓ (jamais de vert).
+  &__succes {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: #fbe4e1;
+    color: var(--rose-texte);
+    font-weight: 600;
+
+    &::before {
+      content: '✓ ';
+    }
+  }
+
+  &__vide {
+    padding: 32px;
+    border-radius: var(--rayon-carte);
+    background: #fff;
+    color: var(--texte-secondaire);
+    text-align: center;
+  }
+
+  &__mention {
+    color: var(--texte-secondaire);
+    font-size: 13px;
+  }
+
+  &__liste {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  // Les deux boutons de nouveau devis passent à la ligne si la largeur manque, sans jamais sortir de l'écran.
+  &__nouveau {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  &__outils {
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  @media (width < 900px) {
+    gap: 12px;
+  }
+}
+
+.recherche {
+  box-sizing: border-box;
+  flex: 1 1 280px;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  &__libelle {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  &__champ {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-height: 48px;
+    padding: 0 18px;
+    border: 1.5px solid #d9cbc6;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--texte);
+    font: inherit;
+    font-size: 15px;
+  }
+}
+
+.filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  &__bouton {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1.5px solid #d9cbc6;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--texte);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &--actif {
+      border-color: var(--rouge);
+      background: var(--rouge);
+      color: #fff;
+    }
+  }
+}
+
+.onglets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--bordure);
+
+  &__bouton {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid transparent;
+    border-radius: 12px 12px 0 0;
+    background: transparent;
+    color: var(--texte-secondaire);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &--actif {
+      border-color: var(--bordure);
+      border-bottom: 3px solid var(--rouge);
+      background: #fff;
+      color: var(--rouge);
+    }
+  }
+
+  &__compteur {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--gris-fini-fond);
+    color: var(--gris-fini-texte);
+    font-size: 13px;
+  }
+
+  &__bouton--actif &__compteur {
+    background: var(--rouge);
+    color: #fff;
+  }
+}
+
+// Ligne compacte : titre et détails à gauche, statut, prix, actions à droite.
+.devis-ligne {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 1px 0 var(--bordure), 0 6px 18px rgb(35 24 22 / 5%);
+  overflow-wrap: anywhere;
+
+  p,
+  h2,
+  h3 {
+    margin: 0;
+  }
+
+  h2,
+  h3 {
+    font-size: 18px;
+  }
+
+  // Sous 900 px : titre, détails et actions s'empilent.
+  @media (width < 900px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  &__entete {
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  &__details {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    color: var(--texte-secondaire);
+    font-size: 14px;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    justify-content: flex-end;
+
+    @media (width < 900px) {
+      justify-content: flex-start;
+    }
+  }
+
+  &__question {
+    flex-basis: 100%;
+    font-weight: 600;
+  }
+}
+
+// Boutons de ligne : secondaires (contour), 44 px au minimum.
+.btn--ligne {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+// Statuts : rouge plein (à traiter d'urgence), rose pâle, gris.
+.badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #fbe4e1;
+  color: var(--rose-texte);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &--expire {
+    background: var(--rouge);
+    color: #fff;
+  }
+
+  &--souscrit {
+    background: var(--gris-fini-fond);
+    color: var(--gris-fini-texte);
+  }
+
+  &--produit {
+    margin-right: 8px;
+    background: var(--gris-fini-fond);
+    color: var(--gris-fini-texte);
+    vertical-align: middle;
+  }
+}
+
+// Message d'un statut de contrat (RG3), repris des anciennes cartes.
+.carte-contrat__message {
+  color: var(--texte-secondaire);
+  font-size: 15px;
+}

@@ -1,17 +1,104 @@
 <section class="mes-contrats" aria-labelledby="mes-contrats-titre">
-  <h1 id="mes-contrats-titre" class="serif">Mes contrats</h1>
+  <div class="mes-contrats__entete">
+    <div class="mes-contrats__titres">
+      <h1 id="mes-contrats-titre" class="serif">Mes contrats</h1>
+      @if (sousTitre()) {
+        <p class="mes-contrats__sous-titre">{{ sousTitre() }}</p>
+      }
+    </div>
+    <a class="btn" routerLink="/">Nouveau devis</a>
+  </div>
 
   @if (chargement()) {
     <p>Chargement de vos contrats…</p>
   } @else if (liste() === null) {
-    <p class="mes-devis__erreur" role="alert">Vos contrats n'ont pas pu être chargés. Réessayez dans quelques instants.</p>
+    <p class="mes-contrats__erreur" role="alert">Vos contrats n'ont pas pu être chargés. Réessayez dans quelques instants.</p>
   } @else if (liste()?.length === 0) {
     <p>Vous n'avez pas encore de contrat.</p>
-  }
+    <div class="mes-contrats__invitation">
+      <p class="mes-contrats__invitation-titre serif">Un bien à assurer ?</p>
+      <p>Obtenez un tarif en quelques questions, sans créer de compte.</p>
+      <div class="mes-contrats__invitation-actions">
+        <a class="btn" routerLink="/devis/logement">Devis habitation</a>
+        <a class="btn btn--contour" routerLink="/devis-auto/vehicule">Devis auto</a>
+      </div>
+    </div>
+  } @else {
+    <div class="mes-contrats__outils">
+      <label class="recherche">
+        <span class="recherche__libelle">Rechercher un contrat</span>
+        <input
+          class="recherche__champ"
+          type="search"
+          autocomplete="off"
+          placeholder="Véhicule, numéro de contrat, formule…"
+          [value]="recherche()"
+          (input)="chercher($event)"
+        />
+      </label>
+      <div class="filtres" role="group" aria-label="Type de contrat">
+        @for (t of types; track t.id) {
+          <button
+            type="button"
+            class="filtres__bouton"
+            [class.filtres__bouton--actif]="type() === t.id"
+            [attr.aria-pressed]="type() === t.id"
+            (click)="type.set(t.id)"
+          >
+            @if (type() === t.id) {
+              <span aria-hidden="true">✓ </span>
+            }
+            {{ t.libelle }}
+          </button>
+        }
+      </div>
+    </div>
 
-  <ul class="mes-contrats__grille">
-    @for (contrat of liste(); track contrat.numero) {
-      <li><iard-carte-contrat [contrat]="contrat" /></li>
-    }
-  </ul>
+    <div class="onglets" role="group" aria-label="Statut">
+      @for (o of onglets(); track o.id) {
+        <button
+          type="button"
+          class="onglets__bouton"
+          [class.onglets__bouton--actif]="onglet() === o.id"
+          [attr.aria-pressed]="onglet() === o.id"
+          (click)="onglet.set(o.id)"
+        >
+          @if (onglet() === o.id) {
+            <span aria-hidden="true">✓ </span>
+          }
+          {{ o.libelle }}
+          <span class="onglets__compteur">{{ o.nombre }}</span>
+        </button>
+      }
+    </div>
+
+    <div class="mes-contrats__corps">
+      <div class="mes-contrats__liste">
+        @if (contratsAffiches().length === 0) {
+          <p class="mes-contrats__vide">Aucun contrat ne correspond à votre recherche.</p>
+        } @else {
+          <ul class="lignes">
+            @for (contrat of contratsAffiches(); track contrat.numero) {
+              <li>
+                <iard-ligne-contrat
+                  [contrat]="contrat"
+                  [selectionne]="contratChoisi()?.numero === contrat.numero"
+                  (choisir)="choisir($event)"
+                />
+              </li>
+            }
+          </ul>
+        }
+        <p class="mes-contrats__mention">
+          Les contrats résiliés ou renoncés restent consultables, avec leurs documents et factures.
+        </p>
+      </div>
+
+      @if (contratChoisi(); as choisi) {
+        <div class="mes-contrats__apercu">
+          <iard-apercu-contrat [contrat]="choisi" />
+        </div>
+      }
+    </div>
+  }
 </section>
