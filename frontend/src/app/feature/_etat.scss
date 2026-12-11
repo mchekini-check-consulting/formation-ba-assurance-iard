@@ -18,7 +18,13 @@
   }
 
   &::before {
-    content: if($type == 'succes', '✓', if($type == 'info', 'i', '!'));
+    @if $type == 'succes' {
+      content: '✓';
+    } @else if $type == 'info' {
+      content: 'i';
+    } @else {
+      content: '!';
+    }
     display: inline-flex;
     align-items: center;
     justify-content: center;
