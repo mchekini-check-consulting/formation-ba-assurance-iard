@@ -1,5 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { formaterDate } from '../../core/model/devis-enregistre';
+import { formaterNomPropre, initiales } from '../../core/model/identite';
 import { Civilite } from '../../core/model/informations';
 import {
   ChampCompte,
@@ -25,6 +26,8 @@ interface Champ {
   autocomplete: string;
   longueur: number;
   type?: 'tel';
+  /** Occupe toute la largeur de la carte (sinon deux champs par ligne). */
+  pleine?: boolean;
 }
 
 /**
@@ -49,6 +52,16 @@ export class MonCompte {
   protected readonly enCours = signal(false);
   protected readonly message = signal<{ succes: boolean; texte: string } | null>(null);
   protected readonly formaterDate = formaterDate;
+  /** En-tête de profil : initiales et nom complet des informations enregistrées. */
+  protected readonly initiales = computed(() => {
+    const compte = this.compte();
+    return compte ? initiales(compte.prenom, compte.nom) : '';
+  });
+  protected readonly nomComplet = computed(() => {
+    const compte = this.compte();
+    if (!compte) return '';
+    return [compte.prenom, compte.nom].map((valeur) => formaterNomPropre(valeur)).filter(Boolean).join(' ');
+  });
 
   protected readonly civilites: readonly { valeur: Civilite; libelle: string }[] = [
     { valeur: 'madame', libelle: 'Madame' },
