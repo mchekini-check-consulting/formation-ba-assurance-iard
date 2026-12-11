@@ -26,9 +26,9 @@
       justify-self: start;
     }
 
-    // Sous 1100 px : l'échéance passe sous le nom, en deux niveaux alignés d'une ligne à l'autre :
+    // Sous 1160 px : l’échéance passe sous le nom, en deux niveaux alignés d'une ligne à l'autre :
     // nom + flèche, puis échéance | statut | montant.
-    @media (width < 1100px) {
+    @media (width < 1160px) {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px;
 
       .contrat-factures__nom {
