@@ -93,10 +93,16 @@ describe('MesDocuments (US-04, AC1)', () => {
       repondre([]);
     });
 
-    it('« Contrat <numéro> » si la souscription a donné un contrat, sinon « Souscription en cours »', () => {
+    it('sans bien assuré connu, le titre reste « Contrat <numéro> »', () => {
+      afficherAvecContrats([{ ...CONTRAT_HABITATION, referenceDevis: REF_A, numero: 'AE-RECETTE-1', bienAssure: null }]);
+
+      expect(titres()[0]).toBe('Contrat AE-RECETTE-1');
+    });
+
+    it('« <bien assuré> · Contrat <numéro> » si la souscription a donné un contrat, sinon « Souscription en cours »', () => {
       afficherAvecContrats([{ ...CONTRAT_HABITATION, referenceDevis: REF_A, numero: 'AE-RECETTE-1' }, CONTRAT_AUTO]);
 
-      expect(titres()).toEqual(['Contrat AE-RECETTE-1', 'Souscription en cours']);
+      expect(titres()).toEqual(['12 rue des Lilas, 94000 Créteil · Contrat AE-RECETTE-1', 'Souscription en cours']);
       const groupes = Array.from(page.querySelectorAll('.documents__groupe'));
       expect(Array.from(groupes[0].querySelectorAll('.document__fichier')).map((f) => f.textContent)).toEqual([
         'cni.pdf',

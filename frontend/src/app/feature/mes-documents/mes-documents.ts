@@ -33,7 +33,7 @@ interface AvenantDuContrat {
 /** Documents d'une même souscription (même référence de devis). */
 interface GroupeDocuments {
   referenceDevis: string;
-  /** « Contrat AE-… » si la souscription a donné un contrat, sinon « Souscription en cours ». */
+  /** « Renault Clio · AB-004-CD · Contrat AE-… » (le bien assuré seulement s'il est connu), sinon « Souscription en cours ». */
   titre: string;
   documents: DocumentClient[];
   /** Correctif US-17 : pièces attendues jamais déposées (« Document à fournir »). */
@@ -62,6 +62,8 @@ export class MesDocuments {
   protected readonly libelleCategorie = libelleCategorie;
   /** Numéro de contrat par référence de devis de souscription. */
   private readonly contratsParDevis = signal(new Map<string, string>());
+  /** Véhicule ou logement assuré (déjà fourni par la liste des contrats), par numéro de contrat. */
+  private readonly biensParContrat = signal(new Map<string, string>());
   private readonly documentsContrat = inject(DocumentsContratService);
   /** US-23 : avenants acceptés des contrats du client, avec leur PDF. */
   protected readonly avenants = signal<AvenantDuContrat[]>([]);
@@ -85,13 +87,16 @@ export class MesDocuments {
    * Habitation : groupé par referenceDevis (UUID). Auto : groupé par numeroContrat. */
   protected readonly groupes = computed<GroupeDocuments[]>(() => {
     const contrats = this.contratsParDevis();
+    const biens = this.biensParContrat();
     const groupes = new Map<string, GroupeDocuments>();
     const groupe = (reference: string, numeroConnu?: string): GroupeDocuments => {
       if (!groupes.has(reference)) {
         const numero = contrats.get(reference) ?? numeroConnu;
         groupes.set(reference, {
           referenceDevis: reference,
-          titre: numero ? `Contrat ${numero}` : TITRE_SOUSCRIPTION_EN_COURS,
+          titre: numero
+            ? [biens.get(numero), `Contrat ${numero}`].filter(Boolean).join(' · ')
+            : TITRE_SOUSCRIPTION_EN_COURS,
           documents: [],
           aFournir: [],
         });
@@ -160,6 +165,9 @@ export class MesDocuments {
       this.aFournir.set(documents === null ? [] : aFournir);
       this.contratsParDevis.set(
         new Map((contrats ?? []).filter((c) => c.referenceDevis).map((c) => [c.referenceDevis!, c.numero])),
+      );
+      this.biensParContrat.set(
+        new Map((contrats ?? []).filter((c) => c.bienAssure).map((c) => [c.numero, c.bienAssure!])),
       );
       this.avenants.set(
         (contrats ?? []).flatMap((contrat) =>
