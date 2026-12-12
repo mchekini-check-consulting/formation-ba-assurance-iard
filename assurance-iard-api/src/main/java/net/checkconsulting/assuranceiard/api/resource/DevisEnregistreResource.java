@@ -38,7 +38,8 @@ public class DevisEnregistreResource {
 
     @PostMapping("/devis/enregistres")
     @Acces(rubrique = Rubrique.DEVIS, droit = Droit.CREER)
-    @LogMetier(champs = {"demande.formule", "demande.franchise", "demande.options"})
+    @LogMetier(action = "Enregistrement d'un devis habitation",
+            champs = {"demande.formule", "demande.franchise", "demande.options"})
     public DevisEnregistreResponse enregistrer(
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @Valid @RequestBody DevisRequest demande) {
@@ -47,7 +48,7 @@ public class DevisEnregistreResource {
 
     @GetMapping("/devis/enregistres")
     @Acces(rubrique = Rubrique.DEVIS, droit = Droit.CONSULTER)
-    @LogMetier(champs = {"resultat.taille"})
+    @LogMetier(action = "Consultation de mes devis habitation", champs = {"resultat.taille"})
     public List<DevisEnregistreResponse> lister(
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         return service.lister(authorization);
@@ -55,7 +56,8 @@ public class DevisEnregistreResource {
 
     @PostMapping("/devis/enregistres/{reference}/reprise")
     @Acces(rubrique = Rubrique.DEVIS, droit = Droit.MODIFIER, ressource = TypeRessource.DEVIS, identifiant = "reference")
-    @LogMetier(champs = {"resultat.formule", "resultat.franchise", "resultat.prixMensuel"})
+    @LogMetier(action = "Reprise d'un devis habitation",
+            champs = {"resultat.formule", "resultat.franchise", "resultat.prixMensuel"})
     public RepriseDevisResponse reprendre(
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID reference) {
@@ -66,7 +68,7 @@ public class DevisEnregistreResource {
     @DeleteMapping("/devis/enregistres/{reference}")
     @Acces(rubrique = Rubrique.DEVIS, droit = Droit.MODIFIER, ressource = TypeRessource.DEVIS, identifiant = "reference")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @LogMetier
+    @LogMetier(action = "Suppression d'un devis habitation")
     public void supprimer(
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID reference) {
@@ -76,6 +78,7 @@ public class DevisEnregistreResource {
     /** Devis sans compte (RG2 de l'US-12). */
     @PostMapping("/devis/pdf")
     @AccesPublic
+    @LogMetier(action = "Téléchargement d'un devis habitation (PDF)")
     public ResponseEntity<byte[]> telecharger(@Valid @RequestBody DevisRequest demande) {
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)

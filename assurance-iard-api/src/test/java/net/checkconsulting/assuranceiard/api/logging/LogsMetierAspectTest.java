@@ -41,6 +41,28 @@ class LogsMetierAspectTest {
             return new Tarif(formule, 12);
         }
 
+        @LogMetier(action = "Calcul du tarif mensuel", champs = "formule")
+        public Tarif prixMensuel(String formule) {
+            return new Tarif(formule, 10);
+        }
+
+        @LogMetier(action = "Traitement quotidien", niveau = Niveau.INFO, niveauEchec = Niveau.ERROR,
+                champs = "resultat.taille")
+        public List<Tarif> traiterLot(int combien) {
+            if (combien < 0) {
+                throw new IllegalStateException("lot invalide");
+            }
+            if (combien == 0) {
+                return List.of();
+            }
+            return java.util.stream.IntStream.range(0, combien).mapToObj(i -> new Tarif("f" + i, i)).toList();
+        }
+
+        @LogMetier(action = "Purge horaire", niveau = Niveau.INFO, debugSiVide = true, champs = "resultat")
+        public int purger(int combien) {
+            return combien;
+        }
+
         public Tarif sansLog(String formule) {
             return new Tarif(formule, 0);
         }
@@ -93,6 +115,12 @@ class LogsMetierAspectTest {
             return new Tarif(formule, 12);
         }
 
+        @LogMetier(action = "Consultation du tarif confort", champs = "resultat.prix")
+        @GetMapping("/tarifs/default/confort")
+        public Tarif confort() {
+            return new Tarif("confort", 12);
+        }
+
         @LogMetier
         @PostMapping("/tarifs/erreur")
         public void erreur() {
@@ -128,7 +156,7 @@ class LogsMetierAspectTest {
             service.sansLog("confort");
 
             assertThat(logs.lignes()).singleElement().satisfies(ligne -> {
-                assertThat(ligne.niveau()).isEqualTo("INFO");
+                assertThat(ligne.niveau()).isEqualTo("DEBUG");
                 assertThat(ligne.message()).isEqualTo("service call completed");
                 assertThat(ligne.mdc()).containsEntry("layer", "service")
                         .containsEntry("method", "TarifService.calculer")
@@ -184,7 +212,7 @@ class LogsMetierAspectTest {
                     .isInstanceOf(IllegalStateException.class);
 
             assertThat(logs.lignes()).extracting(Ligne::niveau, Ligne::message).containsExactly(
-                    tuple("INFO", "db call completed"),
+                    tuple("DEBUG", "db call completed"),
                     tuple("WARN", "slow db call"),
                     tuple("WARN", "db call failed"));
             assertThat(logs.lignes().getFirst().mdc()).containsEntry("layer", "db")
@@ -224,7 +252,74 @@ class LogsMetierAspectTest {
             assertThat(logs.lignes().get(1).mdc()).containsEntry("status", "404")
                     .containsEntry("formule", "inconnue")
                     .doesNotContainKey("resultat.prix");
-            assertThat(logs.lignes().get(1).niveau()).isEqualTo("INFO");
+            assertThat(logs.lignes().get(1).niveau()).isEqualTo("WARN");
+        }
+    }
+
+    @Test
+    void serviceAvecActionEcritLaPhraseMetierEnMsg() {
+        TarifService service = avecLogs(new TarifService());
+
+        try (CaptureLogs logs = CaptureLogs.de(LogsMetierAspect.class)) {
+            service.prixMensuel("confort");
+
+            assertThat(logs.lignes()).singleElement().satisfies(ligne -> {
+                assertThat(ligne.niveau()).isEqualTo("DEBUG");
+                assertThat(ligne.message()).isEqualTo("Calcul du tarif mensuel");
+                assertThat(ligne.mdc()).containsEntry("layer", "service")
+                        .containsEntry("method", "TarifService.prixMensuel")
+                        .containsEntry("formule", "confort");
+            });
+        }
+    }
+
+    @Test
+    void jobForceLeNiveauInfoEnSuccesEtErrorEnEchec() {
+        TarifService service = avecLogs(new TarifService());
+
+        try (CaptureLogs logs = CaptureLogs.de(LogsMetierAspect.class)) {
+            service.traiterLot(3);
+            assertThatThrownBy(() -> service.traiterLot(-1)).isInstanceOf(IllegalStateException.class);
+
+            assertThat(logs.lignes()).hasSize(2);
+            assertThat(logs.lignes().getFirst().niveau()).isEqualTo("INFO");
+            assertThat(logs.lignes().getFirst().message()).isEqualTo("Traitement quotidien");
+            assertThat(logs.lignes().getFirst().mdc()).containsEntry("resultat.taille", "3");
+            assertThat(logs.lignes().get(1).niveau()).isEqualTo("ERROR");
+            assertThat(logs.lignes().get(1).message()).isEqualTo("Traitement quotidien — échec");
+        }
+    }
+
+    @Test
+    void debugSiVideRetrogradeLeNiveauQuandRienNestTraite() {
+        TarifService service = avecLogs(new TarifService());
+
+        try (CaptureLogs logs = CaptureLogs.de(LogsMetierAspect.class)) {
+            service.purger(5);
+            service.purger(0);
+
+            assertThat(logs.lignes()).hasSize(2);
+            assertThat(logs.lignes().getFirst().niveau()).isEqualTo("INFO");
+            assertThat(logs.lignes().get(1).niveau()).isEqualTo("DEBUG");
+            assertThat(logs.lignes().get(1).message()).isEqualTo("Purge horaire");
+        }
+    }
+
+    @Test
+    void controleurAvecActionEcritLaPhraseMetierEnMsg() throws Exception {
+        MockMvc mockMvc = mockMvc();
+
+        try (CaptureLogs logs = CaptureLogs.de(LogsControleur.class)) {
+            mockMvc.perform(get("/tarifs/default/confort")).andExpect(status().isOk());
+
+            assertThat(logs.lignes()).singleElement().satisfies(ligne -> {
+                assertThat(ligne.niveau()).isEqualTo("INFO");
+                assertThat(ligne.message()).isEqualTo("Consultation du tarif confort");
+                assertThat(ligne.mdc()).containsEntry("layer", "controller")
+                        .containsEntry("route", "/tarifs/default/confort")
+                        .containsEntry("status", "200")
+                        .containsEntry("resultat.prix", "12");
+            });
         }
     }
 
@@ -237,7 +332,7 @@ class LogsMetierAspectTest {
                     .hasRootCauseInstanceOf(IllegalStateException.class);
 
             assertThat(logs.lignes()).singleElement().satisfies(ligne -> {
-                assertThat(ligne.niveau()).isEqualTo("WARN");
+                assertThat(ligne.niveau()).isEqualTo("ERROR");
                 assertThat(ligne.message()).isEqualTo("http request failed");
                 assertThat(ligne.mdc()).containsEntry("status", "500").containsEntry("route", "/tarifs/erreur");
             });

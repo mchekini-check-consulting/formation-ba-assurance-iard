@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.checkconsulting.assuranceiard.api.logging.LogMetier;
+import net.checkconsulting.assuranceiard.api.logging.Niveau;
 import net.checkconsulting.assuranceiard.api.repository.SuiviImpayesRepository;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -36,6 +38,7 @@ public class TraitementImpayes {
     }
 
     @Scheduled(cron = "${assurance.impayes.cron:0 0 3 * * *}", zone = "Europe/Paris")
+    @LogMetier(action = "Traitement quotidien des impayés", niveau = Niveau.INFO, niveauEchec = Niveau.ERROR)
     public void executerChaqueJour() {
         executer(LocalDate.ofInstant(horloge.instant(), FRANCE));
     }
