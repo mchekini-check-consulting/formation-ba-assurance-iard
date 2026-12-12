@@ -55,14 +55,20 @@ public class LogsMetierAspect {
         long debut = System.nanoTime();
         try {
             Object resultat = point.proceed();
-            ecrire(couche, nom, action, niveau, niveauEchec, debugSiVide && estVide(resultat), debut, null,
-                    Champs.extraire(champs, methode, point.getArgs(), resultat, true));
+            Execution exec = new Execution(debut, null,
+                    Champs.extraire(champs, methode, point.getArgs(), resultat, true),
+                    debugSiVide && estVide(resultat));
+            ecrire(couche, nom, action, niveau, niveauEchec, exec);
             return resultat;
         } catch (Throwable erreur) {
-            ecrire(couche, nom, action, niveau, niveauEchec, false, debut, erreur,
-                    Champs.extraire(champs, methode, point.getArgs(), null, false));
+            Execution exec = new Execution(debut, erreur,
+                    Champs.extraire(champs, methode, point.getArgs(), null, false), false);
+            ecrire(couche, nom, action, niveau, niveauEchec, exec);
             throw erreur;
         }
+    }
+
+    private record Execution(long debut, Throwable erreur, Map<String, String> valeurs, boolean resultatVide) {
     }
 
     private static Method methodeAnnotee(Method appelee, Object cible) {
@@ -102,26 +108,25 @@ public class LogsMetierAspect {
         requete.setAttribute(ATTRIBUT_NIVEAU_ECHEC, niveauEchec, RequestAttributes.SCOPE_REQUEST);
     }
 
-    private void ecrire(String couche, String nom, String action, Niveau niveau, Niveau niveauEchec,
-            boolean resultatVide, long debut, Throwable erreur, Map<String, String> valeurs) {
-        long dureeMs = Duration.ofNanos(System.nanoTime() - debut).toMillis();
+    private void ecrire(String couche, String nom, String action, Niveau niveau, Niveau niveauEchec, Execution exec) {
+        long dureeMs = Duration.ofNanos(System.nanoTime() - exec.debut()).toMillis();
         ContexteMdc contexte = ContexteMdc.ouvrir()
                 .avec("layer", couche)
                 .avec("method", nom)
                 .avec("durationMs", String.valueOf(dureeMs))
-                .avec(valeurs);
-        if (erreur != null) {
-            contexte.avec("err", erreur.getClass().getSimpleName());
+                .avec(exec.valeurs());
+        if (exec.erreur() != null) {
+            contexte.avec("err", exec.erreur().getClass().getSimpleName());
         }
         try (contexte) {
-            if (erreur != null) {
+            if (exec.erreur() != null) {
                 ecrireAu(resoudre(niveauEchec, Niveau.WARN),
                         action.isEmpty() ? couche + " call failed" : action + " — échec");
             } else if ("db".equals(couche) && dureeMs >= seuilDbLentMs) {
                 log.warn(action.isEmpty() ? "slow db call" : action + " — lent");
             } else {
                 Niveau defautSucces = "controller".equals(couche) ? Niveau.INFO : Niveau.DEBUG;
-                Niveau niveauReel = resultatVide ? Niveau.DEBUG : resoudre(niveau, defautSucces);
+                Niveau niveauReel = exec.resultatVide() ? Niveau.DEBUG : resoudre(niveau, defautSucces);
                 ecrireAu(niveauReel, action.isEmpty() ? couche + " call completed" : action);
             }
         }
