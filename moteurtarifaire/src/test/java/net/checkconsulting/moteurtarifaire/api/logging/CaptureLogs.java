@@ -1,5 +1,6 @@
 package net.checkconsulting.moteurtarifaire.api.logging;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.AppenderBase;
@@ -14,10 +15,13 @@ public final class CaptureLogs extends AppenderBase<ILoggingEvent> implements Au
     }
 
     private final Logger logger;
+    private final Level niveauPrecedent;
     private final List<Ligne> lignes = new CopyOnWriteArrayList<>();
 
     private CaptureLogs(Class<?> source) {
         logger = (Logger) LoggerFactory.getLogger(source);
+        niveauPrecedent = logger.getLevel();
+        logger.setLevel(Level.DEBUG);
         start();
         logger.addAppender(this);
     }
@@ -39,6 +43,7 @@ public final class CaptureLogs extends AppenderBase<ILoggingEvent> implements Au
     @Override
     public void close() {
         logger.detachAppender(this);
+        logger.setLevel(niveauPrecedent);
         stop();
     }
 }

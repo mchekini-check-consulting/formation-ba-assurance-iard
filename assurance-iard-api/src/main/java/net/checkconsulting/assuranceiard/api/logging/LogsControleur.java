@@ -38,6 +38,18 @@ public class LogsControleur implements HandlerInterceptor {
         Map<String, String> valeurs = request.getAttribute(LogsMetierAspect.ATTRIBUT_CHAMPS) instanceof Map<?, ?> m
                 ? (Map<String, String>) m
                 : Map.of();
+        // L'aspect @Around ne se déclenche que si la méthode du controller est entrée. En cas de 401 (auth)
+        // ou 400 (validation @Valid), on retombe sur l'annotation déclarée pour garder une phrase métier.
+        LogMetier annotation = methode.getMethodAnnotation(LogMetier.class);
+        String action = request.getAttribute(LogsMetierAspect.ATTRIBUT_ACTION) instanceof String a && !a.isEmpty()
+                ? a
+                : annotation.action();
+        Niveau niveau = request.getAttribute(LogsMetierAspect.ATTRIBUT_NIVEAU) instanceof Niveau n
+                ? n
+                : annotation.niveau();
+        Niveau niveauEchec = request.getAttribute(LogsMetierAspect.ATTRIBUT_NIVEAU_ECHEC) instanceof Niveau ne
+                ? ne
+                : annotation.niveauEchec();
 
         ContexteMdc contexte = ContexteMdc.ouvrir()
                 .avec("layer", "controller")
@@ -48,10 +60,25 @@ public class LogsControleur implements HandlerInterceptor {
                 .avec(valeurs);
         try (contexte) {
             if (statut >= 500) {
-                log.warn("http request failed");
+                ecrireAu(niveauEchec == Niveau.AUTO ? Niveau.ERROR : niveauEchec,
+                        action.isEmpty() ? "http request failed" : action + " — échec");
+            } else if (statut >= 400) {
+                ecrireAu(niveauEchec == Niveau.AUTO ? Niveau.WARN : niveauEchec,
+                        action.isEmpty() ? "http request failed" : action + " — échec");
             } else {
-                log.info("http request handled");
+                ecrireAu(niveau == Niveau.AUTO ? Niveau.INFO : niveau,
+                        action.isEmpty() ? "http request handled" : action);
             }
+        }
+    }
+
+    private static void ecrireAu(Niveau niveau, String message) {
+        switch (niveau) {
+            case DEBUG -> log.debug(message);
+            case INFO -> log.info(message);
+            case WARN -> log.warn(message);
+            case ERROR -> log.error(message);
+            case AUTO -> log.info(message);
         }
     }
 }

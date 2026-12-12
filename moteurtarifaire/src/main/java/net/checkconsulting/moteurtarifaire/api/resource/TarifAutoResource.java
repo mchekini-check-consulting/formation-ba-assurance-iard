@@ -28,9 +28,9 @@ public class TarifAutoResource {
     @ApiResponse(responseCode = "200", description = "Tarif calculé")
     @ApiResponse(responseCode = "400", description = "Champ absent ou invalide : voir la liste \"erreurs\"")
     @PostMapping
-    @LogMetier(champs = {"demande.usage", "demande.stationnement"})
+    @LogMetier(action = "Calcul du tarif auto", champs = {"demande.usage", "demande.stationnement"})
     public TarifAutoResponse calculer(@Valid @RequestBody TarifAutoRequest demande) {
-        log.info("Demande de tarif AUTO reçue");
+        log.debug("Demande de tarif AUTO reçue");
         return tarificateurAuto.calculer(demande);
     }
 }

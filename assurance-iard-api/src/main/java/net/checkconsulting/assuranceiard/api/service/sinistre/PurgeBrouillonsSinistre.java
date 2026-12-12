@@ -3,6 +3,8 @@ package net.checkconsulting.assuranceiard.api.service.sinistre;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.checkconsulting.assuranceiard.api.logging.LogMetier;
+import net.checkconsulting.assuranceiard.api.logging.Niveau;
 import net.checkconsulting.assuranceiard.api.repository.PurgeBrouillonsRepository;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -23,6 +25,8 @@ public class PurgeBrouillonsSinistre {
     @Scheduled(fixedDelayString = "${assurance.sinistres.purge.intervalle:PT1H}",
             initialDelayString = "${assurance.sinistres.purge.delai-initial:PT2M}")
     @Transactional
+    @LogMetier(action = "Purge des brouillons de sinistre expirés", niveau = Niveau.INFO,
+            niveauEchec = Niveau.ERROR, debugSiVide = true, champs = "resultat")
     public int purger() {
         int supprimes = purge.supprimerExpires(horloge.instant());
         if (supprimes > 0) {

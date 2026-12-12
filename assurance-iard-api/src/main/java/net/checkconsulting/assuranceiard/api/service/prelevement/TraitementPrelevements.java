@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.checkconsulting.assuranceiard.api.logging.LogMetier;
+import net.checkconsulting.assuranceiard.api.logging.Niveau;
 import net.checkconsulting.assuranceiard.api.repository.SuiviPrelevementRepository;
 import net.checkconsulting.assuranceiard.api.service.facture.EnregistrementEcheances;
 import net.checkconsulting.assuranceiard.api.service.facture.EnregistrementEcheances.Origine;
@@ -48,6 +50,7 @@ public class TraitementPrelevements {
     /** AC6 : à la mise en ligne (et à chaque démarrage, sans effet ensuite), sans prélèvement ni e-mail. */
     @EventListener(ApplicationReadyEvent.class)
     @SuppressWarnings("PMD.AvoidCatchingGenericException")
+    @LogMetier(action = "Rattrapage des échéances au démarrage", niveau = Niveau.INFO, niveauEchec = Niveau.ERROR)
     public void rattraperAuDemarrage() {
         try {
             Bilan bilan = new Bilan();
@@ -60,6 +63,7 @@ public class TraitementPrelevements {
     }
 
     @Scheduled(cron = "${assurance.prelevements.cron:0 0 8 * * *}", zone = "Europe/Paris")
+    @LogMetier(action = "Traitement quotidien des prélèvements", niveau = Niveau.INFO, niveauEchec = Niveau.ERROR)
     public void executerChaqueJour() {
         executer();
     }

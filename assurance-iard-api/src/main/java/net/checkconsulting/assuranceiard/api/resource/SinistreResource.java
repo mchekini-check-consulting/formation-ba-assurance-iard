@@ -55,7 +55,7 @@ public class SinistreResource {
     /** AC1, AC10 : contrats ouverts à la déclaration et numéro d'assistance. */
     @GetMapping("/sinistres/declaration")
     @Acces(rubrique = Rubrique.SINISTRES, droit = Droit.CREER)
-    @LogMetier
+    @LogMetier(action = "Chargement du contexte de déclaration de sinistre")
     public ContexteDeclarationResponse contexte(
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         return declarations.contexte(authorization);
@@ -65,7 +65,7 @@ public class SinistreResource {
     @GetMapping("/contrats/{numero}/types-sinistre")
     @Acces(rubrique = Rubrique.SINISTRES, droit = Droit.CREER,
             ressource = TypeRessource.CONTRAT_NUMERO, identifiant = "numero")
-    @LogMetier(champs = {"resultat.produit"})
+    @LogMetier(action = "Chargement des types de sinistre", champs = {"resultat.produit"})
     public TypesSinistreResponse types(@PathVariable String numero) {
         return declarations.types(numero);
     }
@@ -73,7 +73,7 @@ public class SinistreResource {
     /** AC8 : « Mes sinistres », dossiers et brouillons. */
     @GetMapping("/sinistres")
     @Acces(rubrique = Rubrique.SINISTRES, droit = Droit.CONSULTER)
-    @LogMetier(champs = {"resultat.taille"})
+    @LogMetier(action = "Consultation de mes sinistres", champs = {"resultat.taille"})
     public List<SinistreResumeResponse> mesSinistres(
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         return declarations.mesSinistres(authorization);
@@ -83,7 +83,7 @@ public class SinistreResource {
     @PostMapping("/sinistres")
     @Acces(rubrique = Rubrique.SINISTRES, droit = Droit.CREER,
             ressource = TypeRessource.CONTRAT_NUMERO, identifiant = "demande.numeroContrat")
-    @LogMetier(champs = {"resultat.etape"})
+    @LogMetier(action = "Création d'une déclaration de sinistre", champs = {"resultat.etape"})
     public DeclarationSinistreResponse creer(@RequestBody CreationSinistreRequest demande) {
         return declarations.creer(demande);
     }
@@ -91,7 +91,7 @@ public class SinistreResource {
     @GetMapping("/sinistres/{id}")
     @Acces(rubrique = Rubrique.SINISTRES, droit = Droit.CONSULTER, ressource = TypeRessource.SINISTRE,
             identifiant = "id")
-    @LogMetier(champs = {RESULTAT_STATUT})
+    @LogMetier(action = "Lecture d'une déclaration de sinistre", champs = {RESULTAT_STATUT})
     public DeclarationSinistreResponse lire(@PathVariable Long id) {
         return declarations.lire(id);
     }
@@ -100,7 +100,7 @@ public class SinistreResource {
     @PutMapping("/sinistres/{id}")
     @Acces(rubrique = Rubrique.SINISTRES, droit = Droit.CREER, ressource = TypeRessource.SINISTRE,
             identifiant = "id")
-    @LogMetier(champs = {"resultat.etape"})
+    @LogMetier(action = "Mise à jour d'une déclaration de sinistre", champs = {"resultat.etape"})
     public DeclarationSinistreResponse mettreAJour(@PathVariable Long id,
             @RequestBody MiseAJourSinistreRequest demande) {
         return declarations.mettreAJour(id, demande);
@@ -110,7 +110,8 @@ public class SinistreResource {
     @PostMapping("/sinistres/{id}/envoi")
     @Acces(rubrique = Rubrique.SINISTRES, droit = Droit.CREER, ressource = TypeRessource.SINISTRE,
             identifiant = "id")
-    @LogMetier(champs = {RESULTAT_STATUT, "resultat.piecesManquantes"})
+    @LogMetier(action = "Envoi d'une déclaration de sinistre",
+            champs = {RESULTAT_STATUT, "resultat.piecesManquantes"})
     public SinistreEnvoyeResponse envoyer(@PathVariable Long id, @RequestBody(required = false)
             EnvoiSinistreRequest demande) {
         return envois.envoyer(id, demande);
@@ -120,7 +121,7 @@ public class SinistreResource {
     @PostMapping(path = "/sinistres/{id}/pieces", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Acces(rubrique = Rubrique.SINISTRES, droit = Droit.CREER, ressource = TypeRessource.SINISTRE,
             identifiant = "id")
-    @LogMetier(champs = {RESULTAT_STATUT})
+    @LogMetier(action = "Dépôt d'un justificatif de sinistre", champs = {RESULTAT_STATUT})
     public DeclarationSinistreResponse deposer(@PathVariable Long id, @RequestParam("typePiece") String typePiece,
             @RequestParam("fichier") MultipartFile fichier) {
         return pieces.deposer(id, typePiece, fichier);
@@ -130,7 +131,7 @@ public class SinistreResource {
     @DeleteMapping("/sinistres/{id}/pieces/{pieceId}")
     @Acces(rubrique = Rubrique.SINISTRES, droit = Droit.CREER, ressource = TypeRessource.SINISTRE,
             identifiant = "id")
-    @LogMetier(champs = {RESULTAT_STATUT})
+    @LogMetier(action = "Suppression d'un justificatif de sinistre", champs = {RESULTAT_STATUT})
     public DeclarationSinistreResponse supprimer(@PathVariable Long id, @PathVariable Long pieceId) {
         return pieces.supprimer(id, pieceId);
     }
@@ -139,7 +140,7 @@ public class SinistreResource {
     @GetMapping("/sinistres/{id}/pieces/{pieceId}")
     @Acces(rubrique = Rubrique.SINISTRES, droit = Droit.CONSULTER, ressource = TypeRessource.SINISTRE,
             identifiant = "id")
-    @LogMetier
+    @LogMetier(action = "Téléchargement d'un justificatif de sinistre")
     public ResponseEntity<byte[]> telecharger(@PathVariable Long id, @PathVariable Long pieceId) {
         PiecesJointesSinistreService.Fichier fichier = pieces.lire(id, pieceId);
         return ResponseEntity.ok()

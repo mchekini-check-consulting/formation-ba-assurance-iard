@@ -20,6 +20,7 @@ import net.checkconsulting.assuranceiard.api.dto.SivRechercheRequest;
 import net.checkconsulting.assuranceiard.api.dto.SivRechercheResponse;
 import net.checkconsulting.assuranceiard.api.dto.TarifAutoRequest;
 import net.checkconsulting.assuranceiard.api.dto.TarifAutoResponse;
+import net.checkconsulting.assuranceiard.api.logging.LogMetier;
 import net.checkconsulting.assuranceiard.api.model.Document;
 import net.checkconsulting.assuranceiard.api.model.TypeDocument;
 import net.checkconsulting.assuranceiard.api.securite.AccesPublic;
@@ -75,6 +76,7 @@ public class DevisAutoResource {
 
     @AccesPublic
     @PostMapping("/recherche-vehicule")
+    @LogMetier(action = "Recherche d'un véhicule par plaque")
     public SivRechercheResponse rechercherVehicule(@Valid @RequestBody SivRechercheRequest demande) {
         String plaque = normaliserPlaque(demande.immatriculation());
         SivReponse reponse = sivClient.consulterPlaque(plaque);
@@ -91,6 +93,7 @@ public class DevisAutoResource {
     /** US-28 : estimation du tarif auto (étape 1.4, encart en temps réel). */
     @AccesPublic
     @PostMapping("/tarif")
+    @LogMetier(action = "Estimation du tarif auto", champs = "resultat.formuleConseillee")
     public TarifAutoResponse estimerTarif(@Valid @RequestBody TarifAutoRequest demande) {
         return tarificateurAutoService.estimer(demande);
     }
@@ -99,6 +102,7 @@ public class DevisAutoResource {
     @AccesPublic
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping
+    @LogMetier(action = "Création d'un devis auto", champs = "resultat.devisAutoId")
     public DevisAutoCreationResponse creerDevis(@Valid @RequestBody DevisAutoCreationRequest demande) {
         return devisAutoCreationService.creer(demande);
     }
@@ -106,6 +110,7 @@ public class DevisAutoResource {
     /** US-29 : enregistre les besoins et retourne la formule conseillée (RG1). */
     @AccesPublic
     @PostMapping("/{id}/besoins")
+    @LogMetier(action = "Enregistrement des besoins auto", champs = "resultat.formuleConseillee")
     public BesoinsAutoReponse enregistrerBesoins(
             @PathVariable Long id,
             @Valid @RequestBody BesoinsAutoRequest demande) {
@@ -115,6 +120,7 @@ public class DevisAutoResource {
     /** US-29 étape 3 : prix des 3 formules et des options pour ce devis. */
     @AccesPublic
     @GetMapping("/{id}/prix-formules")
+    @LogMetier(action = "Chargement des prix des formules auto")
     public PrixFormuleAutoResponse obtenirPrixFormules(@PathVariable Long id) {
         return formuleAutoService.obtenirPrix(id);
     }
@@ -122,6 +128,7 @@ public class DevisAutoResource {
     /** US-29 étape 3 : enregistre la formule et les options choisies. */
     @AccesPublic
     @PutMapping("/{id}/formule")
+    @LogMetier(action = "Choix de la formule auto", champs = "resultat.formuleChoisie")
     public FormuleAutoResponse choisirFormule(
             @PathVariable Long id,
             @Valid @RequestBody FormuleAutoRequest demande) {
@@ -134,6 +141,7 @@ public class DevisAutoResource {
      */
     @AccesPublic
     @GetMapping("/{id}/pdf/{token}")
+    @LogMetier(action = "Téléchargement du devis auto (PDF)")
     public ResponseEntity<byte[]> telechargerPdf(@PathVariable Long id, @PathVariable UUID token) {
         devisAutoCreationService.verifierTokenPdf(id, token);
         Document doc = documentsGeneresService.generer(
@@ -150,6 +158,7 @@ public class DevisAutoResource {
     /** US-29 étape 3 : génère et télécharge la fiche conseil (PDF). */
     @AccesPublic
     @GetMapping("/{id}/fiche-conseil")
+    @LogMetier(action = "Téléchargement de la fiche conseil auto")
     public ResponseEntity<byte[]> ficheConseil(@PathVariable Long id) {
         Document doc = documentsGeneresService.generer(
                 DemandeDocument.commun(TypeDocument.FICHE_CONSEIL, String.valueOf(id), "DEVIS"));
