@@ -6,6 +6,8 @@ import java.time.ZoneId;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.checkconsulting.assuranceiard.api.logging.LogMetier;
+import net.checkconsulting.assuranceiard.api.logging.Niveau;
 import net.checkconsulting.assuranceiard.api.model.Contrat;
 import net.checkconsulting.assuranceiard.api.model.HistoriqueStatutContrat;
 import net.checkconsulting.assuranceiard.api.repository.ContratRepository;
@@ -30,6 +32,7 @@ public class TacheActivationContrats {
 
     @Scheduled(cron = "0 5 0 * * *", zone = "Europe/Paris")
     @Transactional
+    @LogMetier(action = "Activation des contrats à date d'effet", niveau = Niveau.INFO, niveauEchec = Niveau.ERROR)
     public void activerContratsEchus() {
         LocalDate aujourd_hui = LocalDate.now(horloge.withZone(FRANCE));
         List<Contrat> aActiver = contratsRepo.enAttenteEffetAvant(aujourd_hui);

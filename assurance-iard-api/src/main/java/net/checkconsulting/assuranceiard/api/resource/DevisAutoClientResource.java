@@ -36,7 +36,7 @@ public class DevisAutoClientResource {
 
     @GetMapping(CHEMIN)
     @Acces(rubrique = Rubrique.DEVIS, droit = Droit.CONSULTER)
-    @LogMetier(champs = {"resultat.taille"})
+    @LogMetier(action = "Consultation de mes devis auto", champs = {"resultat.taille"})
     public List<DevisAutoResumeResponse> lister(
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         return service.lister(authorization);
@@ -44,7 +44,7 @@ public class DevisAutoClientResource {
 
     @GetMapping(CHEMIN + "/{id}")
     @Acces(rubrique = Rubrique.DEVIS, droit = Droit.CONSULTER, ressource = TypeRessource.DEVIS_AUTO, identifiant = "id")
-    @LogMetier
+    @LogMetier(action = "Consultation du détail d'un devis auto")
     public DevisAutoDetailResponse detail(
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable Long id) {
@@ -53,7 +53,7 @@ public class DevisAutoClientResource {
 
     @GetMapping(CHEMIN + "/{id}/pdf")
     @Acces(rubrique = Rubrique.DEVIS, droit = Droit.CONSULTER, ressource = TypeRessource.DEVIS_AUTO, identifiant = "id")
-    @LogMetier
+    @LogMetier(action = "Téléchargement d'un devis auto (PDF)")
     public ResponseEntity<byte[]> telecharger(
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable Long id) {

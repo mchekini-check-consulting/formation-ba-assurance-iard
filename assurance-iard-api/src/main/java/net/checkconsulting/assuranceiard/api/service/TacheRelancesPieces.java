@@ -1,6 +1,8 @@
 package net.checkconsulting.assuranceiard.api.service;
 
 import lombok.RequiredArgsConstructor;
+import net.checkconsulting.assuranceiard.api.logging.LogMetier;
+import net.checkconsulting.assuranceiard.api.logging.Niveau;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -16,6 +18,7 @@ public class TacheRelancesPieces {
     private final RelancesPiecesService service;
 
     @Scheduled(cron = "${assurance.relances-pieces.cron:0 0 7 * * *}", zone = "Europe/Paris")
+    @LogMetier(action = "Relance des pièces manquantes", niveau = Niveau.INFO, niveauEchec = Niveau.ERROR)
     public void relancer() {
         service.executer();
     }

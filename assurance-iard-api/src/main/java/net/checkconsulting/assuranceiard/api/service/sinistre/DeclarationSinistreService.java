@@ -57,7 +57,7 @@ public class DeclarationSinistreService {
     private final SinistresProperties proprietes;
 
     /** AC1, AC10 : contrats ouverts à la déclaration (aucun présélectionné) et numéro d'assistance. */
-    @LogMetier(champs = {"resultat.contrats.taille"})
+    @LogMetier(action = "Chargement du contexte de déclaration", champs = {"resultat.contrats.taille"})
     @Transactional(readOnly = true)
     public ContexteDeclarationResponse contexte(String authorization) {
         Compte compte = sessionService.compteConnecte(authorization);
@@ -68,7 +68,7 @@ public class DeclarationSinistreService {
     }
 
     /** AC2, AC7, AC10 : types du produit du contrat (« Autre » en dernier) et pièces attendues. */
-    @LogMetier(champs = {"resultat.produit"})
+    @LogMetier(action = "Chargement des types de sinistre", champs = {"resultat.produit"})
     @Transactional(readOnly = true)
     public TypesSinistreResponse types(String numeroContrat) {
         Contrat contrat = declarable(numeroContrat);
@@ -83,7 +83,7 @@ public class DeclarationSinistreService {
     }
 
     /** AC1, AC2, AC8 : crée le brouillon avec le contrat et le type choisis à l'étape 1. */
-    @LogMetier(champs = {"resultat.type", "resultat.etape"})
+    @LogMetier(action = "Création d'un brouillon de sinistre", champs = {"resultat.type", "resultat.etape"})
     @Transactional
     public DeclarationSinistreResponse creer(CreationSinistreRequest demande) {
         Contrat contrat = declarable(demande.numeroContrat());
@@ -98,7 +98,7 @@ public class DeclarationSinistreService {
     }
 
     /** AC3 à AC6 : une déclaration (brouillon non expiré ou dossier envoyé), contrôles recalculés. */
-    @LogMetier(champs = {"resultat.statut", "resultat.etape"})
+    @LogMetier(action = "Lecture d'un brouillon de sinistre", champs = {"resultat.statut", "resultat.etape"})
     @Transactional(readOnly = true)
     public DeclarationSinistreResponse lire(Long id) {
         Sinistre sinistre = visible(id);
@@ -107,7 +107,8 @@ public class DeclarationSinistreService {
     }
 
     /** AC4 à AC13 : enregistre les réponses d'une étape du brouillon (AC8) et recalcule ses contrôles. */
-    @LogMetier(champs = {"resultat.etape", "resultat.controles.horsDelai", "resultat.controles.horsPeriodeContrat"})
+    @LogMetier(action = "Mise à jour d'un brouillon de sinistre",
+            champs = {"resultat.etape", "resultat.controles.horsDelai", "resultat.controles.horsPeriodeContrat"})
     @Transactional
     public DeclarationSinistreResponse mettreAJour(Long id, MiseAJourSinistreRequest demande) {
         Sinistre sinistre = brouillon(id);
@@ -124,7 +125,7 @@ public class DeclarationSinistreService {
     }
 
     /** AC8 : « Mes sinistres » : dossiers déclarés et brouillons non expirés, les plus récents d'abord. */
-    @LogMetier(champs = {"resultat.taille"})
+    @LogMetier(action = "Consultation du portefeuille de sinistres", champs = {"resultat.taille"})
     @Transactional(readOnly = true)
     public List<SinistreResumeResponse> mesSinistres(String authorization) {
         Compte compte = sessionService.compteConnecte(authorization);

@@ -1,6 +1,8 @@
 package net.checkconsulting.assuranceiard.api.service;
 
 import lombok.RequiredArgsConstructor;
+import net.checkconsulting.assuranceiard.api.logging.LogMetier;
+import net.checkconsulting.assuranceiard.api.logging.Niveau;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -16,6 +18,8 @@ public class TachePropositionCg {
     private final PropositionCgService service;
 
     @Scheduled(cron = "${assurance.proposition-cg.cron:0 0 2 * * *}", zone = "Europe/Paris")
+    @LogMetier(action = "Proposition des nouvelles conditions générales", niveau = Niveau.INFO,
+            niveauEchec = Niveau.ERROR)
     public void executer() {
         service.executer();
     }

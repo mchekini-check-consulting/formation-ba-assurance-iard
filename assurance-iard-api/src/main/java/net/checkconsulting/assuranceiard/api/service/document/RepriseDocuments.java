@@ -4,6 +4,8 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.checkconsulting.assuranceiard.api.config.DocumentsProperties;
+import net.checkconsulting.assuranceiard.api.logging.LogMetier;
+import net.checkconsulting.assuranceiard.api.logging.Niveau;
 import net.checkconsulting.assuranceiard.api.model.TypeDocument;
 import net.checkconsulting.assuranceiard.api.repository.DocumentRepository;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -35,6 +37,7 @@ public class RepriseDocuments {
 
     @Scheduled(fixedDelayString = "${assurance.documents.reprise.intervalle:PT5M}",
             initialDelayString = "${assurance.documents.reprise.delai-initial:PT1M}")
+    @LogMetier(action = "Reprise des documents en arrière-plan", niveau = Niveau.INFO, niveauEchec = Niveau.ERROR)
     public void planifiee() {
         if (reglages.reprise().active()) {
             reprendre();

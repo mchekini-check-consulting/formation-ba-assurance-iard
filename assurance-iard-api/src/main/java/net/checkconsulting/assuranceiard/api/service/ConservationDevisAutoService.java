@@ -5,6 +5,8 @@ import java.time.Instant;
 import java.time.ZoneId;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.checkconsulting.assuranceiard.api.logging.LogMetier;
+import net.checkconsulting.assuranceiard.api.logging.Niveau;
 import net.checkconsulting.assuranceiard.api.repository.PurgeDevisAutoRepository;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -25,6 +27,8 @@ public class ConservationDevisAutoService {
     private final Clock horloge;
 
     @Scheduled(cron = "0 30 3 * * *", zone = "Europe/Paris")
+    @LogMetier(action = "Purge RGPD des devis auto (3 ans)", niveau = Niveau.INFO, niveauEchec = Niveau.ERROR,
+            champs = "resultat")
     public int supprimerDevisAutoTropAnciens() {
         return supprimerSansContactDepuis3Ans(horloge.instant());
     }

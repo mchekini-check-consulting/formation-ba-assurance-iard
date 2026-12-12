@@ -4,6 +4,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import lombok.RequiredArgsConstructor;
+import net.checkconsulting.assuranceiard.api.logging.LogMetier;
+import net.checkconsulting.assuranceiard.api.logging.Niveau;
 import net.checkconsulting.assuranceiard.api.repository.DevisEnregistreRepository;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -22,6 +24,7 @@ public class ConservationDevisService {
 
     @Scheduled(cron = "0 30 3 * * *", zone = "Europe/Paris")
     @Transactional
+    @LogMetier(action = "Purge RGPD des devis habitation (3 ans)", niveau = Niveau.INFO, niveauEchec = Niveau.ERROR)
     public void supprimerDevisTropAnciens() {
         Instant limite = horloge.instant().atZone(FRANCE).minusYears(DUREE_CONSERVATION_ANS).toInstant();
         repository.supprimerHabitationsSansContactDepuis(limite);

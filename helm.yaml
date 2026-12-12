@@ -35,7 +35,7 @@ applications:
       name: assurance_iard
     envList:
       - key: LOG_LEVEL
-        value: {dev: debug, qualif: info, preprod: info, prod: warn}
+        value: {dev: info, qualif: info, preprod: info, prod: warn}
       # Bouchon de la signature de contrat (code de signature 123456). Jamais en preprod ni en prod.
       # Le code de connexion US-06 est envoyé par e-mail (Mailpit) : pas de code de test (CODE_TEST_CONNEXION_ACTIF éteint).
       - key: CODE_BOUCHON_ACTIF
@@ -160,6 +160,6 @@ applications:
       name: moteurtarifaire
     envList:
       - key: LOG_LEVEL
-        value: {dev: debug, qualif: info, preprod: info, prod: warn}
+        value: {dev: info, qualif: info, preprod: info, prod: warn}
       - key: SERVER_PORT
         value: "8080"
