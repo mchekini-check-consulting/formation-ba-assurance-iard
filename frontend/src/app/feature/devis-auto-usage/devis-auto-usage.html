@@ -1,108 +1,178 @@
-<iard-devis-auto-layout sousEtape="1.3"></iard-devis-auto-layout>
+<iard-devis-auto-layout sousEtape="1.3">
+  <span iardTitreEcran>L&#39;usage de votre véhicule</span>
+  <span iardMention><span class="asterisque">*</span> Champs obligatoires</span>
+  <ng-container iardAriane>
+    <a routerLink="/devis-auto/achat" class="bandeau__ariane-lien">Caractéristiques</a>
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+    <span class="bandeau__ariane-courant">Usage</span>
+  </ng-container>
+</iard-devis-auto-layout>
 
 <!-- CORPS DE PAGE -->
 <main id="contenu" class="fond-beige">
   <div class="conteneur">
-    <div class="contenu-etape">
 
-      <!-- TITRE -->
-      <div class="titre-zone">
-        <h1 class="titre-page serif">L&#39;usage de votre v&#233;hicule</h1>
-        <p class="sous-titre-page">Comment et o&#249; vous l&#39;utilisez au quotidien.</p>
-        <p class="note-champs"><span class="rouge">*</span> Champs obligatoires</p>
-      </div>
+    <!-- Titre + sous-titre accessibilité (contenu textuel repris par le bandeau) -->
+    <div class="titre-zone sr-only">
+      <h1 class="titre-page serif">L&#39;usage de votre v&#233;hicule</h1>
+      <p class="sous-titre-page">Comment et o&#249; vous l&#39;utilisez au quotidien.</p>
+      <p class="note-champs"><span class="rouge">*</span> Champs obligatoires</p>
+    </div>
 
-      <form class="formulaire-usage" novalidate (submit)="continuer($event)">
+    <form class="formulaire-usage" novalidate (submit)="continuer($event)">
 
-        <!-- CARTE USAGE -->
-        <section class="carte" aria-labelledby="titre-usage-carte">
-          <h2 id="titre-usage-carte" class="carte-sous-titre serif">Usage</h2>
+      <!-- CARTE USAGE -->
+      <section class="carte-charte carte-usage" aria-labelledby="titre-usage-carte">
+        <div class="carte-entete">
+          <span class="pastille-icone" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"></path>
+              <circle cx="18" cy="19" r="3"></circle>
+              <circle cx="6" cy="5" r="3"></circle>
+            </svg>
+          </span>
+          <h2 id="titre-usage-carte" class="carte-titre-charte">Usage</h2>
+        </div>
+
+        <div class="lignes-questions">
 
           <!-- a) Usage du véhicule -->
-          <div class="champ-formulaire" [class.champ-formulaire--erreur]="!!erreurUsage()">
-            <span class="libelle-champ" id="label-usage">Vous utilisez votre v&#233;hicule pour&#160;<span class="rouge">*</span></span>
-            <div class="choix-grille-3" role="group" aria-labelledby="label-usage">
+          <div class="ligne-question" role="group" aria-labelledby="label-usage" [class.ligne-question--erreur]="!!erreurUsage()">
+            <div class="ligne-question__intitule">
+              <span class="pastille-icone pastille-icone--petite" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"></path>
+                  <circle cx="18" cy="19" r="3"></circle>
+                  <circle cx="6" cy="5" r="3"></circle>
+                </svg>
+              </span>
+              <span class="ligne-question__texte" id="label-usage">Vous utilisez votre v&#233;hicule pour&#160;<span class="rouge">*</span></span>
+            </div>
+            <div class="ligne-question__choix">
               @for (opt of usages; track opt.valeur) {
                 <button
                   type="button"
-                  class="choix-btn"
-                  [class.choix-btn--actif]="usage() === opt.valeur"
+                  class="pill-charte"
+                  [class.pill-charte--actif]="usage() === opt.valeur"
                   [attr.aria-pressed]="usage() === opt.valeur"
                   (click)="usage.set(opt.valeur)"
                 >{{ opt.libelle }}</button>
               }
             </div>
             @if (erreurUsage()) {
-              <p class="erreur" role="alert">{{ erreurUsage() }}</p>
-            }
-          </div>
-
-          <!-- b) Kilométrage annuel -->
-          <div class="champ-formulaire" [class.champ-formulaire--erreur]="!!erreurKm()">
-            <label class="libelle-champ" for="km-annuels">Kilom&#233;trage annuel&#160;<span class="rouge">*</span></label>
-            <select
-              id="km-annuels"
-              class="saisie saisie--select"
-              (change)="choisirKm($event)"
-              [attr.aria-invalid]="!!erreurKm() || null"
-            >
-              <option value="">S&#233;lectionnez</option>
-              @for (t of tranchesKm; track t.valeur) {
-                <option [value]="t.valeur" [selected]="kmAnnuels() === t.valeur">{{ t.libelle }}</option>
-              }
-            </select>
-            @if (erreurKm()) {
-              <p class="erreur" role="alert">{{ erreurKm() }}</p>
+              <p class="erreur ligne-question__erreur" role="alert">{{ erreurUsage() }}</p>
             }
           </div>
 
           <!-- c) Stationnement -->
-          <div class="champ-formulaire" [class.champ-formulaire--erreur]="!!erreurStationnement()">
-            <span class="libelle-champ" id="label-stationn">O&#249; stationne-t-il la nuit&#160;?&#160;<span class="rouge">*</span></span>
-            <div class="choix-grille-3" role="group" aria-labelledby="label-stationn">
+          <div class="ligne-question" role="group" aria-labelledby="label-stationn" [class.ligne-question--erreur]="!!erreurStationnement()">
+            <div class="ligne-question__intitule">
+              <span class="pastille-icone pastille-icone--petite" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"></path>
+                </svg>
+              </span>
+              <span class="ligne-question__texte" id="label-stationn">O&#249; stationne-t-il la nuit&#160;?&#160;<span class="rouge">*</span></span>
+            </div>
+            <div class="ligne-question__choix">
               @for (opt of stationnements; track opt.valeur) {
                 <button
                   type="button"
-                  class="choix-btn"
-                  [class.choix-btn--actif]="stationnement() === opt.valeur"
+                  class="pill-charte"
+                  [class.pill-charte--actif]="stationnement() === opt.valeur"
                   [attr.aria-pressed]="stationnement() === opt.valeur"
                   (click)="stationnement.set(opt.valeur)"
                 >{{ opt.libelle }}</button>
               }
             </div>
             @if (erreurStationnement()) {
-              <p class="erreur" role="alert">{{ erreurStationnement() }}</p>
+              <p class="erreur ligne-question__erreur" role="alert">{{ erreurStationnement() }}</p>
+            }
+          </div>
+
+        </div>
+
+        <!-- Grille 2 colonnes : km + code postal -->
+        <div class="grille-deux">
+          <!-- b) Kilométrage annuel -->
+          <div class="champ-formulaire" [class.champ-formulaire--erreur]="!!erreurKm()">
+            <label class="libelle-charte" for="km-annuels">Kilom&#233;trage annuel&#160;<span class="rouge">*</span></label>
+            <div class="select-wrap">
+              <select
+                id="km-annuels"
+                class="saisie-charte saisie-charte--select"
+                [class.saisie-charte--erreur]="!!erreurKm()"
+                (change)="choisirKm($event)"
+                [attr.aria-invalid]="!!erreurKm() || null"
+              >
+                <option value="">S&#233;lectionnez</option>
+                @for (t of tranchesKm; track t.valeur) {
+                  <option [value]="t.valeur" [selected]="kmAnnuels() === t.valeur">{{ t.libelle }}</option>
+                }
+              </select>
+            </div>
+            @if (erreurKm()) {
+              <p class="erreur" role="alert">{{ erreurKm() }}</p>
             }
           </div>
 
           <!-- d) Code postal -->
           <div class="champ-formulaire" [class.champ-formulaire--erreur]="!!erreurCodePostal()">
-            <label class="libelle-champ" for="code-postal">Code postal du lieu de stationnement&#160;<span class="rouge">*</span></label>
+            <label class="libelle-charte" for="code-postal">Code postal du lieu de stationnement&#160;<span class="rouge">*</span></label>
             <input
               id="code-postal"
               type="text"
-              class="saisie saisie--cp"
+              class="saisie-charte"
+              [class.saisie-charte--erreur]="!!erreurCodePostal()"
               placeholder="Ex. 94000"
               [value]="codePostal()"
               (input)="saisirCodePostal($event)"
               maxlength="5"
               inputmode="numeric"
+              autocomplete="postal-code"
               [attr.aria-invalid]="!!erreurCodePostal() || null"
             />
             @if (erreurCodePostal()) {
               <p class="erreur" role="alert">{{ erreurCodePostal() }}</p>
             }
           </div>
-
-        </section>
-
-        <!-- BAS DE PAGE -->
-        <div class="bas-page">
-          <a class="lien-bas-retour" routerLink="/devis-auto/achat">&#8592; Retour aux caract&#233;ristiques</a>
-          <button type="submit" class="btn-suivant">Suivant</button>
         </div>
 
-      </form>
-    </div>
+      </section>
+
+      <!-- BARRE D'ACTIONS -->
+      <div class="barre-actions">
+        <a class="btn-charte-secondaire" routerLink="/devis-auto/achat">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m12 19-7-7 7-7"></path>
+            <path d="M19 12H5"></path>
+          </svg>
+          &#8592; Retour aux caract&#233;ristiques
+        </a>
+        <button type="submit" class="btn-charte-primaire btn-suivant">Suivant</button>
+      </div>
+
+    </form>
   </div>
 </main>
+
+<!-- PIED DE PAGE BORDEAUX -->
+<footer class="pied-de-page-bordeaux">
+  <div class="pied-de-page-bordeaux__carte">
+    <span class="pied-de-page-bordeaux__marque">
+      <span class="pied-de-page-bordeaux__logo" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>
+          <path d="m9 12 2 2 4-4"></path>
+        </svg>
+      </span>
+      <span class="pied-de-page-bordeaux__nom">Assur&#39;Easy</span>
+    </span>
+    <nav class="pied-de-page-bordeaux__liens" aria-label="Informations légales">
+      <a href="#" class="pied-de-page-bordeaux__lien">Mentions légales</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Données personnelles</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Cookies</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Accessibilité</a>
+    </nav>
+  </div>
+</footer>

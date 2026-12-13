@@ -26,5 +26,8 @@ fix-spec.js
 .claude/settings.local.json
 .claude/scheduled_tasks.lock
 
+# Maquettes de design locales (références HTML statiques, pas de code)
+/design-ref/
+
 # package-lock.json généré par erreur à la racine (pas de package.json ici)
 /package-lock.json

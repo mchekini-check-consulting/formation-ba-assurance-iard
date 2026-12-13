@@ -2,331 +2,384 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  background: var(--beige);
 }
 
+/* ─── LAYOUT ──────────────────────────────────────────────────── */
 .conteneur {
   width: 100%;
-  max-width: 1100px;
+  max-width: 1680px;
   margin: 0 auto;
-  padding: 0 1.5rem;
+  padding: 0 28px;
+  box-sizing: border-box;
 }
 
+/* ─── CORPS ───────────────────────────────────────────────────── */
 .fond-beige {
   flex: 1;
   background: var(--beige);
-  padding-bottom: 60px;
+  padding: 16px 0 24px;
 }
 
-.contenu-etape {
-  margin: 32px auto 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+.rouge {
+  color: var(--rouge);
 }
 
+.asterisque {
+  color: var(--rouge);
+}
+
+/* ─── TITRE (masqué, repris par le bandeau) ──────────────────── */
 .titre-zone {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding-top: 4px;
 }
 
-.titre-page {
-  margin: 0;
-  font-size: 26px;
-  color: var(--texte);
-}
-
-.sous-titre-page {
-  margin: 0;
-  font-size: 15px;
-  color: var(--texte-doux);
-}
-
+.titre-page,
+.sous-titre-page,
 .note-champs {
   margin: 0;
-  font-size: 12px;
-  color: var(--texte-discret);
 }
 
-.rouge { color: var(--rouge); }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 
+/* ─── GRILLE 2 COLONNES ───────────────────────────────────────── */
 .grille-devis {
-  display: grid;
-  grid-template-columns: 1fr 320px;
-  gap: 24px;
-  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
 }
 
-.colonne-formulaire { min-width: 0; }
+.colonne-principale {
+  flex: 999 1 560px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
 
+/* ─── FORMULAIRE ──────────────────────────────────────────────── */
 .formulaire-besoins {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.carte {
-  background: #fff;
-  border-radius: 16px;
-  border: 1px solid var(--bordure-claire);
-  padding: 24px 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.carte-sous-titre {
-  margin: 0;
-  font-size: 18px;
-  color: var(--texte);
-}
-
-.carte--devoir-conseil {
-  background: var(--beige);
-
-  p {
-    margin: 0;
-    font-size: 0.875rem;
-    color: var(--texte-doux);
-    line-height: 1.6;
-  }
-}
-
-.champ-formulaire {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-
-  &--erreur .saisie { border-color: var(--rouge); }
-}
-
-.libelle-champ {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--texte);
-}
-
-.saisie {
-  height: 44px;
-  border: 1.5px solid var(--gris);
-  border-radius: 8px;
-  padding: 0 12px;
-  font-size: 15px;
-  color: var(--texte);
-  background: #fff;
-  outline: none;
-  transition: border-color 0.15s;
-  font-family: inherit;
-
-  &:focus { border-color: var(--rouge); }
-}
-
-.aide {
-  margin: 0;
-  font-size: 12px;
-  color: var(--texte-discret);
-}
-
 .erreur {
   margin: 0;
   font-size: 13px;
-  color: var(--rouge);
+  color: var(--erreur);
   font-weight: 500;
 }
 
-.montant {
+/* ─── LIGNES QUESTIONS AVEC AIDE ─────────────────────────────── */
+.lignes-questions {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 220px;
+  flex-direction: column;
+}
+
+.ligne-question__texte-bloc {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ligne-question__aide {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--texte-secondaire);
+}
+
+.ligne-question__erreur {
+  grid-column: 1 / -1;
+}
+
+/* ─── MONTANT € ───────────────────────────────────────────────── */
+.montant {
+  position: relative;
+  width: 220px;
+  max-width: 100%;
+
+  &__saisie {
+    padding-right: 36px;
+  }
 
   &__unite {
-    font-size: 1rem;
-    color: #444;
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--texte-secondaire);
+    pointer-events: none;
   }
 }
 
+/* ─── CHOIX (pills) : conserve les classes que les tests ciblent  */
 .choix {
   display: flex;
-  gap: 8px;
   flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
 
   &--3col {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
   }
 }
 
 .choix__option {
-  flex: 1;
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
-  padding: 8px 16px;
-  border-radius: 6px;
-  border: 1.5px solid var(--gris);
+  padding: 0 18px;
+  border-radius: 999px;
+  font-family: var(--police-texte);
+  font-size: 15px;
+  font-weight: 400;
   background: #fff;
+  border: 1px solid var(--gris);
   color: var(--texte);
-  font-size: 14px;
-  font-weight: 500;
   cursor: pointer;
+  white-space: nowrap;
   transition: border-color 0.15s, background 0.15s;
 
-  &:hover { border-color: var(--rouge); }
-  &:focus-visible { outline: 2px solid var(--rouge); outline-offset: 2px; }
+  &:hover {
+    background: var(--selection-fond);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--rouge);
+    outline-offset: 2px;
+  }
 
   &--actif {
-    background: #f6e9e9;
-    border-color: var(--rouge);
-    color: var(--rouge-fonce);
+    background: var(--selection-fond);
+    border-color: var(--selection-bordure);
+    color: var(--rose-texte);
     font-weight: 600;
+
+    &::before {
+      content: '✓';
+      margin-right: 6px;
+      font-weight: 700;
+    }
   }
 }
 
+/* ─── CARTE DEVOIR DE CONSEIL ────────────────────────────────── */
+.carte--devoir-conseil {
+  padding: 18px 22px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  flex-direction: row;
+
+  p {
+    margin: 4px 0 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--texte-secondaire);
+  }
+}
+
+.pastille-icone--info {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+/* ─── ALERTE BLOQUANTE ────────────────────────────────────────── */
 .alerte-bloquante {
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 16px 20px;
-  background: #fdf2f2;
-  border: 1px solid #f0c0bc;
+  background: var(--selection-fond);
+  border: 1px solid var(--selection-bordure);
   border-radius: 12px;
 
   &__texte {
     margin: 0;
     font-size: 14px;
-    color: #7a1f1f;
+    color: var(--rose-texte);
     line-height: 1.5;
   }
 }
 
-.bas-page {
+/* ─── BARRE D'ACTIONS ─────────────────────────────────────────── */
+.barre-actions {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
-  padding: 8px 0 16px;
-}
-
-.lien-bas-retour {
-  font-size: 14px;
-  color: var(--rouge);
-  text-decoration: underline;
-
-  &:hover { text-decoration: none; }
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
 }
 
 .btn-suivant {
-  height: 48px;
-  padding: 0 32px;
-  border-radius: 999px;
-  background: var(--rouge);
-  color: #fff;
-  border: none;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s;
+  border: 0;
 
-  &:hover { background: var(--rouge-fonce); }
-  &:disabled { opacity: 0.6; cursor: not-allowed; }
+  &:disabled {
+    background: #d9a6a3;
+    cursor: not-allowed;
+  }
 }
 
+/* ─── ASIDE / ENCART FORMULE CONSEILLÉE ──────────────────────── */
 .encart-tarif {
+  flex: 1 1 320px;
+  max-width: 100%;
   position: sticky;
-  top: 80px;
+  top: 210px;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: calc(100vh - 226px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 2px 8px;
+  margin: -2px -2px -8px;
 
   &__conteneur {
-    background: #fff;
-    border-radius: 16px;
-    border: 1px solid var(--bordure-claire);
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+    padding: 26px 28px;
+    gap: 0;
   }
 
   &__titre {
     margin: 0;
-    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
     font-weight: 600;
-    color: var(--texte-discret);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    color: var(--texte);
+    text-transform: none;
+    letter-spacing: normal;
+
+    svg {
+      color: var(--rouge);
+    }
   }
 
   &__formule {
-    margin: 0;
-    font-size: 18px;
+    margin: 10px 0 0;
+    font-family: var(--police-titre);
+    font-size: 24px;
     font-weight: 700;
     color: var(--texte);
   }
 
   &__prix {
-    margin: 4px 0 0;
-    font-size: 15px;
-    color: var(--texte);
+    margin: 8px 0 0;
+    font-size: 40px;
+    line-height: 1.05;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--rouge);
+    font-variant-numeric: tabular-nums;
 
     strong {
-      display: block;
-      font-size: 28px;
-      color: var(--rouge);
-      line-height: 1;
+      font-weight: 700;
     }
+  }
 
-    span { font-size: 13px; color: var(--texte-doux); }
+  &__prix-suffixe {
+    margin: 2px 0 0;
+    font-size: 14px;
+    color: var(--texte-secondaire);
   }
 
   &__pourquoi {
-    margin-top: 4px;
+    margin-top: 0;
   }
 
   &__pourquoi-titre {
-    margin: 0 0 6px;
-    font-size: 13px;
+    margin: 0;
+    font-size: 15px;
     font-weight: 600;
     color: var(--texte);
   }
 
   &__raisons {
-    margin: 0;
+    margin: 8px 0 0;
     padding-left: 18px;
     display: flex;
     flex-direction: column;
     gap: 4px;
 
     li {
-      font-size: 13px;
-      color: var(--texte-doux);
-      line-height: 1.4;
+      font-size: 14px;
+      color: var(--texte);
+      line-height: 1.5;
     }
   }
 
   &__mise-a-jour {
-    margin: 4px 0 0;
-    font-size: 11px;
-    color: var(--texte-discret);
+    margin: 14px 0 0;
+    font-size: 13px;
+    color: var(--texte-secondaire);
     font-style: italic;
   }
 
   &__attente {
-    margin: 0;
-    font-size: 13px;
-    color: var(--texte-discret);
+    margin: 10px 0 0;
+    font-size: 14px;
+    color: var(--texte-secondaire);
     line-height: 1.5;
   }
 }
 
+/* ─── RESPONSIVE ──────────────────────────────────────────────── */
 @media (max-width: 900px) {
-  .grille-devis {
-    grid-template-columns: 1fr;
-  }
-
   .encart-tarif {
     position: static;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
     order: -1;
   }
 }
 
-@media (max-width: 480px) {
-  .carte { padding: 20px 16px; }
-  .contenu-etape { margin-top: 20px; }
+@media (max-width: 760px) {
+  .conteneur {
+    padding: 0 16px;
+  }
+
+  .carte-charte {
+    padding: 20px 18px;
+    border-radius: 16px;
+  }
+
+  .carte--devoir-conseil {
+    padding: 16px 18px;
+  }
+
+  .barre-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+
+    .btn-charte-primaire,
+    .btn-charte-secondaire {
+      width: 100%;
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .montant {
+    width: 100%;
+  }
 }

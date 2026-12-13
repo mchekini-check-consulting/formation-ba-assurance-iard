@@ -51,6 +51,21 @@ export class DevisAutoVehicule implements OnInit {
   protected readonly nonImmatricule = signal(false);
   protected readonly MARQUES_VEDETTES = ['Renault', 'Peugeot', 'Citroën', 'Toyota', 'Volkswagen', 'Dacia', 'Ford'];
 
+  private static readonly PATH_BERLINE = 'M5 17H2v-3l2-1 3-4h7l4 4h3a1 1 0 0 1 1 1v3h-2M9 17h6';
+  protected readonly VOITURE_PATHS: Readonly<Record<string, string>> = {
+    Renault: 'M5 17H3v-4l3-4h7l3 3h3a2 2 0 0 1 2 2v3h-2M9 17h6M6.5 12h9',
+    Peugeot: 'M5 17H3V9.5A1.5 1.5 0 0 1 4.5 8H14l4 4h2a1 1 0 0 1 1 1v4h-2M9 17h6M3 12h15',
+    'Citroën': 'M5 17H3V9a1 1 0 0 1 1-1h8l7 5h1a1 1 0 0 1 1 1v3h-2M9 17h6M3 12h13',
+    Toyota: DevisAutoVehicule.PATH_BERLINE,
+    Volkswagen: 'M5 17H2v-6l1-3h11l4 4h3a1 1 0 0 1 1 1v4h-2M9 17h6M10 8v4',
+    Dacia: 'M5 17H2v-3l5-4h6l5 3h3a1 1 0 0 1 1 1v3h-2M9 17h6',
+    Ford: 'M5 17H2v-4h7V8h6l3 4h3a1 1 0 0 1 1 1v4h-2M9 17h6',
+  };
+
+  protected pathVoiture(marque: string): string {
+    return this.VOITURE_PATHS[marque] ?? DevisAutoVehicule.PATH_BERLINE;
+  }
+
   private readonly champPlaque = viewChild<ElementRef<HTMLInputElement>>('champPlaque');
   private readonly champRecherche = viewChild<ElementRef<HTMLInputElement>>('champRecherche');
 

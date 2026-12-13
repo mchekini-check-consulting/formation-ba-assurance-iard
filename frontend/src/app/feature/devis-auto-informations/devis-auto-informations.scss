@@ -2,53 +2,26 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  background: var(--beige);
 }
 
+/* ─── LAYOUT ──────────────────────────────────────────────────── */
 .conteneur {
   width: 100%;
-  max-width: 1100px;
+  max-width: 1680px;
   margin: 0 auto;
-  padding: 0 1.5rem;
+  padding: 0 28px;
+  box-sizing: border-box;
 }
 
 .fond-beige {
   flex: 1;
   background: var(--beige);
-  padding-bottom: 60px;
+  padding: 16px 0 24px;
 }
 
-.contenu-etape {
-  margin: 32px auto 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-/* ── Titre ── */
-
-.titre-zone {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-top: 4px;
-}
-
-.titre-page {
-  margin: 0;
-  font-size: 26px;
-  color: var(--texte);
-}
-
-.sous-titre-page {
-  margin: 0;
-  color: var(--texte-doux);
-  font-size: 15px;
-}
-
-.note-champs {
-  margin: 0;
-  font-size: 12px;
-  color: var(--texte-doux);
+.rouge {
+  color: var(--rouge);
 }
 
 .asterisque {
@@ -56,285 +29,283 @@
   font-weight: 700;
 }
 
-/* ── Grille 2 colonnes ── */
+/* ─── TITRE (masqué, repris par le bandeau) ──────────────────── */
+.titre-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
 
+.titre-page,
+.sous-titre-page,
+.note-champs {
+  margin: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ─── GRILLE 2 COLONNES ──────────────────────────────────────── */
 .grille-devis {
-  display: grid;
-  grid-template-columns: 1fr 300px;
-  gap: 24px;
-  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
 }
 
 .colonne-principale {
+  flex: 999 1 560px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  min-width: 0;
 }
 
-/* ── Formulaire ── */
-
+/* ─── FORMULAIRE ─────────────────────────────────────────────── */
 .formulaire {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-.carte {
-  background: white;
-  border-radius: 10px;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07);
-
-  &__titre {
-    margin: 0 0 4px;
-    font-size: 17px;
-    font-weight: 600;
-    color: var(--texte);
-  }
-}
-
-/* ── Champs ── */
-
+/* ─── CHAMPS ─────────────────────────────────────────────────── */
 .champ {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0;
 
   &--etroit {
-    max-width: 220px;
+    max-width: 320px;
   }
 }
 
 .champ-grille {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-
-  @media (max-width: 540px) {
-    grid-template-columns: 1fr;
-  }
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 16px;
+  align-items: start;
 }
 
 .champ-grille--3 {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-
-  @media (max-width: 600px) {
-    grid-template-columns: 1fr;
-  }
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 16px;
+  align-items: start;
 }
 
-.libelle {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--texte);
+/* Aide affichée AU-DESSUS du champ (entre libellé et input) */
+.aide-haut {
+  display: block;
+  margin: -4px 0 8px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--texte-secondaire);
 }
 
-.aide {
-  margin: 0;
-  font-size: 12px;
-  color: var(--texte-doux);
-}
-
-.saisie {
-  padding: 10px 12px;
-  border: 1.5px solid var(--bordure);
-  border-radius: 6px;
-  font-size: 15px;
-  color: var(--texte);
-  background: white;
-  transition: border-color 0.15s;
-
-  &::placeholder {
-    color: var(--gris);
-  }
-
-  &:focus {
-    outline: none;
-    border-color: var(--rouge);
-  }
-
-  &--erreur {
-    border-color: var(--erreur);
-  }
-}
-
-/* ── Civilité 50/50 ── */
-
-.choix {
-  display: flex;
-  gap: 8px;
-
-  &--moitie {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-
-  &__option {
-    padding: 8px 20px;
-    border: 1.5px solid var(--bordure);
-    border-radius: 6px;
-    background: white;
-    font-size: 14px;
-    cursor: pointer;
-    transition: all 0.15s;
-    text-align: center;
-
-    &--actif {
-      border-color: var(--rouge);
-      background: var(--rose);
-      color: var(--rouge);
-      font-weight: 600;
-    }
-  }
+/* Aide affichée SOUS le champ (pour garder l'input aligné avec les champs voisins) */
+.aide-bas {
+  display: block;
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 400;
+  color: #5f514d;
 }
 
 .erreur {
-  margin: 2px 0 0;
+  margin: 6px 0 0;
   font-size: 13px;
   color: var(--erreur);
+  font-weight: 500;
 }
 
-/* ── Encadré Vos justificatifs ── */
-
-.justificatifs {
-  background: var(--rose);
-  border: 1px solid rgba(168, 43, 39, 0.25);
-  border-radius: 10px;
-  padding: 16px 20px;
+/* ─── CIVILITÉ : pills ───────────────────────────────────────── */
+.choix {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: 8px;
+  margin-top: 8px;
 
-  &__titre {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--rouge);
-  }
-
-  &__texte {
-    margin: 0;
-    font-size: 14px;
-    color: var(--texte);
-    line-height: 1.5;
-  }
-
-  &__note {
-    margin: 0;
-    font-size: 12px;
-    color: var(--texte-doux);
-    line-height: 1.4;
-  }
-
-  &__lien {
-    color: var(--texte-doux);
-    text-decoration: underline;
-
-    &:hover {
-      color: var(--texte);
-    }
+  &--moitie {
+    display: flex;
+    gap: 8px;
   }
 }
 
-/* ── Alertes ── */
-
-.alerte {
-  border-radius: 8px;
-  padding: 14px 16px;
-
-  p {
-    margin: 0;
-    font-size: 14px;
-  }
-
-  &--bloquant {
-    background: #fff3f3;
-    border: 1px solid #f5c6c6;
-    color: var(--erreur);
-  }
-
-  &--champ {
-    background: #fff8e1;
-    border: 1px solid #ffe082;
-    color: #7a5c00;
-  }
-}
-
-/* ── Actions ── */
-
-.actions {
-  display: flex;
-  gap: 12px;
-  justify-content: flex-end;
-  padding-top: 8px;
-
-  &--deux {
-    justify-content: space-between;
-    align-items: center;
-  }
-}
-
-.lien-retour {
+.choix__option {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-family: var(--police-texte);
   font-size: 15px;
-  color: var(--rouge);
-  text-decoration: underline;
+  font-weight: 400;
+  background: #fff;
+  border: 1px solid var(--gris);
+  color: var(--texte);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s, background 0.15s;
 
   &:hover {
-    text-decoration: none;
+    background: var(--selection-fond);
   }
 
   &:focus-visible {
     outline: 2px solid var(--rouge);
     outline-offset: 2px;
-    border-radius: 2px;
+  }
+
+  &--actif {
+    background: var(--selection-fond);
+    border-color: var(--selection-bordure);
+    color: var(--rose-texte);
+    font-weight: 600;
+
+    &::before {
+      content: '✓';
+      margin-right: 6px;
+      font-weight: 700;
+    }
   }
 }
 
-/* ── Encart "Mon devis" (colonne droite) ── */
+/* ─── CARTE JUSTIFICATIFS ────────────────────────────────────── */
+.justificatifs {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 14px;
 
-.encart-devis {
-  position: sticky;
-  top: 80px;
-
-  &__conteneur {
-    background: #fff;
-    border-radius: 16px;
-    border: 1px solid var(--bordure-claire);
-    padding: 20px;
+  &__corps {
+    flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+    gap: 6px;
   }
 
   &__titre {
     margin: 0;
-    font-size: 18px;
+    font-family: var(--police-titre);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--texte);
+  }
+
+  &__texte {
+    margin: 6px 0 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--texte);
+  }
+
+  &__note {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: var(--texte-secondaire);
+    line-height: 1.5;
+  }
+
+  &__lien {
+    color: var(--rouge);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    &:hover {
+      color: var(--rouge-fonce);
+    }
+  }
+}
+
+/* ─── ALERTE BLOQUANTE ───────────────────────────────────────── */
+.alerte-bloquante {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 20px;
+  background: var(--selection-fond);
+  border: 1px solid var(--selection-bordure);
+  border-radius: 12px;
+
+  &__texte {
+    margin: 0;
+    font-size: 14px;
+    color: var(--rose-texte);
+    line-height: 1.5;
+  }
+}
+
+/* ─── BARRE D'ACTIONS ────────────────────────────────────────── */
+.barre-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.btn-suivant {
+  border: 0;
+
+  &:disabled {
+    background: #d9a6a3;
+    cursor: not-allowed;
+  }
+}
+
+/* ─── ASIDE MON DEVIS ────────────────────────────────────────── */
+.encart-devis {
+  flex: 1 1 320px;
+  max-width: 100%;
+  position: sticky;
+  top: 210px;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: calc(100vh - 226px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 2px 8px;
+  margin: -2px -2px -8px;
+
+  &__conteneur {
+    padding: 26px 28px;
+    gap: 0;
+  }
+
+  &__titre {
+    margin: 0;
+    font-family: var(--police-titre);
+    font-size: 20px;
     font-weight: 700;
     color: var(--texte);
   }
 
   &__vehicule {
-    padding-bottom: 2px;
+    margin-top: 2px;
 
     &-nom {
       margin: 0;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 600;
       color: var(--texte);
     }
 
     &-plaque {
       margin: 2px 0 0;
-      font-size: 12px;
-      color: var(--texte-doux);
+      font-size: 13px;
+      color: var(--texte-secondaire);
       text-transform: uppercase;
       letter-spacing: 0.05em;
     }
@@ -344,28 +315,35 @@
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--texte);
     gap: 8px;
+    margin-top: 10px;
 
-    &--formule { font-weight: 600; }
-    &--option { color: var(--texte-doux); }
-    &--franchise { color: var(--texte-doux); font-size: 12px; }
-  }
+    &--formule {
+      font-weight: 600;
+    }
 
-  &__separateur {
-    height: 1px;
-    background: var(--bordure-claire);
+    &--option {
+      color: var(--texte-secondaire);
+      margin-top: 6px;
+    }
+
+    &--franchise {
+      color: var(--texte-secondaire);
+      margin-top: 6px;
+    }
   }
 
   &__total {
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
+    margin-top: 0;
   }
 
   &__total-label {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--texte);
   }
@@ -375,40 +353,157 @@
 
     strong {
       display: block;
-      font-size: 26px;
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
       color: var(--rouge);
       line-height: 1;
+      font-variant-numeric: tabular-nums;
     }
 
     span {
-      font-size: 12px;
-      color: var(--texte-doux);
+      font-size: 13px;
+      color: var(--texte-secondaire);
     }
   }
 }
 
 .ligne-prix {
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
-/* ── Responsive ── */
+.separateur-fin {
+  margin: 14px 0;
+}
+
+/* ─── RESPONSIVE ──────────────────────────────────────────────── */
+@media (max-width: 1180px) {
+  .champ-grille--3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 
 @media (max-width: 900px) {
-  .grille-devis {
-    grid-template-columns: 1fr;
-  }
-
   .encart-devis {
     position: static;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+    order: -1;
   }
 }
 
-@media (max-width: 540px) {
+@media (max-width: 760px) {
+  .conteneur {
+    padding: 0 16px;
+  }
+
+  .carte-charte {
+    padding: 20px 18px;
+    border-radius: 16px;
+  }
+
+  .barre-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+
+    .btn-charte-primaire,
+    .btn-charte-secondaire {
+      width: 100%;
+    }
+  }
+
+  .justificatifs {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 640px) {
+  .champ-grille,
+  .champ-grille--3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .champ--etroit {
     max-width: 100%;
   }
 
-  .contenu-etape {
-    margin-top: 20px;
+  .choix,
+  .choix--moitie {
+    flex-direction: column;
+
+    .choix__option {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+}
+
+/* ─── ENCADRÉ « VOTRE COTISATION » dans le bandeau haut ────────
+ * Projeté dans <iard-devis-auto-layout> via ng-content : les styles
+ * doivent rester dans le scope de ce composant (encapsulation Angular).
+ */
+.bandeau__cotisation {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px 12px 12px;
+  background: #fdf2f0;
+  border: 1px solid #f1d3cf;
+  border-radius: 14px;
+
+  &-pastille {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #a82b27;
+  }
+
+  &-corps {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &-titre {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #7e1f1b;
+  }
+
+  &-montant {
+    margin: 2px 0 0;
+    font-size: 24px;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #a82b27;
+    font-variant-numeric: tabular-nums;
+
+    span {
+      font-size: 13px;
+      font-weight: 500;
+      color: #7e1f1b;
+    }
+  }
+
+  &-mention {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: #7e1f1b;
+  }
+}
+
+@media (max-width: 760px) {
+  .bandeau__cotisation {
+    width: 100%;
   }
 }

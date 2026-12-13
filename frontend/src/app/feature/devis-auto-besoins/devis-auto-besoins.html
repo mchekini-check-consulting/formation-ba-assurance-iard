@@ -1,56 +1,105 @@
-<iard-devis-auto-layout sousEtape="2"></iard-devis-auto-layout>
+<iard-devis-auto-layout sousEtape="2">
+  <span iardTitreEcran>Mes besoins</span>
+  <span iardMention><span class="asterisque">*</span> Champs obligatoires</span>
+  <ng-container iardAriane>
+    <a routerLink="/devis-auto/conducteur" class="bandeau__ariane-lien">Mon véhicule</a>
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+    <span class="bandeau__ariane-courant">Mes besoins</span>
+  </ng-container>
+</iard-devis-auto-layout>
 
 <main id="contenu" class="fond-beige">
   <div class="conteneur">
-    <div class="contenu-etape">
 
-      <div class="titre-zone">
-        <h1 class="titre-page serif">Mes besoins</h1>
-        <p class="sous-titre-page">Quelques questions pour vous conseiller la formule qui vous correspond.</p>
-        <p class="note-champs"><span class="rouge">*</span> Champs obligatoires</p>
-      </div>
+    <!-- Titre + sous-titre accessibilité (contenu textuel repris par le bandeau) -->
+    <div class="titre-zone sr-only">
+      <h1 class="titre-page serif">Mes besoins</h1>
+      <p class="sous-titre-page">Quelques questions pour vous conseiller la formule qui vous correspond.</p>
+      <p class="note-champs"><span class="rouge">*</span> Champs obligatoires</p>
+    </div>
 
-      <div class="grille-devis">
+    <!-- GRILLE 2 COLONNES -->
+    <div class="grille-devis">
 
-        <!-- FORMULAIRE -->
-        <div class="colonne-formulaire">
-          <form class="formulaire-besoins" novalidate (submit)="soumettre($event)">
+      <!-- COLONNE PRINCIPALE -->
+      <div class="colonne-principale">
+        <form class="formulaire-besoins" novalidate (submit)="soumettre($event)">
 
-            <section class="carte" aria-labelledby="titre-besoins">
-              <h2 id="titre-besoins" class="carte-sous-titre serif">Vos besoins</h2>
+          <!-- ═══ CARTE : VOS BESOINS ═══ -->
+          <section class="carte-charte" aria-labelledby="titre-besoins">
+            <div class="carte-entete">
+              <span class="pastille-icone" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M13 5h8"></path>
+                  <path d="M13 12h8"></path>
+                  <path d="M13 19h8"></path>
+                  <path d="m3 17 2 2 4-4"></path>
+                  <path d="m3 7 2 2 4-4"></path>
+                </svg>
+              </span>
+              <h2 id="titre-besoins" class="carte-titre-charte">Vos besoins</h2>
+            </div>
+
+            <div class="lignes-questions">
 
               <!-- 1. Valeur du véhicule -->
-              <div class="champ-formulaire" [class.champ-formulaire--erreur]="!!erreurValeur()">
-                <label class="libelle-champ" for="valeur-vehicule">
-                  Quelle est la valeur de votre v&#233;hicule&#160;?&#160;<span class="rouge">*</span>
-                </label>
-                <p id="aide-valeur" class="aide">Sa valeur de revente aujourd&#8217;hui, &#224; peu pr&#232;s.</p>
-                <div class="montant">
-                  <input
-                    id="valeur-vehicule"
-                    type="text"
-                    inputmode="numeric"
-                    class="saisie"
-                    placeholder="Ex.&#160;15&#160;000"
-                    [value]="valeurVehicule() ?? ''"
-                    (input)="saisirValeur($event)"
-                    aria-describedby="aide-valeur"
-                    [attr.aria-invalid]="!!erreurValeur() || null"
-                  />
-                  <span class="montant__unite">&#8364;</span>
+              <div class="ligne-question" [class.ligne-question--erreur]="!!erreurValeur()">
+                <div class="ligne-question__intitule">
+                  <span class="pastille-icone pastille-icone--petite" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect width="20" height="12" x="2" y="6" rx="2"></rect>
+                      <circle cx="12" cy="12" r="2"></circle>
+                      <path d="M6 12h.01M18 12h.01"></path>
+                    </svg>
+                  </span>
+                  <div class="ligne-question__texte-bloc">
+                    <label class="ligne-question__texte" for="valeur-vehicule">
+                      Quelle est la valeur de votre v&#233;hicule&#160;?&#160;<span class="rouge">*</span>
+                    </label>
+                    <span id="aide-valeur" class="ligne-question__aide">Sa valeur de revente aujourd&#8217;hui, &#224; peu pr&#232;s.</span>
+                  </div>
+                </div>
+                <div class="ligne-question__choix">
+                  <div class="montant">
+                    <input
+                      id="valeur-vehicule"
+                      type="text"
+                      inputmode="numeric"
+                      class="saisie-charte montant__saisie"
+                      [class.saisie-charte--erreur]="!!erreurValeur()"
+                      placeholder="Ex.&#160;15&#160;000"
+                      [value]="valeurVehicule() ?? ''"
+                      (input)="saisirValeur($event)"
+                      aria-describedby="aide-valeur"
+                      [attr.aria-invalid]="!!erreurValeur() || null"
+                    />
+                    <span class="montant__unite" aria-hidden="true">&#8364;</span>
+                  </div>
                 </div>
                 @if (erreurValeur()) {
-                  <p class="erreur" role="alert">{{ erreurValeur() }}</p>
+                  <p class="erreur ligne-question__erreur" role="alert">{{ erreurValeur() }}</p>
                 }
               </div>
 
               <!-- 2. Véhicule indispensable -->
-              <div class="champ-formulaire" [class.champ-formulaire--erreur]="!!erreurIndispensable()">
-                <span class="libelle-champ" id="label-indispensable">
-                  Votre v&#233;hicule vous est-il indispensable au quotidien&#160;?&#160;<span class="rouge">*</span>
-                </span>
-                <p id="aide-indispensable" class="aide">Si oui, un v&#233;hicule de remplacement peut vous &#234;tre pr&#234;t&#233; apr&#232;s un sinistre.</p>
-                <div class="choix" role="group" aria-labelledby="label-indispensable" aria-describedby="aide-indispensable">
+              <div class="ligne-question" [class.ligne-question--erreur]="!!erreurIndispensable()">
+                <div class="ligne-question__intitule">
+                  <span class="pastille-icone pastille-icone--petite" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path>
+                      <circle cx="7" cy="17" r="2"></circle>
+                      <path d="M9 17h6"></path>
+                      <circle cx="17" cy="17" r="2"></circle>
+                    </svg>
+                  </span>
+                  <div class="ligne-question__texte-bloc">
+                    <span class="ligne-question__texte" id="label-indispensable">
+                      Votre v&#233;hicule vous est-il indispensable au quotidien&#160;?&#160;<span class="rouge">*</span>
+                    </span>
+                    <span id="aide-indispensable" class="ligne-question__aide">Si oui, un v&#233;hicule de remplacement peut vous &#234;tre pr&#234;t&#233; apr&#232;s un sinistre.</span>
+                  </div>
+                </div>
+                <div class="choix ligne-question__choix" role="group" aria-labelledby="label-indispensable" aria-describedby="aide-indispensable">
                   <button
                     type="button"
                     class="choix__option"
@@ -67,17 +116,26 @@
                   >Non</button>
                 </div>
                 @if (erreurIndispensable()) {
-                  <p class="erreur" role="alert">{{ erreurIndispensable() }}</p>
+                  <p class="erreur ligne-question__erreur" role="alert">{{ erreurIndispensable() }}</p>
                 }
               </div>
 
               <!-- 3. Assistance 0 km -->
-              <div class="champ-formulaire" [class.champ-formulaire--erreur]="!!erreurAssistance()">
-                <span class="libelle-champ" id="label-assistance">
-                  Souhaitez-vous une assistance d&#232;s 0&#160;km&#160;?&#160;<span class="rouge">*</span>
-                </span>
-                <p id="aide-assistance" class="aide">D&#233;pannage m&#234;me en bas de chez vous.</p>
-                <div class="choix" role="group" aria-labelledby="label-assistance" aria-describedby="aide-assistance">
+              <div class="ligne-question" [class.ligne-question--erreur]="!!erreurAssistance()">
+                <div class="ligne-question__intitule">
+                  <span class="pastille-icone pastille-icone--petite" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"></path>
+                    </svg>
+                  </span>
+                  <div class="ligne-question__texte-bloc">
+                    <span class="ligne-question__texte" id="label-assistance">
+                      Souhaitez-vous une assistance d&#232;s 0&#160;km&#160;?&#160;<span class="rouge">*</span>
+                    </span>
+                    <span id="aide-assistance" class="ligne-question__aide">D&#233;pannage m&#234;me en bas de chez vous.</span>
+                  </div>
+                </div>
+                <div class="choix ligne-question__choix" role="group" aria-labelledby="label-assistance" aria-describedby="aide-assistance">
                   <button
                     type="button"
                     class="choix__option"
@@ -94,17 +152,27 @@
                   >Non</button>
                 </div>
                 @if (erreurAssistance()) {
-                  <p class="erreur" role="alert">{{ erreurAssistance() }}</p>
+                  <p class="erreur ligne-question__erreur" role="alert">{{ erreurAssistance() }}</p>
                 }
               </div>
 
               <!-- 4. Protection conducteur -->
-              <div class="champ-formulaire" [class.champ-formulaire--erreur]="!!erreurProtection()">
-                <span class="libelle-champ" id="label-protection">
-                  Voulez-vous &#234;tre mieux prot&#233;g&#233; si vous &#234;tes bless&#233; au volant&#160;?&#160;<span class="rouge">*</span>
-                </span>
-                <p id="aide-protection" class="aide">La responsabilit&#233; civile n&#8217;indemnise pas les blessures du conducteur responsable.</p>
-                <div class="choix" role="group" aria-labelledby="label-protection" aria-describedby="aide-protection">
+              <div class="ligne-question" [class.ligne-question--erreur]="!!erreurProtection()">
+                <div class="ligne-question__intitule">
+                  <span class="pastille-icone pastille-icone--petite" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"></path>
+                      <path d="M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"></path>
+                    </svg>
+                  </span>
+                  <div class="ligne-question__texte-bloc">
+                    <span class="ligne-question__texte" id="label-protection">
+                      Voulez-vous &#234;tre mieux prot&#233;g&#233; si vous &#234;tes bless&#233; au volant&#160;?&#160;<span class="rouge">*</span>
+                    </span>
+                    <span id="aide-protection" class="ligne-question__aide">La responsabilit&#233; civile n&#8217;indemnise pas les blessures du conducteur responsable.</span>
+                  </div>
+                </div>
+                <div class="choix ligne-question__choix" role="group" aria-labelledby="label-protection" aria-describedby="aide-protection">
                   <button
                     type="button"
                     class="choix__option"
@@ -121,17 +189,29 @@
                   >Non</button>
                 </div>
                 @if (erreurProtection()) {
-                  <p class="erreur" role="alert">{{ erreurProtection() }}</p>
+                  <p class="erreur ligne-question__erreur" role="alert">{{ erreurProtection() }}</p>
                 }
               </div>
 
               <!-- 5. Bris de glace -->
-              <div class="champ-formulaire" [class.champ-formulaire--erreur]="!!erreurBrisGlace()">
-                <span class="libelle-champ" id="label-bris-glace">
-                  Le bris de glace est-il important pour vous&#160;?&#160;<span class="rouge">*</span>
-                </span>
-                <p id="aide-bris-glace" class="aide">Pare-brise, vitres lat&#233;rales et lunette arri&#232;re.</p>
-                <div class="choix" role="group" aria-labelledby="label-bris-glace" aria-describedby="aide-bris-glace">
+              <div class="ligne-question" [class.ligne-question--erreur]="!!erreurBrisGlace()">
+                <div class="ligne-question__intitule">
+                  <span class="pastille-icone pastille-icone--petite" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                      <path d="M14 4v4"></path>
+                      <path d="M18 4v4"></path>
+                      <path d="M2 8h20"></path>
+                    </svg>
+                  </span>
+                  <div class="ligne-question__texte-bloc">
+                    <span class="ligne-question__texte" id="label-bris-glace">
+                      Le bris de glace est-il important pour vous&#160;?&#160;<span class="rouge">*</span>
+                    </span>
+                    <span id="aide-bris-glace" class="ligne-question__aide">Pare-brise, vitres lat&#233;rales et lunette arri&#232;re.</span>
+                  </div>
+                </div>
+                <div class="choix ligne-question__choix" role="group" aria-labelledby="label-bris-glace" aria-describedby="aide-bris-glace">
                   <button
                     type="button"
                     class="choix__option"
@@ -148,17 +228,30 @@
                   >Non</button>
                 </div>
                 @if (erreurBrisGlace()) {
-                  <p class="erreur" role="alert">{{ erreurBrisGlace() }}</p>
+                  <p class="erreur ligne-question__erreur" role="alert">{{ erreurBrisGlace() }}</p>
                 }
               </div>
 
               <!-- 6. Accompagnement litige -->
-              <div class="champ-formulaire" [class.champ-formulaire--erreur]="!!erreurLitige()">
-                <span class="libelle-champ" id="label-litige">
-                  Souhaitez-vous &#234;tre accompagn&#233; en cas de litige&#160;?&#160;<span class="rouge">*</span>
-                </span>
-                <p id="aide-litige" class="aide">Avec un garagiste, un vendeur ou un autre conducteur.</p>
-                <div class="choix" role="group" aria-labelledby="label-litige" aria-describedby="aide-litige">
+              <div class="ligne-question" [class.ligne-question--erreur]="!!erreurLitige()">
+                <div class="ligne-question__intitule">
+                  <span class="pastille-icone pastille-icone--petite" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 3v18"></path>
+                      <path d="m19 8 3 8a5 5 0 0 1-6 0zV7"></path>
+                      <path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"></path>
+                      <path d="m5 8 3 8a5 5 0 0 1-6 0zV7"></path>
+                      <path d="M7 21h10"></path>
+                    </svg>
+                  </span>
+                  <div class="ligne-question__texte-bloc">
+                    <span class="ligne-question__texte" id="label-litige">
+                      Souhaitez-vous &#234;tre accompagn&#233; en cas de litige&#160;?&#160;<span class="rouge">*</span>
+                    </span>
+                    <span id="aide-litige" class="ligne-question__aide">Avec un garagiste, un vendeur ou un autre conducteur.</span>
+                  </div>
+                </div>
+                <div class="choix ligne-question__choix" role="group" aria-labelledby="label-litige" aria-describedby="aide-litige">
                   <button
                     type="button"
                     class="choix__option"
@@ -175,16 +268,27 @@
                   >Non</button>
                 </div>
                 @if (erreurLitige()) {
-                  <p class="erreur" role="alert">{{ erreurLitige() }}</p>
+                  <p class="erreur ligne-question__erreur" role="alert">{{ erreurLitige() }}</p>
                 }
               </div>
 
               <!-- 7. Priorité -->
-              <div class="champ-formulaire" [class.champ-formulaire--erreur]="!!erreurPriorite()">
-                <span class="libelle-champ" id="label-priorite">
-                  Quelle est votre priorit&#233;&#160;?&#160;<span class="rouge">*</span>
-                </span>
-                <div class="choix choix--3col" role="group" aria-labelledby="label-priorite">
+              <div class="ligne-question" [class.ligne-question--erreur]="!!erreurPriorite()">
+                <div class="ligne-question__intitule">
+                  <span class="pastille-icone pastille-icone--petite" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <circle cx="12" cy="12" r="6"></circle>
+                      <circle cx="12" cy="12" r="2"></circle>
+                    </svg>
+                  </span>
+                  <div class="ligne-question__texte-bloc">
+                    <span class="ligne-question__texte" id="label-priorite">
+                      Quelle est votre priorit&#233;&#160;?&#160;<span class="rouge">*</span>
+                    </span>
+                  </div>
+                </div>
+                <div class="choix choix--3col ligne-question__choix" role="group" aria-labelledby="label-priorite">
                   <button type="button" class="choix__option"
                     [class.choix__option--actif]="priorite() === 'PRIX'"
                     [attr.aria-pressed]="priorite() === 'PRIX'"
@@ -199,68 +303,114 @@
                     (click)="priorite.set('PROTECTION_LARGE')">La protection la plus large</button>
                 </div>
                 @if (erreurPriorite()) {
-                  <p class="erreur" role="alert">{{ erreurPriorite() }}</p>
+                  <p class="erreur ligne-question__erreur" role="alert">{{ erreurPriorite() }}</p>
                 }
               </div>
 
-            </section>
-
-            <!-- Encadré devoir de conseil (L521-4) -->
-            <section class="carte carte--devoir-conseil" aria-label="Devoir de conseil">
-              <p>
-                Vos r&#233;ponses figureront dans la fiche conseil remise avant la signature,
-                au titre de notre devoir de conseil (article L521-4 du Code des assurances).
-              </p>
-            </section>
-
-            @if (erreur()) {
-              <div class="alerte-bloquante" role="alert">
-                <p class="alerte-bloquante__texte">{{ erreur() }}</p>
-              </div>
-            }
-
-            <div class="bas-page">
-              <a class="lien-bas-retour" routerLink="/devis-auto/conducteur">&#8592; Retour &#224; mon v&#233;hicule</a>
-              <button type="submit" class="btn-suivant" [disabled]="!complet() || envoi()">
-                @if (envoi()) { Enregistrement&#8230; } @else { Voir ma recommandation }
-              </button>
             </div>
 
-          </form>
-        </div>
+          </section>
 
-        <!-- ENCART FORMULE CONSEILLÉE -->
-        <aside class="encart-tarif" aria-label="Formule conseill&#233;e">
-          <div class="encart-tarif__conteneur">
-            <p class="encart-tarif__titre">Formule conseill&#233;e</p>
-            @if (recommandationLocale()) {
-              <p class="encart-tarif__formule">{{ nomFormule(recommandationLocale()!) }}</p>
-              @if (prixRecommande() !== null) {
-                <p class="encart-tarif__prix">
-                  <strong>{{ formaterPrix(prixRecommande()!) }}&nbsp;&#8364;</strong>
-                  <span>/&nbsp;mois avant options</span>
-                </p>
-              }
-              @if (raisonsLocales().length > 0) {
-                <div class="encart-tarif__pourquoi">
-                  <p class="encart-tarif__pourquoi-titre">Pourquoi&#160;?</p>
-                  <ul class="encart-tarif__raisons">
-                    @for (raison of raisonsLocales(); track raison) {
-                      <li>{{ raison }}</li>
-                    }
-                  </ul>
-                </div>
-              }
-              <p class="encart-tarif__mise-a-jour">Mise &#224; jour &#224; chaque r&#233;ponse.</p>
-            } @else {
-              <p class="encart-tarif__attente">
-                Renseignez la valeur et votre priorit&#233; pour voir la formule recommand&#233;e.
-              </p>
-            }
+          <!-- Encadré devoir de conseil (L521-4) -->
+          <section class="carte-charte carte--devoir-conseil" aria-label="Devoir de conseil">
+            <span class="pastille-icone pastille-icone--info" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M12 16v-4"></path>
+                <path d="M12 8h.01"></path>
+              </svg>
+            </span>
+            <p>
+              Vos r&#233;ponses figureront dans la fiche conseil remise avant la signature,
+              au titre de notre devoir de conseil (article L521-4 du Code des assurances).
+            </p>
+          </section>
+
+          @if (erreur()) {
+            <div class="alerte-bloquante" role="alert">
+              <p class="alerte-bloquante__texte">{{ erreur() }}</p>
+            </div>
+          }
+
+          <!-- BARRE D'ACTIONS -->
+          <div class="barre-actions">
+            <a class="btn-charte-secondaire" routerLink="/devis-auto/conducteur">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m12 19-7-7 7-7"></path>
+                <path d="M19 12H5"></path>
+              </svg>
+              Retour &#224; mon v&#233;hicule
+            </a>
+            <button type="submit" class="btn-charte-primaire btn-suivant" [disabled]="!complet() || envoi()">
+              @if (envoi()) { Enregistrement&#8230; } @else { Voir ma recommandation }
+            </button>
           </div>
-        </aside>
 
+        </form>
       </div>
+
+      <!-- ASIDE FORMULE CONSEILLÉE -->
+      <aside class="encart-tarif" aria-label="Formule conseill&#233;e">
+        <section class="carte-charte encart-tarif__conteneur" aria-live="polite">
+          <p class="encart-tarif__titre">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path>
+              <path d="M20 2v4"></path>
+              <path d="M22 4h-4"></path>
+              <circle cx="4" cy="20" r="2"></circle>
+            </svg>
+            Formule conseill&#233;e
+          </p>
+
+          @if (recommandationLocale()) {
+            <p class="encart-tarif__formule">{{ nomFormule(recommandationLocale()!) }}</p>
+            @if (prixRecommande() !== null) {
+              <p class="encart-tarif__prix">
+                <strong>{{ formaterPrix(prixRecommande()!) }}&nbsp;&#8364;</strong>
+              </p>
+              <p class="encart-tarif__prix-suffixe">/&nbsp;mois avant options</p>
+            }
+            @if (raisonsLocales().length > 0) {
+              <hr class="separateur-fin" />
+              <div class="encart-tarif__pourquoi">
+                <p class="encart-tarif__pourquoi-titre">Pourquoi&#160;?</p>
+                <ul class="encart-tarif__raisons">
+                  @for (raison of raisonsLocales(); track raison) {
+                    <li>{{ raison }}</li>
+                  }
+                </ul>
+              </div>
+            }
+            <p class="encart-tarif__mise-a-jour">Mise &#224; jour &#224; chaque r&#233;ponse.</p>
+          } @else {
+            <p class="encart-tarif__attente">
+              Renseignez la valeur et votre priorit&#233; pour voir la formule recommand&#233;e.
+            </p>
+          }
+        </section>
+      </aside>
+
     </div>
   </div>
 </main>
+
+<!-- PIED DE PAGE BORDEAUX -->
+<footer class="pied-de-page-bordeaux">
+  <div class="pied-de-page-bordeaux__carte">
+    <span class="pied-de-page-bordeaux__marque">
+      <span class="pied-de-page-bordeaux__logo" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>
+          <path d="m9 12 2 2 4-4"></path>
+        </svg>
+      </span>
+      <span class="pied-de-page-bordeaux__nom">Assur&#39;Easy</span>
+    </span>
+    <nav class="pied-de-page-bordeaux__liens" aria-label="Informations légales">
+      <a href="#" class="pied-de-page-bordeaux__lien">Mentions légales</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Données personnelles</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Cookies</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Accessibilité</a>
+    </nav>
+  </div>
+</footer>

@@ -2,70 +2,71 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  background: var(--beige);
 }
 
 /* ─── LAYOUT ──────────────────────────────────────────────────── */
 .conteneur {
   width: 100%;
-  max-width: 1100px;
+  max-width: 1680px;
   margin: 0 auto;
-  padding: 0 1.5rem;
+  padding: 0 28px;
+  box-sizing: border-box;
 }
 
 /* ─── CORPS ───────────────────────────────────────────────────── */
 .fond-beige {
   flex: 1;
   background: var(--beige);
-  padding-bottom: 60px;
-}
-
-.contenu-etape {
-  margin: 32px auto 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-/* ─── TITRE DE PAGE ───────────────────────────────────────────── */
-.titre-zone {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-top: 4px;
-}
-
-.titre-page {
-  margin: 0;
-  font-size: 26px;
-  color: var(--texte);
-}
-
-.sous-titre-page {
-  margin: 0;
-  font-size: 15px;
-  color: var(--texte-doux);
-}
-
-.note-champs {
-  margin: 0;
-  font-size: 12px;
-  color: var(--texte-discret);
+  padding: 16px 0 24px;
 }
 
 .rouge {
   color: var(--rouge);
 }
 
-/* ─── GRILLE 2 COLONNES ───────────────────────────────────────── */
-.grille-devis {
-  display: grid;
-  grid-template-columns: 1fr 320px;
-  gap: 24px;
-  align-items: start;
+.asterisque {
+  color: var(--rouge);
 }
 
-.colonne-formulaire {
+/* ─── TITRE (masqué visuellement, repris par le bandeau) ─────── */
+.titre-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.titre-page,
+.sous-titre-page,
+.note-champs {
+  margin: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ─── GRILLE 2 COLONNES ───────────────────────────────────────── */
+.grille-devis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.colonne-principale {
+  flex: 999 1 560px;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 /* ─── FORMULAIRE ──────────────────────────────────────────────── */
@@ -75,151 +76,43 @@
   gap: 16px;
 }
 
-/* ─── CARTE ───────────────────────────────────────────────────── */
-.carte {
-  background: #fff;
-  border-radius: 16px;
-  border: 1px solid var(--bordure-claire);
-  padding: 24px 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.carte-sous-titre {
-  margin: 0;
-  font-size: 18px;
-  color: var(--texte);
-}
-
 /* ─── CHAMP DU FORMULAIRE ─────────────────────────────────────── */
 .champ-formulaire {
   display: flex;
   flex-direction: column;
   gap: 8px;
-
-  &--erreur {
-    .saisie {
-      border-color: var(--rouge);
-    }
-  }
-}
-
-.libelle-champ {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--texte);
-}
-
-.saisie {
-  height: 44px;
-  border: 1.5px solid var(--gris);
-  border-radius: 8px;
-  padding: 0 12px;
-  font-size: 15px;
-  color: var(--texte);
-  background: #fff;
-  outline: none;
-  transition: border-color 0.15s;
-  font-family: inherit;
-
-  &:focus {
-    border-color: var(--rouge);
-  }
-
-  &--select {
-    width: 300px;
-    cursor: pointer;
-    appearance: auto;
-  }
-
-  &--bm {
-    width: 140px;
-  }
-}
-
-.aide {
-  margin: 0;
-  font-size: 12px;
-  color: var(--texte-discret);
 }
 
 .erreur {
   margin: 0;
   font-size: 13px;
-  color: var(--rouge);
+  color: var(--erreur);
   font-weight: 500;
+}
+
+.ligne-question__erreur {
+  grid-column: 1 / -1;
 }
 
 /* ─── GRILLES INTERNES ────────────────────────────────────────── */
 .champ-grille-3 {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 16px;
+  align-items: start;
 }
 
 .champ-grille-2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
 .grille-antecedents {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 20px;
-}
-
-/* ─── BOUTONS DE CHOIX ────────────────────────────────────────── */
-.choix-grille-4 {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-}
-
-.choix-oui-non {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.choix-btn {
-  min-height: 44px;
-  height: auto;
-  padding: 8px 12px;
-  border-radius: 6px;
-  border: 1.5px solid var(--gris);
-  background: #fff;
-  color: var(--texte);
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  white-space: normal;
-  line-height: 1.3;
-  text-align: center;
-  transition: border-color 0.15s, background 0.15s;
-
-  &:hover {
-    border-color: var(--rouge);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--rouge);
-    outline-offset: 2px;
-  }
-
-  &--actif {
-    background: #f6e9e9;
-    border-color: var(--rouge);
-    color: var(--rouge-fonce);
-    font-weight: 600;
-  }
-
-  &--sm {
-    min-height: 36px;
-    font-size: 13px;
-    padding: 6px 10px;
-  }
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 16px;
+  align-items: start;
 }
 
 /* ─── MESSAGE INFO CONDUCTEUR ─────────────────────────────────── */
@@ -233,13 +126,8 @@
   border: 1px solid #bde0f7;
 
   &--bloquant {
-    background: #fdf2f2;
-    border-color: #f0c0bc;
-  }
-
-  &__icone {
-    font-size: 18px;
-    flex-shrink: 0;
+    background: var(--selection-fond);
+    border-color: var(--selection-bordure);
   }
 
   &__texte {
@@ -264,6 +152,7 @@
   gap: 10px;
   cursor: pointer;
   font-weight: 400;
+  margin-bottom: 0;
 }
 
 .interrupteur {
@@ -288,7 +177,7 @@
 .aide-hamon {
   margin: 0;
   font-size: 14px;
-  color: var(--texte-doux);
+  color: var(--texte-secondaire);
   line-height: 1.5;
 }
 
@@ -298,249 +187,196 @@
   flex-direction: column;
   gap: 8px;
   padding: 16px 20px;
-  background: #fdf2f2;
-  border: 1px solid #f0c0bc;
+  background: var(--selection-fond);
+  border: 1px solid var(--selection-bordure);
   border-radius: 12px;
 
   &__titre {
     margin: 0;
     font-size: 15px;
     font-weight: 700;
-    color: #7a1f1f;
+    color: var(--rose-texte);
   }
 
   &__texte {
     margin: 0;
     font-size: 14px;
-    color: #7a1f1f;
+    color: var(--rose-texte);
     line-height: 1.5;
   }
 
   &__aide {
     margin: 0;
     font-size: 13px;
-    color: #a0392c;
+    color: var(--texte-secondaire);
   }
 }
 
 /* ─── MENTION LÉGALE ──────────────────────────────────────────── */
 .mention-legale {
   margin: 4px 0 0;
-  font-size: 12px;
-  color: var(--texte-discret);
+  font-size: 13px;
+  color: var(--texte-secondaire);
   line-height: 1.5;
 }
 
-/* ─── BAS DE PAGE ─────────────────────────────────────────────── */
-.bas-page {
+/* ─── BARRE D'ACTIONS ─────────────────────────────────────────── */
+.barre-actions {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
-  padding: 8px 0 16px;
-}
-
-.lien-bas-retour {
-  font-size: 14px;
-  color: var(--rouge);
-  text-decoration: underline;
-
-  &:hover {
-    text-decoration: none;
-  }
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
 }
 
 .btn-suivant {
-  height: 48px;
-  padding: 0 32px;
-  border-radius: 999px;
-  background: var(--rouge);
-  color: #fff;
-  border: none;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s;
-
-  &:hover {
-    background: var(--rouge-fonce);
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
+  border: 0;
 }
 
 .btn-rappel {
-  height: 48px;
-  padding: 0 28px;
-  border-radius: 999px;
-  background: #fff;
-  color: var(--rouge);
-  border: 2px solid var(--rouge);
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-
-  &:hover {
-    background: #f6e9e9;
-  }
+  padding: 0 24px;
 }
 
-/* ─── ENCART TARIF ────────────────────────────────────────────── */
+/* ─── ASIDE / ENCART TARIF ────────────────────────────────────── */
 .encart-tarif {
+  flex: 1 1 320px;
+  max-width: 100%;
   position: sticky;
-  top: 80px;
+  top: 210px;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: calc(100vh - 226px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 2px 8px;
+  margin: -2px -2px -8px;
 
   &__conteneur {
-    background: #fff;
-    border-radius: 16px;
-    border: 1px solid var(--bordure-claire);
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+    padding: 26px 28px;
+    gap: 0;
   }
 
   &__titre {
     margin: 0;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--texte-discret);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-
-  &__formule {
-    margin: 0;
-    font-size: 13px;
-    color: var(--texte-doux);
-  }
-
-  &__prix {
-    margin: 8px 0 0;
-    font-size: 15px;
-    color: var(--texte);
-
-    strong {
-      display: block;
-      font-size: 32px;
-      color: var(--rouge);
-      line-height: 1;
-    }
-  }
-
-  &__des {
-    display: block;
-    font-size: 13px;
-    color: var(--texte-doux);
-    margin-bottom: 2px;
-  }
-
-  &__aide {
-    margin: 0;
-    font-size: 12px;
-    color: var(--texte-discret);
-  }
-
-  &__calcul {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 14px;
-    color: var(--texte-doux);
-    padding: 8px 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--texte);
+
+    svg {
+      color: var(--rouge);
+    }
   }
 
-  &__non-tarifable {
+  &__formule {
+    margin: 6px 0 0;
+    font-size: 14px;
+    color: var(--texte-secondaire);
+  }
+
+  &__des {
+    margin: 16px 0 0;
+    font-size: 14px;
+    color: var(--texte-secondaire);
+  }
+
+  &__prix {
     margin: 0;
+    font-size: 40px;
+    line-height: 1.05;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--rouge);
+    font-variant-numeric: tabular-nums;
+
+    strong {
+      font-weight: 700;
+    }
+  }
+
+  &__suffixe {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--texte-secondaire);
+  }
+
+  &__aide {
+    margin: 12px 0 0;
     font-size: 13px;
-    color: var(--rouge-fonce);
-    line-height: 1.5;
+    color: var(--texte-secondaire);
   }
 
   &__conseiller {
-    margin: 0;
+    margin: 16px 0 0;
     font-size: 13px;
-    color: var(--texte-doux);
+    color: var(--texte-secondaire);
     font-style: italic;
     line-height: 1.5;
   }
 
   &__prix-attente {
-    margin: 8px 0 0;
-    font-size: 32px;
+    margin: 16px 0 0;
+    font-size: 40px;
     font-weight: 700;
-    color: var(--texte-discret);
+    color: var(--texte-secondaire);
     line-height: 1;
   }
 
   &__attente {
-    margin: 0;
+    margin: 16px 0 0;
     font-size: 13px;
-    color: var(--texte-discret);
+    color: var(--texte-secondaire);
     line-height: 1.5;
   }
 }
 
-/* ─── SPINNER ─────────────────────────────────────────────────── */
-.spinner {
-  width: 18px;
-  height: 18px;
-  border: 2px solid #e0e0e0;
-  border-top-color: var(--rouge);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-  flex-shrink: 0;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
 /* ─── RESPONSIVE ──────────────────────────────────────────────── */
-@media (max-width: 900px) {
-  .grille-devis {
-    grid-template-columns: 1fr;
+@media (max-width: 1180px) {
+  .champ-grille-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
 
+@media (max-width: 900px) {
   .encart-tarif {
     position: static;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
     order: -1;
   }
+}
 
-  .champ-grille-3 {
-    grid-template-columns: 1fr 1fr;
+@media (max-width: 760px) {
+  .conteneur {
+    padding: 0 16px;
+  }
+
+  .carte-charte {
+    padding: 20px 18px;
+    border-radius: 16px;
+  }
+
+  .barre-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+
+    .btn-charte-primaire,
+    .btn-charte-secondaire {
+      width: 100%;
+    }
   }
 }
 
 @media (max-width: 640px) {
-  .choix-grille-4 {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .grille-antecedents {
-    grid-template-columns: 1fr;
-  }
-
+  .grille-antecedents,
   .champ-grille-3,
   .champ-grille-2 {
-    grid-template-columns: 1fr;
-  }
-
-  .saisie--select {
-    width: 100%;
-  }
-}
-
-@media (max-width: 480px) {
-  .carte {
-    padding: 20px 16px;
-  }
-
-  .contenu-etape {
-    margin-top: 20px;
+    grid-template-columns: minmax(0, 1fr);
   }
 }

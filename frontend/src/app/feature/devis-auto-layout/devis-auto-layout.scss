@@ -7,7 +7,7 @@
   position: absolute;
   left: 1rem;
   top: -4rem;
-  z-index: 10;
+  z-index: 20;
   padding: 0.75rem 1rem;
   background: var(--rouge);
   color: #fff;
@@ -21,25 +21,29 @@
 /* ─── LAYOUT ──────────────────────────────────────────────────── */
 .conteneur {
   width: 100%;
-  max-width: 1100px;
+  max-width: 1680px;
   margin: 0 auto;
-  padding: 0 1.5rem;
+  padding: 0 28px;
+  box-sizing: border-box;
 }
 
 /* ─── EN-TÊTE ─────────────────────────────────────────────────── */
 .entete {
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: 20;
+  height: 64px;
   background: #fff;
-  border-bottom: 1px solid var(--bordure);
+  box-shadow: 0 1px 0 var(--bordure);
 
   &__ligne {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    padding: 14px 1.5rem;
+    height: 100%;
+    padding-top: 0;
+    padding-bottom: 0;
   }
 
   &__actions {
@@ -52,7 +56,7 @@
 .logo {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   text-decoration: none;
   color: var(--texte);
 
@@ -61,135 +65,288 @@
   }
 
   &__nom {
-    font-size: 20px;
+    font-size: 21px;
     font-weight: 700;
   }
 }
 
 .texte-connexion {
-  font-size: 14px;
-  color: var(--texte-discret);
+  font-size: 15px;
+  color: var(--texte-secondaire);
 }
 
 .lien-connexion {
-  font-size: 14px;
+  font-size: 15px;
   color: var(--rouge);
   text-decoration: underline;
+  text-underline-offset: 3px;
   margin-left: 4px;
 
   &:hover {
-    text-decoration: none;
+    color: var(--rouge-fonce);
   }
 }
 
 .lien-quitter {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
   font-size: 14px;
-  color: var(--rouge);
-  text-decoration: underline;
+  font-weight: 600;
+  color: var(--texte-secondaire);
+  text-decoration: none;
 
   &:hover {
-    text-decoration: none;
+    background: var(--beige);
   }
 }
 
-/* ─── STEPPER 6 ÉTAPES ────────────────────────────────────────── */
+/* ─── BANDEAU UNIQUE ──────────────────────────────────────────── */
+.bandeau {
+  position: sticky;
+  top: 64px;
+  z-index: 12;
+  padding: 20px 28px 0;
+  background: var(--beige);
+
+  &__conteneur {
+    position: relative;
+    overflow: hidden;
+    padding: 18px 26px 16px;
+    max-width: 1680px;
+    margin: 0 auto;
+    background: #fff;
+    color: var(--texte);
+    border-radius: var(--rayon-carte);
+    box-shadow: var(--ombre-carte);
+    transition:
+      padding 140ms cubic-bezier(0.23, 1, 0.32, 1),
+      max-width 180ms cubic-bezier(0.23, 1, 0.32, 1),
+      box-shadow 140ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  &__bouclier {
+    position: absolute;
+    right: -10px;
+    top: -26px;
+    opacity: 0.1;
+    transform: rotate(-12deg);
+    pointer-events: none;
+    color: var(--rouge);
+  }
+
+  &__ligne-tete {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px 24px;
+    padding-right: 110px;
+  }
+
+  &__tete {
+    flex: 1 1 520px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  // Styles de .bandeau__cotisation : voir devis-auto-informations.scss et
+  // devis-auto-paiement.scss (contenu projeté via <ng-content> depuis les
+  // hôtes, l'encapsulation Angular ne descend pas jusqu'ici).
+
+  &__ariane {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--rose-texte);
+
+    svg {
+      color: var(--rose-texte);
+    }
+  }
+
+  &__ariane-lien {
+    color: var(--rose-texte);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &__ariane-courant {
+    font-weight: 600;
+    color: var(--texte);
+  }
+
+  &__titre {
+    margin: 4px 0 0;
+    font-family: var(--police-titre);
+    font-size: 28px;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--texte);
+    transition: font-size 140ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  &__mention {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--texte-secondaire);
+  }
+}
+
+/* ─── STEPPER 6 ÉTAPES : barre au-dessus, cercle en dessous ──── */
 .progression {
-  border-top: 1px solid var(--bordure-claire);
+  position: relative;
+  margin-top: 14px;
+  overflow-x: auto;
+  transition: margin-top 140ms cubic-bezier(0.23, 1, 0.32, 1);
 
   &__liste {
     display: flex;
+    gap: 8px;
+    min-width: 760px;
     margin: 0;
-    padding: 0;
+    padding: 0 0 2px;
     list-style: none;
   }
 
   &__etape {
-    flex: 1;
+    flex: 1 1 0;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 1px;
-    padding: 10px 16px 10px 0;
-    border-bottom: 3px solid var(--bordure);
-    color: var(--texte-discret);
-    text-align: left;
-
-    &--active {
-      border-color: var(--rouge);
-
-      .progression__libelle {
-        color: var(--rouge);
-        font-weight: 700;
-      }
-
-      .progression__nom {
-        color: var(--rouge-fonce);
-        font-weight: 700;
-      }
-    }
-
-    &--faite {
-      border-color: var(--rouge);
-
-      .progression__libelle {
-        color: var(--texte-doux);
-      }
-
-      .progression__nom {
-        color: var(--texte-doux);
-      }
-    }
+    gap: 10px;
   }
 
-  &__libelle {
-    font-size: 11px;
+  &__barre {
+    display: block;
+    height: 5px;
+    border-radius: 5px;
+    background: #ece6e5;
+  }
+
+  &__ligne {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--texte-secondaire);
+    white-space: nowrap;
+  }
+
+  &__puce {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1.5px solid #d9cfcd;
+    box-sizing: border-box;
+    background: #fff;
+    color: var(--texte-secondaire);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11.5px;
     font-weight: 600;
-    color: var(--texte-discret);
   }
 
   &__nom {
-    font-size: 12px;
-    color: var(--texte-discret);
+    color: inherit;
+  }
+
+  &__libelle {
+    display: none;
+  }
+
+  &__etape--active {
+    .progression__barre {
+      background: var(--rouge);
+    }
+
+    .progression__ligne {
+      color: var(--texte);
+      font-weight: 700;
+    }
+
+    .progression__puce {
+      background: var(--rouge);
+      border-color: var(--rouge);
+      color: #fff;
+      font-weight: 700;
+    }
+  }
+
+  &__etape--faite {
+    .progression__barre {
+      background: #d99891;
+    }
+
+    .progression__ligne {
+      color: var(--texte-secondaire);
+    }
+
+    .progression__puce {
+      background: #d99891;
+      border-color: #d99891;
+      color: #fff;
+    }
   }
 }
 
-/* ─── SOUS-ÉTAPES ─────────────────────────────────────────────── */
+/* ─── SOUS-ÉTAPES EN PILLS ───────────────────────────────────── */
 .sous-etapes {
-  background: var(--beige);
-  padding: 10px 1.5rem;
-  display: flex;
-  justify-content: center;
+  position: relative;
+  margin-top: 16px;
+  background: transparent;
+  padding: 0;
+  display: block;
 
   &__liste {
     display: flex;
-    gap: 10px;
     flex-wrap: wrap;
-    justify-content: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    justify-content: flex-start;
   }
 }
 
 .sous-etape {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
   border-radius: 999px;
-  padding: 6px 16px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   background: #fff;
-  border: 1.5px solid var(--gris);
-  color: var(--texte-doux);
+  border: 1px solid var(--gris);
+  color: var(--texte);
   white-space: nowrap;
   text-decoration: none;
 
   &--active {
-    background: var(--rouge);
-    border-color: var(--rouge);
-    color: #fff;
+    background: var(--selection-fond);
+    border-color: var(--selection-bordure);
+    color: var(--rose-texte);
     font-weight: 600;
   }
 
   &--terminee {
-    background: #f6e9e9;
-    border-color: var(--rouge);
-    color: var(--rouge);
+    background: var(--selection-fond);
+    border-color: var(--selection-bordure);
+    color: var(--rose-texte);
     font-weight: 600;
     cursor: pointer;
 
@@ -199,9 +356,66 @@
   }
 }
 
-/* ─── RESPONSIVE ──────────────────────────────────────────────── */
-@media (max-width: 768px) {
-  .progression__etape:nth-child(n + 4) {
+/* ─── MODE COMPACT AU DÉFILEMENT ──────────────────────────────── */
+.bandeau--compact {
+  .bandeau__conteneur {
+    padding: 12px 24px 10px;
+    max-width: 1040px;
+    box-shadow: 0 12px 32px rgba(35, 24, 22, 0.14);
+  }
+
+  .bandeau__titre {
+    font-size: 22px;
+  }
+
+  .bandeau__ariane,
+  .bandeau__mention,
+  .sous-etapes {
     display: none;
+  }
+
+  .progression {
+    margin-top: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bandeau__conteneur,
+  .bandeau__titre,
+  .progression {
+    transition: none;
+  }
+}
+
+/* ─── RESPONSIVE ──────────────────────────────────────────────── */
+@media (max-width: 1180px) {
+  .texte-connexion {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .bandeau {
+    padding: 16px 16px 0;
+
+    &__conteneur {
+      padding: 16px;
+    }
+
+    &__ligne-tete {
+      padding-right: 0;
+    }
+
+    &__bouclier {
+      display: none;
+    }
+
+    &__titre {
+      font-size: 24px;
+    }
+
+    &__cotisation {
+      width: 100%;
+    }
   }
 }

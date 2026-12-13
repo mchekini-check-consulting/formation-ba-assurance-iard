@@ -1,5 +1,7 @@
-import { Component, computed, input } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Component, DestroyRef, PLATFORM_ID, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { BandeauAutoState } from '../../core/service/bandeau-auto-state';
 
 type SousEtape = '1.1' | '1.2' | '1.3' | '1.4' | '2' | '3' | '4' | '5' | '6';
 
@@ -11,7 +13,39 @@ type SousEtape = '1.1' | '1.2' | '1.3' | '1.4' | '2' | '3' | '4' | '5' | '6';
   styleUrl: './devis-auto-layout.scss',
 })
 export class DevisAutoLayout {
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly bandeau = inject(BandeauAutoState);
+
   readonly sousEtape = input.required<SousEtape>();
+  protected readonly compact = this.bandeau.compact;
+
+  constructor() {
+    if (!isPlatformBrowser(this.platformId)) return;
+
+    let planifie = false;
+    const majCompact = (): void => {
+      planifie = false;
+      const y = window.scrollY;
+      const peutDefiler =
+        document.documentElement.scrollHeight - window.innerHeight > 180;
+      if (this.compact()) {
+        if (y <= 4) this.compact.set(false);
+      } else if (y > 24 && peutDefiler) {
+        this.compact.set(true);
+      }
+    };
+    const surDefilement = (): void => {
+      if (!planifie) {
+        planifie = true;
+        requestAnimationFrame(majCompact);
+      }
+    };
+    window.addEventListener('scroll', surDefilement, { passive: true });
+    this.destroyRef.onDestroy(() => {
+      window.removeEventListener('scroll', surDefilement);
+    });
+  }
 
   protected readonly etape11Terminee = computed(() =>
     ['1.2', '1.3', '1.4', '2'].includes(this.sousEtape()),

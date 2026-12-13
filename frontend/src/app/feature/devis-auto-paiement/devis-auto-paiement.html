@@ -1,391 +1,513 @@
-<iard-devis-auto-layout sousEtape="5"></iard-devis-auto-layout>
+<iard-devis-auto-layout sousEtape="5">
+  <span iardTitreEcran>Paiement</span>
+  <span iardMention><span class="asterisque">*</span> Champs obligatoires</span>
+  <ng-container iardAriane>
+    <a routerLink="/devis-auto/informations" class="bandeau__ariane-lien">Mes informations</a>
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+    <span class="bandeau__ariane-courant">Paiement</span>
+  </ng-container>
+
+  @if (init(); as donnees) {
+    @if (!bandeau.compact()) {
+      <div iardCotisation class="bandeau__cotisation">
+        <span class="bandeau__cotisation-pastille" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>
+            <path d="m9 12 2 2 4-4"></path>
+          </svg>
+        </span>
+        <div class="bandeau__cotisation-corps">
+          <p class="bandeau__cotisation-titre">Votre cotisation</p>
+          <p class="bandeau__cotisation-montant">{{ formaterPrix(donnees.prixMensuelTtc) }}<span>&nbsp;/ mois</span></p>
+          <p class="bandeau__cotisation-mention">options comprises</p>
+        </div>
+      </div>
+    }
+  }
+</iard-devis-auto-layout>
 
 <main id="contenu" class="fond-beige">
   <div class="conteneur">
-    <div class="contenu-etape">
 
-      <div class="titre-zone">
-        <h1 class="titre-page serif">Paiement</h1>
-        <p class="sous-titre-page">Votre cotisation est pr&#233;lev&#233;e chaque mois.</p>
-        <p class="mention-obligatoire"><span class="asterisque">*</span> Champs obligatoires</p>
+    <!-- Titre + sous-titre accessibilité (contenu textuel repris par le bandeau) -->
+    <div class="titre-zone sr-only">
+      <h1 class="titre-page serif">Paiement</h1>
+      <p class="sous-titre-page">Votre cotisation est pr&#233;lev&#233;e chaque mois.</p>
+      <p class="mention-obligatoire"><span class="asterisque">*</span> Champs obligatoires</p>
+    </div>
+
+    @if (chargement()) {
+      <p class="chargement" role="status">Chargement&#8230;</p>
+    } @else if (chargementErreur()) {
+      <div class="alerte alerte--bloquant" role="alert">
+        <p>Une erreur est survenue lors du chargement. Veuillez actualiser la page.</p>
       </div>
+    } @else if (init(); as donnees) {
 
-      @if (chargement()) {
-        <p class="chargement" role="status">Chargement&#8230;</p>
-      } @else if (chargementErreur()) {
-        <div class="alerte alerte--bloquant" role="alert">
-          <p>Une erreur est survenue lors du chargement. Veuillez actualiser la page.</p>
-        </div>
-      } @else if (init(); as donnees) {
+      <div class="grille-devis">
+        <div class="colonne-principale">
 
-        <div class="grille-devis">
-          <div class="colonne-principale">
+          <!-- Loi Hamon -->
+          @if (donnees.hamonApplicable) {
+            <section class="encadre-hamon" aria-label="Loi Hamon">
+              <p class="encadre-hamon__titre">Nous r&#233;silions votre ancien contrat pour vous</p>
+              <p class="encadre-hamon__texte">
+                Assur&#39;Easy envoie la demande de r&#233;siliation &#224; votre assureur actuel (loi Hamon).
+                Elle prend effet un mois apr&#232;s sa r&#233;ception.
+              </p>
+              <p class="encadre-hamon__texte">
+                Date de d&#233;but propos&#233;e&#160;:
+                <strong>{{ formaterDate(saisie().dateDebut || donnees.dateFinAncienContrat) }}</strong>,
+                au lendemain de la fin de votre ancien contrat. Vous restez assur&#233; sans interruption.
+              </p>
+            </section>
+          }
 
-            <!-- Loi Hamon -->
-            @if (donnees.hamonApplicable) {
-              <section class="encadre-hamon" aria-label="Loi Hamon">
-                <p class="encadre-hamon__titre">Nous r&#233;silions votre ancien contrat pour vous</p>
-                <p class="encadre-hamon__texte">
-                  Assur&#39;Easy envoie la demande de r&#233;siliation &#224; votre assureur actuel (loi Hamon).
-                  Elle prend effet un mois apr&#232;s sa r&#233;ception.
-                </p>
-                <p class="encadre-hamon__texte">
-                  Date de d&#233;but propos&#233;e&#160;:
-                  <strong>{{ formaterDate(saisie().dateDebut || donnees.dateFinAncienContrat) }}</strong>,
-                  au lendemain de la fin de votre ancien contrat. Vous restez assur&#233; sans interruption.
-                </p>
-              </section>
-            }
+          @if (!contratGenere()) {
+            <form class="formulaire" novalidate aria-label="Informations de paiement" (submit)="genererContrat($event)">
 
-            @if (!contratGenere()) {
-              <form class="formulaire" novalidate aria-label="Informations de paiement" (submit)="genererContrat($event)">
+              <!-- ═══ CARTE : MON PRÉLÈVEMENT ═══ -->
+              <section class="carte-charte" aria-labelledby="titre-prelevement" id="carte-prelevement">
+                <div class="carte-entete">
+                  <span class="pastille-icone" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M10 18v-7"></path>
+                      <path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"></path>
+                      <path d="M14 18v-7"></path>
+                      <path d="M18 18v-7"></path>
+                      <path d="M3 22h18"></path>
+                      <path d="M6 18v-7"></path>
+                    </svg>
+                  </span>
+                  <h2 id="titre-prelevement" class="carte-titre-charte">Mon pr&#233;l&#232;vement</h2>
+                </div>
 
-                <!-- Carte Mon prélèvement -->
-                <section class="carte" aria-labelledby="titre-prelevement" id="carte-prelevement">
-                  <h2 id="titre-prelevement" class="carte__titre serif">Mon pr&#233;l&#232;vement</h2>
-
-                  <div class="champ-grille">
-                    <div class="champ">
-                      <label class="libelle" for="date-debut">Date de d&#233;but du contrat <span class="asterisque">*</span></label>
-                      <input
-                        id="date-debut"
-                        class="saisie"
-                        type="date"
-                        [min]="dateMin()"
-                        [max]="dateMax()"
-                        [class.saisie--erreur]="erreur('date-debut')"
-                        [attr.aria-invalid]="erreur('date-debut') ? true : null"
-                        [value]="saisie().dateDebut"
-                        (input)="saisirTexte('dateDebut', $event)"
-                      />
-                      @if (erreur('date-debut'); as message) {
-                        <p class="erreur" role="alert">{{ message }}</p>
-                      }
-                    </div>
-                    <div class="champ">
-                      <label class="libelle" for="titulaire">Titulaire du compte <span class="asterisque">*</span></label>
-                      <input
-                        id="titulaire"
-                        class="saisie"
-                        type="text"
-                        autocomplete="name"
-                        maxlength="140"
-                        [class.saisie--erreur]="erreur('titulaire')"
-                        [attr.aria-invalid]="erreur('titulaire') ? true : null"
-                        [value]="saisie().titulaire"
-                        (input)="saisirTexte('titulaire', $event)"
-                      />
-                      @if (erreur('titulaire'); as message) {
-                        <p class="erreur" role="alert">{{ message }}</p>
-                      }
-                    </div>
-                  </div>
-
+                <!-- Grille 2 cols : date + titulaire -->
+                <div class="champ-grille">
                   <div class="champ">
-                    <label class="libelle" for="iban">IBAN <span class="asterisque">*</span></label>
+                    <label class="libelle-charte" for="date-debut">Date de d&#233;but du contrat <span class="asterisque">*</span></label>
+                    <input
+                      id="date-debut"
+                      class="saisie-charte"
+                      type="date"
+                      [min]="dateMin()"
+                      [max]="dateMax()"
+                      [class.saisie-charte--erreur]="erreur('date-debut')"
+                      [attr.aria-invalid]="erreur('date-debut') ? true : null"
+                      [value]="saisie().dateDebut"
+                      (input)="saisirTexte('dateDebut', $event)"
+                    />
+                    @if (erreur('date-debut'); as message) {
+                      <p class="erreur" role="alert">{{ message }}</p>
+                    }
+                  </div>
+                  <div class="champ">
+                    <label class="libelle-charte" for="titulaire">Titulaire du compte <span class="asterisque">*</span></label>
+                    <input
+                      id="titulaire"
+                      class="saisie-charte"
+                      type="text"
+                      autocomplete="name"
+                      maxlength="140"
+                      [class.saisie-charte--erreur]="erreur('titulaire')"
+                      [attr.aria-invalid]="erreur('titulaire') ? true : null"
+                      [value]="saisie().titulaire"
+                      (input)="saisirTexte('titulaire', $event)"
+                    />
+                    @if (erreur('titulaire'); as message) {
+                      <p class="erreur" role="alert">{{ message }}</p>
+                    }
+                  </div>
+                </div>
+
+                <!-- IBAN + Vérifier sur la même ligne -->
+                <div class="champ">
+                  <label class="libelle-charte" for="iban">IBAN <span class="asterisque">*</span></label>
+                  <div class="ligne-iban">
                     <input
                       id="iban"
-                      class="saisie saisie--iban"
+                      class="saisie-charte saisie-charte--iban"
+                      [class.saisie-charte--verifie]="verifOk()"
                       type="text"
                       autocomplete="off"
                       maxlength="50"
                       placeholder="FR76 &#8230;"
                       [readonly]="verifOk()"
-                      [class.saisie--erreur]="erreur('iban') || !!verifErreur()"
-                      [class.saisie--verifie]="verifOk()"
+                      [class.saisie-charte--erreur]="erreur('iban') || !!verifErreur()"
                       [attr.aria-invalid]="(erreur('iban') || !!verifErreur()) ? true : null"
                       [value]="verifOk() ? ibanMasqueLocal() : saisie().iban"
                       (input)="saisirTexte('iban', $event)"
                       (blur)="onIbanBlur()"
                     />
-                    @if (verifEnCours()) {
-                      <p class="verif-statut" role="status">V&#233;rification&#8230;</p>
-                    }
-                    @if (verifOk()) {
-                      <div class="verif-ok-ligne">
-                        <p class="verif-ok" role="status">&#10003; {{ bic() }} &#183; {{ banque() }}</p>
-                        <button type="button" class="lien-modifier" (click)="modifierIban()">Modifier</button>
-                      </div>
-                    }
-                    @if (verifErreur(); as msgVerif) {
-                      <p class="erreur" role="alert">{{ msgVerif }}</p>
-                    }
-                    @if (erreur('iban'); as message) {
-                      <p class="erreur" role="alert">{{ message }}</p>
+                    @if (!verifOk()) {
+                      <button type="button" class="btn-charte-secondaire btn-verifier" (click)="onIbanBlur()">Vérifier</button>
                     }
                   </div>
-
-                  <div class="champ" id="jour-prelevement">
-                    <span class="libelle">Jour de pr&#233;l&#232;vement <span class="asterisque">*</span></span>
-                    <div class="choix choix--trois" role="group" aria-label="Jour de pr&#233;l&#232;vement mensuel">
-                      @for (jour of [5, 10, 15]; track jour) {
-                        <button
-                          type="button"
-                          class="choix__option"
-                          [class.choix__option--actif]="saisie().jourPrelevement === jour"
-                          [attr.aria-pressed]="saisie().jourPrelevement === jour"
-                          (click)="choisirJour(jour)"
-                        >Le {{ jour }}</button>
-                      }
-                    </div>
-                    @if (erreur('jour-prelevement'); as message) {
-                      <p class="erreur" role="alert">{{ message }}</p>
-                    }
-                  </div>
-
-                </section>
-
-                <!-- Carte Mandat de prélèvement SEPA -->
-                <section class="carte" aria-labelledby="titre-sepa">
-                  <h2 id="titre-sepa" class="carte__titre serif">Mandat de pr&#233;l&#232;vement SEPA</h2>
-
-                  <div class="sepa-grille">
-                    <div>
-                      <p class="sepa-libelle">Cr&#233;ancier</p>
-                      <p class="sepa-valeur">{{ donnees.creancier }}</p>
-                    </div>
-                    <div>
-                      <p class="sepa-libelle">Identifiant cr&#233;ancier SEPA</p>
-                      <p class="sepa-valeur">{{ donnees.ics }}</p>
-                    </div>
-                    <div>
-                      <p class="sepa-libelle">R&#233;f&#233;rence unique du mandat</p>
-                      <p class="sepa-valeur">G&#233;n&#233;r&#233;e &#224; la cr&#233;ation du contrat</p>
-                    </div>
-                  </div>
-                  <p class="sepa-libelle">Type de paiement&#160;: <strong>R&#233;current, mensuel</strong></p>
-
-                  <p class="sepa-droits">
-                    Remboursement possible d&#39;un pr&#233;l&#232;vement autoris&#233; sous 8 semaines,
-                    sous 13 mois s&#39;il n&#39;a pas &#233;t&#233; autoris&#233;.
-                    &#201;ch&#233;ancier envoy&#233; au moins 14 jours avant le premier pr&#233;l&#232;vement.
-                  </p>
-
-                  <div class="champ-autorisation">
-                    <label class="autorisation__label">
-                      <input
-                        id="autorisation"
-                        class="autorisation__case"
-                        type="checkbox"
-                        [checked]="saisie().autorisationPrelevement"
-                        (change)="toggleAutorisation()"
-                      />
-                      J&#39;autorise Assur&#39;Easy &#224; pr&#233;lever ma cotisation sur ce compte,
-                      selon les conditions du mandat. <span class="asterisque">*</span>
-                    </label>
-                    @if (erreur('autorisation'); as message) {
-                      <p class="erreur" role="alert">{{ message }}</p>
-                    }
-                  </div>
-
-                  <!-- Échéancier -->
-                  @if (echeancierVisible()) {
-                    <div class="echeancier" aria-label="Aper&#231;u de l&#39;&#233;ch&#233;ancier">
-                      <ul class="echeancier__liste">
-                        @for (ligne of (echeancierDeplie() ? echeancier() : echeancier().slice(0, 3)); track ligne.date.getTime()) {
-                          <li class="echeancier__ligne">
-                            <span>{{ formaterDateObj(ligne.date) }}</span>
-                            <span>{{ formaterPrix(ligne.montant) }}</span>
-                          </li>
-                        }
-                      </ul>
-                      @if (!echeancierDeplie()) {
-                        <button type="button" class="lien-echeancier" (click)="echeancierDeplie.set(true)">
-                          Voir les 12 &#233;ch&#233;ances
-                        </button>
-                      }
-                      <p class="echeancier__total">
-                        Total annuel&#160;: <strong>{{ formaterPrix(donnees.prixAnnuelTtc) }}</strong>
-                      </p>
-                    </div>
-                  } @else if (saisie().autorisationPrelevement) {
-                    <p class="echeancier__invite">Compl&#233;tez vos informations de pr&#233;l&#232;vement pour voir votre &#233;ch&#233;ancier.</p>
+                  @if (verifEnCours()) {
+                    <p class="verif-statut" role="status">V&#233;rification&#8230;</p>
                   }
-                </section>
-
-                <!-- Encadré Résilier mon contrat -->
-                <section class="encadre-resilier" aria-label="R&#233;siliation">
-                  <p class="encadre-resilier__titre">R&#233;silier mon contrat</p>
-                  <p class="encadre-resilier__texte">
-                    Vous pourrez r&#233;silier chaque ann&#233;e &#224; l&#39;&#233;ch&#233;ance, ou &#224; tout moment apr&#232;s un an, sans frais.
-                  </p>
-                </section>
-
-                <!-- Carte Récapitulatif -->
-                <section class="carte" aria-labelledby="titre-recap">
-                  <h2 id="titre-recap" class="carte__titre serif">R&#233;capitulatif</h2>
-
-                  <dl class="recap-liste">
-                    <div class="recap-liste__ligne">
-                      <div>
-                        <dt class="recap-liste__libelle">V&#233;hicule</dt>
-                        <dd class="recap-liste__valeur">{{ donnees.vehiculeMarque }} {{ donnees.vehiculeModele }}@if (donnees.vehiculePlaque) { &#183; {{ donnees.vehiculePlaque }} }</dd>
-                      </div>
-                      <a class="lien-modifier" routerLink="/devis-auto/vehicule">Modifier</a>
+                  @if (verifOk()) {
+                    <div class="verif-ok-ligne">
+                      <p class="verif-ok" role="status">
+                        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
+                        {{ bic() }} &#183; {{ banque() }}
+                      </p>
+                      <button type="button" class="lien-modifier" (click)="modifierIban()">Modifier</button>
                     </div>
-                    <div class="recap-liste__separateur"></div>
-                    <div class="recap-liste__ligne">
-                      <div>
-                        <dt class="recap-liste__libelle">Conducteur principal</dt>
-                        <dd class="recap-liste__valeur">
-                          @if (donnees.conducteurAnneePermis) {
-                            Permis depuis {{ donnees.conducteurAnneePermis }}
-                            @if (donnees.conducteurBonusMalus !== null) {
-                              &#183; bonus-malus {{ formaterBonusMalus(donnees.conducteurBonusMalus) }}
-                            }
-                          } @else {
-                            &mdash;
-                          }
-                        </dd>
-                      </div>
-                      <a class="lien-modifier" routerLink="/devis-auto/conducteur">Modifier</a>
-                    </div>
-                    <div class="recap-liste__separateur"></div>
-                    <div class="recap-liste__ligne">
-                      <div>
-                        <dt class="recap-liste__libelle">Formule</dt>
-                        <dd class="recap-liste__valeur">{{ recapFormule(donnees) }}</dd>
-                      </div>
-                      <a class="lien-modifier" routerLink="/devis-auto/formule">Modifier</a>
-                    </div>
-                    <div class="recap-liste__separateur"></div>
-                    <div class="recap-liste__ligne">
-                      <div>
-                        <dt class="recap-liste__libelle">Souscripteur</dt>
-                        <dd class="recap-liste__valeur">{{ donnees.souscripteurPrenom }} {{ donnees.souscripteurNom }} &#183; {{ donnees.souscripteurVille }}</dd>
-                      </div>
-                      <a class="lien-modifier" routerLink="/devis-auto/informations">Modifier</a>
-                    </div>
-                    <div class="recap-liste__separateur"></div>
-                    <div class="recap-liste__ligne">
-                      <div>
-                        <dt class="recap-liste__libelle">Paiement</dt>
-                        <dd class="recap-liste__valeur">{{ recapPaiement() }}</dd>
-                      </div>
-                      @if (recapPaiement() === 'À compléter') {
-                        <button type="button" class="lien-modifier" (click)="focusPaiement()">Compléter</button>
-                      }
-                    </div>
-                  </dl>
-                </section>
+                  }
+                  @if (verifErreur(); as msgVerif) {
+                    <p class="erreur" role="alert">{{ msgVerif }}</p>
+                  }
+                  @if (erreur('iban'); as message) {
+                    <p class="erreur" role="alert">{{ message }}</p>
+                  }
+                </div>
 
-                @if (erreurServeur(); as msg) {
-                  <div class="alerte alerte--bloquant" role="alert"><p>{{ msg }}</p></div>
-                }
-                @if (erreurEnvoi()) {
-                  <div class="alerte alerte--bloquant" role="alert">
-                    <p>Une erreur technique est survenue. Veuillez r&#233;essayer.</p>
-                  </div>
-                }
-
-                <div class="actions">
-                  <a class="lien-retour" routerLink="/devis-auto/informations">&#8592; Retour &#224; mes informations</a>
-                  <div class="actions-droite">
-                    @if (!saisie().autorisationPrelevement) {
-                      <p class="aide-bouton">Cochez l&#39;autorisation de pr&#233;l&#232;vement pour g&#233;n&#233;rer votre contrat.</p>
+                <!-- Jour de prélèvement -->
+                <div class="champ" id="jour-prelevement">
+                  <span class="libelle-charte">Jour de pr&#233;l&#232;vement <span class="asterisque">*</span></span>
+                  <div class="choix choix--trois" role="group" aria-label="Jour de pr&#233;l&#232;vement mensuel">
+                    @for (jour of [5, 10, 15]; track jour) {
+                      <button
+                        type="button"
+                        class="choix__option"
+                        [class.choix__option--actif]="saisie().jourPrelevement === jour"
+                        [attr.aria-pressed]="saisie().jourPrelevement === jour"
+                        (click)="choisirJour(jour)"
+                      >Le {{ jour }}</button>
                     }
-                    <button
-                      class="bouton-principal"
-                      type="submit"
-                      [disabled]="envoi() || !saisie().autorisationPrelevement"
-                    >
-                      @if (envoi()) { G&#233;n&#233;ration&#8230; } @else { G&#233;n&#233;rer mon contrat }
-                    </button>
+                  </div>
+                  @if (erreur('jour-prelevement'); as message) {
+                    <p class="erreur" role="alert">{{ message }}</p>
+                  }
+                </div>
+
+              </section>
+
+              <!-- ═══ CARTE : MANDAT SEPA ═══ -->
+              <section class="carte-charte" aria-labelledby="titre-sepa">
+                <div class="carte-entete">
+                  <span class="pastille-icone" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M14.364 13.634a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506l4.013-4.009a1 1 0 0 0-3.004-3.004z"></path>
+                      <path d="M14.487 7.858A1 1 0 0 1 14 7V2"></path>
+                      <path d="M20 19.645V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l2.516 2.516"></path>
+                      <path d="M8 18h1"></path>
+                    </svg>
+                  </span>
+                  <h2 id="titre-sepa" class="carte-titre-charte">Mandat de pr&#233;l&#232;vement SEPA</h2>
+                </div>
+
+                <div class="sepa-grille">
+                  <div>
+                    <span class="sepa-libelle">Cr&#233;ancier</span>
+                    <strong class="sepa-valeur">{{ donnees.creancier }}</strong>
+                  </div>
+                  <div>
+                    <span class="sepa-libelle">Identifiant cr&#233;ancier SEPA</span>
+                    <strong class="sepa-valeur">{{ donnees.ics }}</strong>
+                  </div>
+                  <div>
+                    <span class="sepa-libelle">R&#233;f&#233;rence unique du mandat</span>
+                    <strong class="sepa-valeur">G&#233;n&#233;r&#233;e &#224; la cr&#233;ation du contrat</strong>
                   </div>
                 </div>
 
-              </form>
-            }
+                <p class="sepa-type"><span class="sepa-type__label">Type de paiement&#160;:</span> <strong>R&#233;current, mensuel</strong></p>
 
-            <!-- Bilan après génération -->
-            @if (contratGenere(); as contrat) {
-              <section class="carte carte--succes" aria-labelledby="titre-bilan">
-                <h2 id="titre-bilan" class="carte__titre">&#10003; Votre contrat a &#233;t&#233; cr&#233;&#233;</h2>
-                <dl class="bilan">
-                  <div class="bilan__ligne">
-                    <dt class="bilan__libelle">Num&#233;ro de contrat</dt>
-                    <dd class="bilan__valeur"><strong>{{ contrat.numero }}</strong></dd>
-                  </div>
-                  <div class="bilan__ligne">
-                    <dt class="bilan__libelle">Statut</dt>
-                    <dd class="bilan__valeur">En attente de signature</dd>
-                  </div>
-                  @if (contrat.premierPrelevement) {
-                    <div class="bilan__ligne">
-                      <dt class="bilan__libelle">Premier pr&#233;l&#232;vement</dt>
-                      <dd class="bilan__valeur">{{ formaterDate(contrat.premierPrelevement) }} &#8212; {{ formaterPrix(contrat.montantMensuel) }}</dd>
-                    </div>
+                <p class="sepa-droits">
+                  Remboursement possible d&#39;un pr&#233;l&#232;vement autoris&#233; sous 8 semaines,
+                  sous 13 mois s&#39;il n&#39;a pas &#233;t&#233; autoris&#233;.
+                  &#201;ch&#233;ancier envoy&#233; au moins 14 jours avant le premier pr&#233;l&#232;vement.
+                </p>
+
+                <div class="champ-autorisation">
+                  <label class="autorisation__label" for="autorisation">
+                    <input
+                      id="autorisation"
+                      class="autorisation__case"
+                      type="checkbox"
+                      [checked]="saisie().autorisationPrelevement"
+                      (change)="toggleAutorisation()"
+                    />
+                    <span>J&#39;autorise Assur&#39;Easy &#224; pr&#233;lever ma cotisation sur ce compte,
+                      selon les conditions du mandat. <span class="asterisque">*</span></span>
+                  </label>
+                  @if (erreur('autorisation'); as message) {
+                    <p class="erreur" role="alert">{{ message }}</p>
                   }
-                </dl>
-                @if (contrat.documentMandatSepaId) {
-                  <a class="lien-document" [routerLink]="['/espace-client/documents', contrat.documentMandatSepaId]">
-                    &#8595; T&#233;l&#233;charger le mandat SEPA et l&#39;&#233;ch&#233;ancier (PDF)
-                  </a>
+                </div>
+
+                <!-- Échéancier -->
+                @if (echeancierVisible()) {
+                  <div class="echeancier" aria-label="Aper&#231;u de l&#39;&#233;ch&#233;ancier">
+                    <ul class="echeancier__liste">
+                      @for (ligne of (echeancierDeplie() ? echeancier() : echeancier().slice(0, 3)); track ligne.date.getTime()) {
+                        <li class="echeancier__ligne">
+                          <span>{{ formaterDateObj(ligne.date) }}</span>
+                          <span>{{ formaterPrix(ligne.montant) }}</span>
+                        </li>
+                      }
+                    </ul>
+                    @if (!echeancierDeplie()) {
+                      <button type="button" class="lien-echeancier" (click)="echeancierDeplie.set(true)">
+                        Voir les 12 &#233;ch&#233;ances
+                      </button>
+                    }
+                    <hr class="separateur-fin" />
+                    <p class="echeancier__total">
+                      Total annuel&#160;: <strong>{{ formaterPrix(donnees.prixAnnuelTtc) }}</strong>
+                    </p>
+                  </div>
+                } @else if (saisie().autorisationPrelevement) {
+                  <p class="echeancier__invite">Compl&#233;tez vos informations de pr&#233;l&#232;vement pour voir votre &#233;ch&#233;ancier.</p>
                 }
-                <p class="bilan__email">Un e-mail avec le mandat SEPA et l&#39;&#233;ch&#233;ancier vous a &#233;t&#233; envoy&#233;.</p>
               </section>
-              <div class="actions">
-                <a class="bouton-principal" routerLink="/devis-auto/contrat">Continuer &#8594; Mon contrat</a>
-              </div>
-            }
 
-          </div>
+              <!-- ═══ CARTE : RÉSILIER MON CONTRAT ═══ -->
+              <section class="carte-charte carte-resilier" aria-label="R&#233;siliation">
+                <span class="pastille-icone pastille-icone--petite" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8 2v3"></path>
+                    <path d="M16 2v3"></path>
+                    <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                    <path d="M3 9h18"></path>
+                    <path d="m14 13-4 4"></path>
+                    <path d="m10 13 4 4"></path>
+                  </svg>
+                </span>
+                <div class="carte-resilier__corps">
+                  <p class="carte-resilier__titre">R&#233;silier mon contrat</p>
+                  <p class="carte-resilier__texte">Vous pourrez r&#233;silier chaque ann&#233;e &#224; l&#39;&#233;ch&#233;ance, ou &#224; tout moment apr&#232;s un an, sans frais.</p>
+                </div>
+              </section>
 
-          <!-- Colonne droite : Ma cotisation -->
-          <aside class="encart-devis" aria-label="Ma cotisation">
-            <div class="encart-devis__conteneur">
-              <p class="encart-devis__titre serif">Ma cotisation</p>
+              <!-- ═══ CARTE : RÉCAPITULATIF ═══ -->
+              <section class="carte-charte" aria-labelledby="titre-recap">
+                <div class="carte-entete">
+                  <span class="pastille-icone" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect>
+                      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                      <path d="M12 11h4"></path>
+                      <path d="M12 16h4"></path>
+                      <path d="M8 11h.01"></path>
+                      <path d="M8 16h.01"></path>
+                    </svg>
+                  </span>
+                  <h2 id="titre-recap" class="carte-titre-charte">R&#233;capitulatif</h2>
+                </div>
 
-              <div class="encart-devis__vehicule">
-                <p class="encart-devis__vehicule-nom">{{ donnees.vehiculeMarque }} {{ donnees.vehiculeModele }}</p>
-                @if (donnees.vehiculePlaque) {
-                  <p class="encart-devis__vehicule-plaque">{{ donnees.vehiculePlaque }}</p>
-                }
-              </div>
+                <dl class="recap-liste">
+                  <div class="recap-liste__ligne">
+                    <div>
+                      <dt class="recap-liste__libelle">V&#233;hicule</dt>
+                      <dd class="recap-liste__valeur">{{ donnees.vehiculeMarque }} {{ donnees.vehiculeModele }}@if (donnees.vehiculePlaque) { &#183; {{ donnees.vehiculePlaque }} }</dd>
+                    </div>
+                    <a class="lien-modifier" routerLink="/devis-auto/vehicule">Modifier</a>
+                  </div>
+                  <div class="recap-liste__ligne">
+                    <div>
+                      <dt class="recap-liste__libelle">Conducteur principal</dt>
+                      <dd class="recap-liste__valeur">
+                        @if (donnees.conducteurAnneePermis) {
+                          Permis depuis {{ donnees.conducteurAnneePermis }}
+                          @if (donnees.conducteurBonusMalus !== null) {
+                            &#183; bonus-malus {{ formaterBonusMalus(donnees.conducteurBonusMalus) }}
+                          }
+                        } @else {
+                          &mdash;
+                        }
+                      </dd>
+                    </div>
+                    <a class="lien-modifier" routerLink="/devis-auto/conducteur">Modifier</a>
+                  </div>
+                  <div class="recap-liste__ligne">
+                    <div>
+                      <dt class="recap-liste__libelle">Formule</dt>
+                      <dd class="recap-liste__valeur">{{ recapFormule(donnees) }}</dd>
+                    </div>
+                    <a class="lien-modifier" routerLink="/devis-auto/formule">Modifier</a>
+                  </div>
+                  <div class="recap-liste__ligne">
+                    <div>
+                      <dt class="recap-liste__libelle">Souscripteur</dt>
+                      <dd class="recap-liste__valeur">{{ donnees.souscripteurPrenom }} {{ donnees.souscripteurNom }} &#183; {{ donnees.souscripteurVille }}</dd>
+                    </div>
+                    <a class="lien-modifier" routerLink="/devis-auto/informations">Modifier</a>
+                  </div>
+                  <div class="recap-liste__ligne">
+                    <div>
+                      <dt class="recap-liste__libelle">Paiement</dt>
+                      <dd class="recap-liste__valeur">{{ recapPaiement() }}</dd>
+                    </div>
+                    @if (recapPaiement() === 'À compléter') {
+                      <button type="button" class="lien-modifier" (click)="focusPaiement()">Compléter</button>
+                    }
+                  </div>
+                </dl>
+              </section>
 
-              <div class="encart-devis__separateur"></div>
-
-              <div class="encart-devis__ligne encart-devis__ligne--formule">
-                <span>Formule {{ nomFormule(donnees.formule) }}</span>
-                <span class="ligne-prix">{{ formaterPrix(prixFormuleSeule(donnees)) }}/mois</span>
-              </div>
-
-              @for (option of donnees.options; track option.code) {
-                <div class="encart-devis__ligne encart-devis__ligne--option">
-                  <span>+ {{ libelleOption(option.code) }}</span>
-                  <span class="ligne-prix">+{{ formaterPrix(option.prixMensuelTtc) }}</span>
+              @if (erreurServeur(); as msg) {
+                <div class="alerte alerte--bloquant" role="alert"><p>{{ msg }}</p></div>
+              }
+              @if (erreurEnvoi()) {
+                <div class="alerte alerte--bloquant" role="alert">
+                  <p>Une erreur technique est survenue. Veuillez r&#233;essayer.</p>
                 </div>
               }
 
-              <div class="encart-devis__ligne encart-devis__ligne--franchise">
-                <span>Franchise</span>
-                @if (donnees.franchise !== null) {
-                  <span>{{ formaterFranchise(donnees.franchise) }}</span>
-                } @else {
-                  <span>sans objet</span>
+              <!-- BARRE D'ACTIONS -->
+              <div class="actions barre-actions">
+                <a class="btn-charte-secondaire lien-retour" routerLink="/devis-auto/informations">
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m12 19-7-7 7-7"></path>
+                    <path d="M19 12H5"></path>
+                  </svg>
+                  Retour &#224; mes informations
+                </a>
+                <div class="actions-droite">
+                  @if (!saisie().autorisationPrelevement) {
+                    <p class="aide-bouton">Cochez l&#39;autorisation de pr&#233;l&#232;vement pour g&#233;n&#233;rer votre contrat.</p>
+                  }
+                  <button
+                    class="btn-charte-primaire bouton-principal btn-generer"
+                    type="submit"
+                    [disabled]="envoi() || !saisie().autorisationPrelevement"
+                  >
+                    @if (envoi()) { G&#233;n&#233;ration&#8230; } @else { G&#233;n&#233;rer mon contrat }
+                  </button>
+                </div>
+              </div>
+
+            </form>
+          }
+
+          <!-- Bilan après génération -->
+          @if (contratGenere(); as contrat) {
+            <section class="carte-charte carte--succes" aria-labelledby="titre-bilan">
+              <div class="carte-entete">
+                <span class="pastille-icone pastille-icone--succes" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 6 9 17l-5-5"></path>
+                  </svg>
+                </span>
+                <h2 id="titre-bilan" class="carte-titre-charte carte--succes__titre serif">Votre contrat a &#233;t&#233; cr&#233;&#233;</h2>
+              </div>
+              <dl class="bilan">
+                <div class="bilan__ligne">
+                  <dt class="bilan__libelle">Num&#233;ro de contrat</dt>
+                  <dd class="bilan__valeur"><strong>{{ contrat.numero }}</strong></dd>
+                </div>
+                <div class="bilan__ligne">
+                  <dt class="bilan__libelle">Statut</dt>
+                  <dd class="bilan__valeur">En attente de signature</dd>
+                </div>
+                @if (contrat.premierPrelevement) {
+                  <div class="bilan__ligne">
+                    <dt class="bilan__libelle">Premier pr&#233;l&#232;vement</dt>
+                    <dd class="bilan__valeur">{{ formaterDate(contrat.premierPrelevement) }} &#8212; {{ formaterPrix(contrat.montantMensuel) }}</dd>
+                  </div>
                 }
-              </div>
-
-              <div class="encart-devis__separateur"></div>
-
-              <div class="encart-devis__total">
-                <div class="encart-devis__total-label">
-                  <p>Total TTC</p>
-                </div>
-                <div class="encart-devis__prix">
-                  <strong>{{ formaterPrix(donnees.prixMensuelTtc) }}</strong>
-                  <span>/mois</span>
-                </div>
-              </div>
-              <p class="encart-devis__annuel-phrase">
-                Soit {{ formaterPrixAnnuel(donnees) }}&#160;€ par an, sans frais de fractionnement.
-              </p>
+              </dl>
+              @if (contrat.documentMandatSepaId) {
+                <a class="lien-document" [routerLink]="['/espace-client/documents', contrat.documentMandatSepaId]">
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  T&#233;l&#233;charger le mandat SEPA et l&#39;&#233;ch&#233;ancier (PDF)
+                </a>
+              }
+              <p class="bilan__email">Un e-mail avec le mandat SEPA et l&#39;&#233;ch&#233;ancier vous a &#233;t&#233; envoy&#233;.</p>
+            </section>
+            <div class="actions">
+              <a class="btn-charte-primaire bouton-principal" routerLink="/devis-auto/contrat">Continuer &#8594; Mon contrat</a>
             </div>
-          </aside>
+          }
 
         </div>
-      }
 
-    </div>
+        <!-- ASIDE MA COTISATION -->
+        <aside class="encart-devis" aria-label="Ma cotisation">
+          <section class="carte-charte encart-devis__conteneur">
+            <div class="carte-entete">
+              <span class="pastille-icone" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path>
+                  <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path>
+                </svg>
+              </span>
+              <h2 class="carte-titre-charte encart-devis__titre serif">Ma cotisation</h2>
+            </div>
+
+            <p class="encart-devis__vehicule-nom">{{ donnees.vehiculeMarque }} {{ donnees.vehiculeModele }}</p>
+            @if (donnees.vehiculePlaque) {
+              <p class="encart-devis__vehicule-plaque">{{ donnees.vehiculePlaque }}</p>
+            }
+
+            <hr class="separateur-fin" />
+
+            <div class="encart-devis__ligne encart-devis__ligne--formule">
+              <span>Formule {{ nomFormule(donnees.formule) }}</span>
+              <span class="ligne-prix">{{ formaterPrix(prixFormuleSeule(donnees)) }}/mois</span>
+            </div>
+
+            @for (option of donnees.options; track option.code) {
+              <div class="encart-devis__ligne encart-devis__ligne--option">
+                <span>+ {{ libelleOption(option.code) }}</span>
+                <span class="ligne-prix">+{{ formaterPrix(option.prixMensuelTtc) }}</span>
+              </div>
+            }
+
+            <div class="encart-devis__ligne encart-devis__ligne--franchise">
+              <span>Franchise</span>
+              @if (donnees.franchise !== null) {
+                <span>{{ formaterFranchise(donnees.franchise) }}</span>
+              } @else {
+                <span>sans objet</span>
+              }
+            </div>
+
+            <hr class="separateur-fin" />
+
+            <div class="encart-devis__total">
+              <span class="encart-devis__total-label">Total TTC</span>
+              <div class="encart-devis__prix">
+                <strong>{{ formaterPrix(donnees.prixMensuelTtc) }}</strong>
+                <span>/mois</span>
+              </div>
+            </div>
+            <p class="encart-devis__annuel-phrase">
+              Soit {{ formaterPrixAnnuel(donnees) }}&#160;€ par an, sans frais de fractionnement.
+            </p>
+          </section>
+        </aside>
+
+      </div>
+    }
+
   </div>
 </main>
+
+<!-- PIED DE PAGE BORDEAUX -->
+<footer class="pied-de-page-bordeaux">
+  <div class="pied-de-page-bordeaux__carte">
+    <span class="pied-de-page-bordeaux__marque">
+      <span class="pied-de-page-bordeaux__logo" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>
+          <path d="m9 12 2 2 4-4"></path>
+        </svg>
+      </span>
+      <span class="pied-de-page-bordeaux__nom">Assur'Easy</span>
+    </span>
+    <nav class="pied-de-page-bordeaux__liens" aria-label="Informations légales">
+      <a href="#" class="pied-de-page-bordeaux__lien">Mentions légales</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Données personnelles</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Cookies</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Accessibilité</a>
+    </nav>
+  </div>
+</footer>

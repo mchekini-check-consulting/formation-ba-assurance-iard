@@ -1,350 +1,437 @@
-<iard-devis-auto-layout sousEtape="3"></iard-devis-auto-layout>
+<iard-devis-auto-layout sousEtape="3">
+  <span iardTitreEcran>Ma formule</span>
+  <ng-container iardAriane>
+    <a routerLink="/devis-auto/besoins" class="bandeau__ariane-lien">Mes besoins</a>
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+    <span class="bandeau__ariane-courant">Ma formule</span>
+  </ng-container>
+</iard-devis-auto-layout>
 
 <main id="contenu" class="fond-beige">
   <div class="conteneur">
-    <div class="contenu-etape">
 
-      <div class="titre-zone">
-        <div class="titre-ligne">
-          <h1 class="titre-page serif">Ma formule</h1>
-          <div class="toggle-periodicite" role="group" aria-label="Période de paiement">
-            <button
-              type="button"
-              class="toggle-periodicite__btn"
-              [class.toggle-periodicite__btn--actif]="periodicite() === 'mensuel'"
-              [attr.aria-pressed]="periodicite() === 'mensuel'"
-              (click)="choisirPeriodicite('mensuel')"
-            >Par mois</button>
-            <button
-              type="button"
-              class="toggle-periodicite__btn"
-              [class.toggle-periodicite__btn--actif]="periodicite() === 'annuel'"
-              [attr.aria-pressed]="periodicite() === 'annuel'"
-              (click)="choisirPeriodicite('annuel')"
-            >Par an</button>
-          </div>
-        </div>
+    <!-- Titre + sous-titre accessibilité -->
+    <div class="titre-zone sr-only">
+      <h1 class="titre-page serif">Ma formule</h1>
+    </div>
+
+    @if (chargement()) {
+      <p class="message-attente" aria-live="polite">Chargement des tarifs…</p>
+    } @else if (erreurChargement()) {
+      <div class="alerte-bloquante" role="alert">
+        <p class="alerte-bloquante__texte">
+          Impossible de charger les tarifs. Veuillez actualiser la page ou revenir à l'étape précédente.
+        </p>
+        <a class="lien-retour-erreur" routerLink="/devis-auto/besoins">← Retour à mes besoins</a>
+      </div>
+    } @else {
+
+      <!-- Ligne : recommandation + toggle mois/an -->
+      <div class="ligne-reco-toggle">
         <p class="sous-titre-conseil">
           Nous vous conseillons la formule <strong>{{ nomFormuleConseille() }}</strong>.
         </p>
+        <div class="toggle-periodicite" role="group" aria-label="Période de paiement">
+          <button
+            type="button"
+            class="toggle-periodicite__btn"
+            [class.toggle-periodicite__btn--actif]="periodicite() === 'mensuel'"
+            [attr.aria-pressed]="periodicite() === 'mensuel'"
+            (click)="choisirPeriodicite('mensuel')"
+          >Par mois</button>
+          <button
+            type="button"
+            class="toggle-periodicite__btn"
+            [class.toggle-periodicite__btn--actif]="periodicite() === 'annuel'"
+            [attr.aria-pressed]="periodicite() === 'annuel'"
+            (click)="choisirPeriodicite('annuel')"
+          >Par an</button>
+        </div>
       </div>
 
-      @if (chargement()) {
-        <p class="message-attente" aria-live="polite">Chargement des tarifs…</p>
-      } @else if (erreurChargement()) {
-        <div class="alerte-bloquante" role="alert">
-          <p class="alerte-bloquante__texte">
-            Impossible de charger les tarifs. Veuillez actualiser la page ou revenir à l'étape précédente.
-          </p>
-          <a class="lien-retour-erreur" routerLink="/devis-auto/besoins">← Retour à mes besoins</a>
-        </div>
-      } @else {
+      <!-- 3 cartes de formule pleine largeur -->
+      <section aria-label="Choisir une formule" class="section-formules">
+        <div class="grille-formules">
+          @for (carte of cartes(); track carte.code) {
+            <article
+              class="carte-formule"
+              [class.carte-formule--active]="formuleSelectionnee() === carte.code"
+              [class.carte-formule--conseillee]="carte.conseillee"
+            >
+              <header class="carte-formule__entete">
+                <span class="pastille-icone" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path>
+                    <circle cx="7" cy="17" r="2"></circle>
+                    <path d="M9 17h6"></path>
+                    <circle cx="17" cy="17" r="2"></circle>
+                  </svg>
+                </span>
+                <h2 class="carte-formule__nom serif">{{ carte.nom }}</h2>
+                @if (carte.conseillee) {
+                  <span class="badge-conseillee" aria-label="Formule conseillée">Conseillée</span>
+                }
+              </header>
 
-        <div class="grille-devis">
+              <p class="carte-formule__description">{{ carte.description }}</p>
 
-          <!-- COLONNE PRINCIPALE -->
-          <div class="colonne-principale">
+              <div class="carte-formule__prix">
+                @if (prixPourFormule(carte.code) !== null) {
+                  <strong>{{ formaterPrix(prixPourFormule(carte.code)) }}&nbsp;€</strong><span class="carte-formule__unite">&nbsp;{{ unitePrix() }}</span>
+                } @else {
+                  <span class="texte-discret">Prix non disponible</span>
+                }
+              </div>
 
-            <!-- A3 : 3 cartes de formule -->
-            <section aria-label="Choisir une formule">
-              <div class="grille-formules">
-                @for (carte of cartes(); track carte.code) {
-                  <article
-                    class="carte-formule"
-                    [class.carte-formule--active]="formuleSelectionnee() === carte.code"
-                    [class.carte-formule--conseillee]="carte.conseillee"
+              @if (carte.code !== 'TIERS') {
+                <p class="carte-formule__franchise">
+                  <span class="carte-formule__franchise-libelle">Franchise&nbsp;</span>
+                  <span class="carte-formule__franchise-valeur">{{ franchisePourFormule(carte.code) }}</span>
+                </p>
+              } @else {
+                <p class="carte-formule__franchise carte-formule__franchise--vide" aria-hidden="true">&nbsp;</p>
+              }
+
+              <ul class="carte-formule__garanties">
+                @for (g of carte.garanties; track g) {
+                  <li>
+                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M20 6 9 17l-5-5"></path>
+                    </svg>
+                    <span>{{ g }}</span>
+                  </li>
+                }
+              </ul>
+
+              <div class="carte-formule__bas">
+                <button
+                  type="button"
+                  class="btn-choisir"
+                  [class.btn-choisir--actif]="formuleSelectionnee() === carte.code"
+                  (click)="choisir(carte.code)"
+                  [attr.aria-pressed]="formuleSelectionnee() === carte.code"
+                >
+                  @if (formuleSelectionnee() === carte.code) { Sélectionnée } @else { Choisir }
+                </button>
+
+                <p class="carte-formule__liens">
+                  <button
+                    type="button"
+                    class="btn-exclusions"
+                    (click)="toggleExclusions(carte.code)"
+                    [attr.aria-expanded]="exclusionsOuvertes().has(carte.code)"
                   >
-                    @if (carte.conseillee) {
-                      <div class="badge-conseillee" aria-label="Formule conseillée">Conseillée</div>
-                    }
+                    {{ exclusionsOuvertes().has(carte.code) ? 'Masquer ce qui n\'est pas couvert' : 'Ce qui n\'est pas couvert' }}
+                  </button>
+                  <a class="lien-ipid" [href]="ipidUrl(carte.code)" target="_blank" rel="noopener">
+                    Document d'information (IPID)
+                  </a>
+                </p>
 
-                    <div class="pictogramme-auto" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M5 11l1.5-4.5h11L19 11M5 11H3v3h1m15-3h2v3h-1M5 11h14M7 17a1 1 0 100-2 1 1 0 000 2zm10 0a1 1 0 100-2 1 1 0 000 2z"/>
-                      </svg>
-                    </div>
-
-                    <h2 class="carte-formule__nom serif">{{ carte.nom }}</h2>
-                    <p class="carte-formule__description">{{ carte.description }}</p>
-
-                    <ul class="carte-formule__garanties">
-                      @for (g of carte.garanties; track g) {
-                        <li>{{ g }}</li>
+                @if (exclusionsOuvertes().has(carte.code)) {
+                  <div class="exclusions">
+                    <p class="exclusions__titre">Exclusions spécifiques</p>
+                    <ul class="exclusions__liste">
+                      @for (e of carte.exclusionsSpecifiques; track e) {
+                        <li>{{ e }}</li>
                       }
                     </ul>
-
-                    @if (carte.code !== 'TIERS') {
-                      <div class="carte-formule__franchise">
-                        <span class="carte-formule__franchise-libelle">Franchise&nbsp;</span>
-                        <span class="carte-formule__franchise-valeur">{{ franchisePourFormule(carte.code) }}</span>
-                      </div>
-                    }
-
-                    <div class="carte-formule__prix">
-                      @if (prixPourFormule(carte.code) !== null) {
-                        <strong>{{ formaterPrix(prixPourFormule(carte.code)) }}&nbsp;€</strong>
-                        <span class="carte-formule__unite">{{ unitePrix() }}</span>
-                      } @else {
-                        <span class="texte-discret">Prix non disponible</span>
+                    <p class="exclusions__titre exclusions__titre--commune">Exclusions communes</p>
+                    <ul class="exclusions__liste">
+                      @for (e of EXCLUSIONS_COMMUNES; track e) {
+                        <li>{{ e }}</li>
                       }
-                    </div>
-
-                    <button
-                      type="button"
-                      class="btn-choisir"
-                      [class.btn-choisir--actif]="formuleSelectionnee() === carte.code"
-                      (click)="choisir(carte.code)"
-                      [attr.aria-pressed]="formuleSelectionnee() === carte.code"
-                    >
-                      @if (formuleSelectionnee() === carte.code) { Sélectionnée } @else { Choisir }
-                    </button>
-
-                    <button
-                      type="button"
-                      class="btn-exclusions"
-                      (click)="toggleExclusions(carte.code)"
-                      [attr.aria-expanded]="exclusionsOuvertes().has(carte.code)"
-                    >
-                      {{ exclusionsOuvertes().has(carte.code) ? 'Masquer ce qui n\'est pas couvert' : 'Ce qui n\'est pas couvert' }}
-                    </button>
-
-                    <a class="lien-ipid" [href]="ipidUrl(carte.code)" target="_blank" rel="noopener">
-                      Document d'information (IPID)
-                    </a>
-
-                    @if (exclusionsOuvertes().has(carte.code)) {
-                      <div class="exclusions">
-                        <p class="exclusions__titre">Exclusions spécifiques</p>
-                        <ul class="exclusions__liste">
-                          @for (e of carte.exclusionsSpecifiques; track e) {
-                            <li>{{ e }}</li>
-                          }
-                        </ul>
-                        <p class="exclusions__titre exclusions__titre--commune">Exclusions communes</p>
-                        <ul class="exclusions__liste">
-                          @for (e of EXCLUSIONS_COMMUNES; track e) {
-                            <li>{{ e }}</li>
-                          }
-                        </ul>
-                      </div>
-                    }
-                  </article>
-                }
-              </div>
-              <p class="note-grille">Prix TTC avant options. Devis valable 30 jours.</p>
-            </section>
-
-            <!-- A4 : alerte choix moins couvrant (règle B3) -->
-            @if (alerteChoixMoinsCourant()) {
-              <div class="alerte-choix" role="alert">
-                <p class="alerte-choix__texte">
-                  Vous choisissez une formule <strong>moins couvrante</strong> que la formule conseillée
-                  (<strong>{{ nomFormuleConseille() }}</strong>).
-                  Conformément à notre devoir de conseil, nous vous invitons à confirmer ce choix.
-                </p>
-                @if (!alerteConfirmee()) {
-                  <button type="button" class="btn-confirmer-alerte" (click)="confirmerAlerte()">
-                    Je confirme mon choix
-                  </button>
-                } @else {
-                  <p class="alerte-choix__confirme">✓ Choix confirmé</p>
-                }
-              </div>
-            }
-
-            <!-- A5 : Pourquoi cette recommandation -->
-            @if (svc.recommandation()) {
-              <section class="carte carte--pourquoi" aria-labelledby="titre-pourquoi">
-                <div class="pourquoi-grille">
-                  <div class="pourquoi-colonne">
-                    <h2 id="titre-pourquoi" class="pourquoi-titre">
-                      Pourquoi la formule <span class="rouge">{{ nomFormuleConseille() }}</span> ?
-                    </h2>
-                    @if (svc.recommandation()!.raisons.length > 0) {
-                      <ul class="liste-raisons">
-                        @for (raison of svc.recommandation()!.raisons; track raison) {
-                          <li>{{ raison }}</li>
-                        }
-                      </ul>
-                    }
-                  </div>
-                  <div class="pourquoi-colonne">
-                    <p class="pourquoi-titre">Vos besoins (étape 2)</p>
-                    @if (lignesBesoinsActifs().length > 0) {
-                      <ul class="besoins-actifs__liste">
-                        @for (l of lignesBesoinsActifs(); track l.cle) {
-                          <li class="besoin-ligne">
-                            <span class="besoin-ligne__libelle">{{ l.libelle }}</span>
-                            <span
-                              class="besoin-ligne__statut"
-                              [class.statut--vert]="statutBesoin(l.cle).couleur === 'vert'"
-                              [class.statut--rouge]="statutBesoin(l.cle).couleur === 'rouge'"
-                              [class.statut--orange]="statutBesoin(l.cle).couleur === 'orange'"
-                            >{{ statutBesoin(l.cle).texte }}</span>
-                          </li>
-                        }
-                      </ul>
-                    }
-                    <a class="lien-modifier-besoins" routerLink="/devis-auto/besoins">Modifier mes besoins</a>
-                  </div>
-                </div>
-              </section>
-            }
-
-            <!-- A5b : Options -->
-            <section class="carte" aria-labelledby="titre-options">
-              <h2 id="titre-options" class="carte-sous-titre serif">Options</h2>
-              <p class="options-intro">Ajoutez les options qui vous intéressent. Aucune n'est cochée d'office.</p>
-              <div class="liste-options">
-                @for (opt of OPTIONS; track opt.code) {
-                  <div
-                    class="option-ligne"
-                    [class.option-ligne--inactive]="!optionCompatible(opt.code)"
-                  >
-                    <label class="option-ligne__label" [for]="'opt-' + opt.code">
-                      <input
-                        [id]="'opt-' + opt.code"
-                        type="checkbox"
-                        class="option-ligne__case"
-                        [checked]="optionsChoisies().includes(opt.code)"
-                        [disabled]="!optionCompatible(opt.code)"
-                        (change)="toggleOption(opt.code)"
-                        [attr.aria-describedby]="'desc-opt-' + opt.code"
-                      />
-                      <span class="option-ligne__contenu">
-                        <span class="option-ligne__libelle">
-                          {{ opt.libelle }}
-                          @if (badgeOption(opt.code)) {
-                            <span class="badge-besoin">{{ badgeOption(opt.code) }}</span>
-                          }
-                        </span>
-                        <span [id]="'desc-opt-' + opt.code" class="option-ligne__description">
-                          {{ opt.description }}
-                        </span>
-                      </span>
-                    </label>
-                    <span class="option-ligne__prix">
-                      @if (!optionCompatible(opt.code)) {
-                        <span class="texte-discret">Non disponible en Tiers</span>
-                      } @else if (prixPourOption(opt.code) !== null) {
-                        +&nbsp;{{ formaterPrix(prixPourOption(opt.code)) }}&nbsp;€{{ unitePrix() }}
-                      }
-                    </span>
+                    </ul>
                   </div>
                 }
               </div>
-              @if (messageVehiculeRemplacement()) {
-                <p class="message-info" role="alert">{{ messageVehiculeRemplacement() }}</p>
-              }
-            </section>
+            </article>
+          }
+        </div>
+        <p class="note-grille">Prix TTC avant options. Devis valable 30 jours.</p>
+      </section>
 
-            <!-- A5c : Franchise -->
-            <section class="carte carte--franchise" aria-labelledby="titre-franchise">
-              <h2 id="titre-franchise" class="carte-sous-titre serif">Franchise</h2>
-              @if (formuleSelectionnee() === 'TIERS') {
-                <div class="encart-franchise encart-franchise--tiers">
-                  <p>Pas de franchise : la formule Tiers ne couvre pas les dommages à votre propre véhicule.</p>
-                </div>
+      <!-- Grille 2 colonnes : principale + aside Mon devis -->
+      <div class="grille-devis">
+
+        <!-- COLONNE PRINCIPALE -->
+        <div class="colonne-principale">
+
+          <!-- A4 : alerte choix moins couvrant -->
+          @if (alerteChoixMoinsCourant()) {
+            <div class="alerte-choix" role="alert">
+              <p class="alerte-choix__texte">
+                Vous choisissez une formule <strong>moins couvrante</strong> que la formule conseillée
+                (<strong>{{ nomFormuleConseille() }}</strong>).
+                Conformément à notre devoir de conseil, nous vous invitons à confirmer ce choix.
+              </p>
+              @if (!alerteConfirmee()) {
+                <button type="button" class="btn-charte-secondaire btn-confirmer-alerte" (click)="confirmerAlerte()">
+                  Je confirme mon choix
+                </button>
               } @else {
-                <div class="encart-franchise">
-                  <p>
-                    Franchise pour la formule <strong>{{ nomFormuleSelectionnee() }}</strong> :
-                    <strong class="rouge">{{ franchisePourFormule(formuleSelectionnee()) }}</strong>
+                <p class="alerte-choix__confirme">✓ Choix confirmé</p>
+              }
+            </div>
+          }
+
+          <!-- A5 : Pourquoi / Vos besoins -->
+          @if (svc.recommandation()) {
+            <section class="carte-charte carte--pourquoi" aria-labelledby="titre-pourquoi">
+              <span class="pastille-icone pastille-icone--pourquoi" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"></path>
+                  <path d="M9 18h6"></path>
+                  <path d="M10 22h4"></path>
+                </svg>
+              </span>
+              <div class="pourquoi-grille">
+                <div class="pourquoi-colonne">
+                  <p id="titre-pourquoi" class="pourquoi-titre">
+                    Pourquoi la formule <span class="rouge">{{ nomFormuleConseille() }}</span> ?
                   </p>
-                  <p class="franchise-note">
-                    La franchise est la part restant à votre charge en cas de sinistre indemnisé.
-                    Les catastrophes naturelles reconnues par arrêté font l'objet d'une franchise légale distincte.
-                  </p>
+                  @if (svc.recommandation()!.raisons.length > 0) {
+                    <ul class="liste-raisons">
+                      @for (raison of svc.recommandation()!.raisons; track raison) {
+                        <li>{{ raison }}</li>
+                      }
+                    </ul>
+                  }
+                </div>
+                <div class="pourquoi-colonne">
+                  <p class="pourquoi-titre">Vos besoins (étape 2)</p>
+                  @if (lignesBesoinsActifs().length > 0) {
+                    <ul class="besoins-actifs__liste">
+                      @for (l of lignesBesoinsActifs(); track l.cle) {
+                        <li class="besoin-ligne">
+                          <span class="besoin-ligne__libelle">{{ l.libelle }}</span>
+                          <span
+                            class="besoin-ligne__statut"
+                            [class.statut--vert]="statutBesoin(l.cle).couleur === 'vert'"
+                            [class.statut--rouge]="statutBesoin(l.cle).couleur === 'rouge'"
+                            [class.statut--orange]="statutBesoin(l.cle).couleur === 'orange'"
+                          >{{ statutBesoin(l.cle).texte }}</span>
+                        </li>
+                      }
+                    </ul>
+                  }
+                  <a class="lien-modifier-besoins" routerLink="/devis-auto/besoins">Modifier mes besoins</a>
+                </div>
+              </div>
+            </section>
+          }
+
+          <!-- A5b : Options -->
+          <section class="carte-charte" aria-labelledby="titre-options">
+            <div class="carte-entete">
+              <span class="pastille-icone" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M8 12h8"></path>
+                  <path d="M12 8v8"></path>
+                </svg>
+              </span>
+              <div>
+                <h2 id="titre-options" class="carte-titre-charte">Options</h2>
+                <p class="options-intro">Ajoutez les options qui vous intéressent. Aucune n'est cochée d'office.</p>
+              </div>
+            </div>
+
+            <div class="liste-options">
+              @for (opt of OPTIONS; track opt.code) {
+                <div
+                  class="option-ligne"
+                  [class.option-ligne--inactive]="!optionCompatible(opt.code)"
+                >
+                  <label class="option-ligne__label" [for]="'opt-' + opt.code">
+                    <input
+                      [id]="'opt-' + opt.code"
+                      type="checkbox"
+                      class="option-ligne__case"
+                      [checked]="optionsChoisies().includes(opt.code)"
+                      [disabled]="!optionCompatible(opt.code)"
+                      (change)="toggleOption(opt.code)"
+                      [attr.aria-describedby]="'desc-opt-' + opt.code"
+                    />
+                    <span class="option-ligne__contenu">
+                      <span class="option-ligne__libelle">
+                        {{ opt.libelle }}
+                        @if (badgeOption(opt.code)) {
+                          <span class="badge-besoin">{{ badgeOption(opt.code) }}</span>
+                        }
+                      </span>
+                      <span [id]="'desc-opt-' + opt.code" class="option-ligne__description">
+                        {{ opt.description }}
+                      </span>
+                    </span>
+                  </label>
+                  <span class="option-ligne__prix">
+                    @if (!optionCompatible(opt.code)) {
+                      <span class="texte-discret">Non disponible en Tiers</span>
+                    } @else if (prixPourOption(opt.code) !== null) {
+                      +&nbsp;{{ formaterPrix(prixPourOption(opt.code)) }}&nbsp;€{{ unitePrix() }}
+                    }
+                  </span>
                 </div>
               }
-            </section>
+            </div>
+            @if (messageVehiculeRemplacement()) {
+              <p class="message-info" role="alert">{{ messageVehiculeRemplacement() }}</p>
+            }
+          </section>
 
-            @if (erreurSouscription()) {
-              <div class="alerte-bloquante" role="alert">
-                <p class="alerte-bloquante__texte">{{ erreurSouscription() }}</p>
+          <!-- A5c : Franchise -->
+          <section class="carte-charte carte--franchise" aria-labelledby="titre-franchise">
+            <div class="carte-entete">
+              <span class="pastille-icone" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>
+                  <path d="M12 22V2"></path>
+                </svg>
+              </span>
+              <h2 id="titre-franchise" class="carte-titre-charte">Franchise</h2>
+            </div>
+            @if (formuleSelectionnee() === 'TIERS') {
+              <div class="encart-franchise encart-franchise--tiers">
+                <p>Pas de franchise : la formule Tiers ne couvre pas les dommages à votre propre véhicule.</p>
+              </div>
+            } @else {
+              <div class="encart-franchise">
+                <p>
+                  Franchise pour la formule <strong>{{ nomFormuleSelectionnee() }}</strong> :
+                  <strong class="rouge">{{ franchisePourFormule(formuleSelectionnee()) }}</strong>
+                </p>
+                <p class="franchise-note">
+                  La franchise est la part restant à votre charge en cas de sinistre indemnisé.
+                  Les catastrophes naturelles reconnues par arrêté font l'objet d'une franchise légale distincte.
+                </p>
               </div>
             }
+          </section>
 
-            <!-- A6 : bas de page -->
-            <div class="bas-page">
-              <a class="lien-bas-retour" routerLink="/devis-auto/besoins">← Retour à mes besoins</a>
+          @if (erreurSouscription()) {
+            <div class="alerte-bloquante" role="alert">
+              <p class="alerte-bloquante__texte">{{ erreurSouscription() }}</p>
+            </div>
+          }
+
+          <!-- BARRE D'ACTIONS -->
+          <div class="barre-actions">
+            <a class="btn-charte-secondaire" routerLink="/devis-auto/besoins">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m12 19-7-7 7-7"></path>
+                <path d="M19 12H5"></path>
+              </svg>
+              Retour à mes besoins
+            </a>
+            <button
+              type="button"
+              class="btn-charte-primaire btn-suivant"
+              [disabled]="!peutSouscrire()"
+              (click)="soumettre()"
+            >
+              @if (envoi()) { Enregistrement… } @else { Souscrire cette formule }
+            </button>
+          </div>
+
+        </div><!-- /colonne-principale -->
+
+        <!-- COLONNE DROITE : Mon devis -->
+        <aside class="encart-devis" aria-label="Mon devis">
+          <section class="carte-charte encart-devis__conteneur">
+            <div class="carte-entete">
+              <span class="pastille-icone" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path>
+                  <path d="M14 2v5a1 1 0 0 0 1 1h5"></path>
+                  <path d="M10 9H8"></path>
+                  <path d="M16 13H8"></path>
+                  <path d="M16 17H8"></path>
+                </svg>
+              </span>
+              <h2 class="carte-titre-charte encart-devis__titre serif">Mon devis</h2>
+            </div>
+
+            <div class="encart-devis__ligne encart-devis__ligne--formule">
+              <span>Formule {{ nomFormuleSelectionnee() }}</span>
+              <span class="ligne-prix">
+                @if (prixPourFormule(formuleSelectionnee()) !== null) {
+                  <strong>{{ formaterPrix(prixPourFormule(formuleSelectionnee())) }}&nbsp;€</strong>
+                }
+              </span>
+            </div>
+
+            @for (opt of OPTIONS; track opt.code) {
+              @if (optionsChoisies().includes(opt.code)) {
+                <div class="encart-devis__ligne encart-devis__ligne--option">
+                  <span>{{ opt.libelle }}</span>
+                  <span class="ligne-prix">
+                    @if (prixPourOption(opt.code) !== null) {
+                      +&nbsp;{{ formaterPrix(prixPourOption(opt.code)) }}&nbsp;€
+                    }
+                  </span>
+                </div>
+              }
+            }
+
+            <hr class="separateur-fin" />
+
+            <div class="encart-devis__total">
+              <span class="encart-devis__total-label">Total TTC</span>
+              <div class="encart-devis__prix">
+                <strong>{{ totalFormate() }}&nbsp;€</strong>
+                <span>{{ unitePrix() }}</span>
+              </div>
+            </div>
+
+            <div class="encart-devis__actions">
               <button
                 type="button"
-                class="btn-suivant"
+                class="btn-charte-primaire btn-enregistrer"
                 [disabled]="!peutSouscrire()"
                 (click)="soumettre()"
               >
-                @if (envoi()) { Enregistrement… } @else { Souscrire cette formule }
+                @if (envoi()) { Enregistrement… } @else { Enregistrer mon devis }
               </button>
-            </div>
-
-          </div><!-- /colonne-principale -->
-
-          <!-- COLONNE DROITE : Mon devis -->
-          <aside class="encart-devis" aria-label="Mon devis">
-            <div class="encart-devis__conteneur">
-              <p class="encart-devis__titre serif">Mon devis</p>
-
-              <div class="encart-devis__ligne encart-devis__ligne--formule">
-                <span>Formule {{ nomFormuleSelectionnee() }}</span>
-                <span class="ligne-prix">
-                  @if (prixPourFormule(formuleSelectionnee()) !== null) {
-                    {{ formaterPrix(prixPourFormule(formuleSelectionnee())) }}&nbsp;€
-                  }
-                </span>
-              </div>
-
-              @for (opt of OPTIONS; track opt.code) {
-                @if (optionsChoisies().includes(opt.code)) {
-                  <div class="encart-devis__ligne encart-devis__ligne--option">
-                    <span>{{ opt.libelle }}</span>
-                    <span class="ligne-prix">
-                      @if (prixPourOption(opt.code) !== null) {
-                        +&nbsp;{{ formaterPrix(prixPourOption(opt.code)) }}&nbsp;€
-                      }
-                    </span>
-                  </div>
-                }
+              @if (alerteChoixMoinsCourant() && !alerteConfirmee()) {
+                <p class="note-devis">Confirmez votre choix pour enregistrer.</p>
               }
-
-              <div class="encart-devis__separateur"></div>
-
-              <div class="encart-devis__total">
-                <span class="encart-devis__total-label">Total TTC</span>
-                <div class="encart-devis__prix">
-                  <strong>{{ totalFormate() }}&nbsp;€</strong>
-                  <span>{{ unitePrix() }}</span>
-                </div>
-              </div>
-
-              <div class="encart-devis__actions">
-                <button
-                  type="button"
-                  class="btn-enregistrer"
-                  [disabled]="!peutSouscrire()"
-                  (click)="soumettre()"
-                >
-                  @if (envoi()) { Enregistrement… } @else { Enregistrer mon devis }
-                </button>
-                @if (alerteChoixMoinsCourant() && !alerteConfirmee()) {
-                  <p class="note-devis">Confirmez votre choix pour enregistrer.</p>
-                }
-                <button
-                  type="button"
-                  class="btn-telecharger"
-                  (click)="telechargerDevis()"
-                >
-                  Télécharger mon devis (PDF)
-                </button>
-                <p class="note-devis">Votre devis est valable 30 jours.</p>
-              </div>
+              <button
+                type="button"
+                class="btn-charte-secondaire btn-telecharger"
+                (click)="telechargerDevis()"
+              >
+                Télécharger mon devis (PDF)
+              </button>
+              <p class="note-devis">Votre devis est valable 30 jours.</p>
             </div>
-          </aside>
+          </section>
+        </aside>
 
-        </div><!-- /grille-devis -->
+      </div><!-- /grille-devis -->
 
-      }<!-- /chargement -->
+    }<!-- /chargement -->
 
-    </div>
   </div>
 </main>
+
+<!-- PIED DE PAGE BORDEAUX -->
+<footer class="pied-de-page-bordeaux">
+  <div class="pied-de-page-bordeaux__carte">
+    <span class="pied-de-page-bordeaux__marque">
+      <span class="pied-de-page-bordeaux__logo" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>
+          <path d="m9 12 2 2 4-4"></path>
+        </svg>
+      </span>
+      <span class="pied-de-page-bordeaux__nom">Assur'Easy</span>
+    </span>
+    <nav class="pied-de-page-bordeaux__liens" aria-label="Informations légales">
+      <a href="#" class="pied-de-page-bordeaux__lien">Mentions légales</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Données personnelles</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Cookies</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Accessibilité</a>
+    </nav>
+  </div>
+</footer>

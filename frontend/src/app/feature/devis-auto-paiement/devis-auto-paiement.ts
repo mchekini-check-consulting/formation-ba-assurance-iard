@@ -1,6 +1,7 @@
 import { Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { PaiementAutoInit } from '../../core/model/devis-auto';
+import { BandeauAutoState } from '../../core/service/bandeau-auto-state';
 import { DevisAutoService } from '../../core/service/devis-auto.service';
 import { DemandePaiementAuto, PaiementAutoService } from '../../core/service/paiement-auto.service';
 import { DevisAutoLayout } from '../devis-auto-layout/devis-auto-layout';
@@ -47,6 +48,7 @@ export class DevisAutoPaiement {
   private readonly service = inject(PaiementAutoService);
   private readonly router = inject(Router);
   private readonly page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  protected readonly bandeau = inject(BandeauAutoState);
 
   protected readonly chargement = signal(true);
   protected readonly chargementErreur = signal(false);
@@ -283,6 +285,7 @@ export class DevisAutoPaiement {
       this.envoi.set(false);
       if (res.statut === 'genere') {
         this.devisAuto.enregistrerContrat(res.contrat);
+        window.scrollTo({ top: 0 });
       } else if (res.statut === 'session-expiree') {
         void this.router.navigate(['/connexion'], { queryParams: { retour: '/devis-auto/paiement' } });
       } else if (res.statut === 'refuse') {
