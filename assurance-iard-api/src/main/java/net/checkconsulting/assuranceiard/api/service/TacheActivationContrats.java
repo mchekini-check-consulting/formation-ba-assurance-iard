@@ -32,14 +32,11 @@ public class TacheActivationContrats {
 
     @Scheduled(cron = "0 5 0 * * *", zone = "Europe/Paris")
     @Transactional
-    @LogMetier(action = "Activation des contrats à date d'effet", niveau = Niveau.INFO, niveauEchec = Niveau.ERROR)
-    public void activerContratsEchus() {
+    @LogMetier(action = "Activation des contrats à date d'effet : {resultat|contrat activé|contrats activés}",
+            niveau = Niveau.INFO, niveauEchec = Niveau.ERROR, debugSiVide = true)
+    public int activerContratsEchus() {
         LocalDate aujourd_hui = LocalDate.now(horloge.withZone(FRANCE));
         List<Contrat> aActiver = contratsRepo.enAttenteEffetAvant(aujourd_hui);
-        if (aActiver.isEmpty()) {
-            return;
-        }
-        log.info("layer=service Activation contrats EN_ATTENTE_EFFET : nombre={}, date={}", aActiver.size(), aujourd_hui);
         for (Contrat contrat : aActiver) {
             contrat.setStatut(ACTIF_JUSTIFICATIFS);
             contratsRepo.save(contrat);
@@ -53,5 +50,6 @@ public class TacheActivationContrats {
             ligne.setAuteur("SYSTEME");
             historiqueRepo.save(ligne);
         }
+        return aActiver.size();
     }
 }

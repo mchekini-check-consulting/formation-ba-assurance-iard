@@ -27,8 +27,8 @@ public class ConservationDevisAutoService {
     private final Clock horloge;
 
     @Scheduled(cron = "0 30 3 * * *", zone = "Europe/Paris")
-    @LogMetier(action = "Purge RGPD des devis auto (3 ans)", niveau = Niveau.INFO, niveauEchec = Niveau.ERROR,
-            champs = "resultat")
+    @LogMetier(action = "Purge RGPD des devis auto : {resultat|devis supprimé|devis supprimés} (plus de 3 ans)",
+            niveau = Niveau.INFO, niveauEchec = Niveau.ERROR)
     public int supprimerDevisAutoTropAnciens() {
         return supprimerSansContactDepuis3Ans(horloge.instant());
     }

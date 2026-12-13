@@ -18,10 +18,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.springframework.beans.BeanUtils;
 
 public final class Champs {
+
+    private static final Pattern PLACEHOLDER = Pattern.compile("\\{([^}]+)\\}");
 
     static final String RESULTAT = "resultat";
     static final String TAILLE = "taille";
@@ -119,7 +123,30 @@ public final class Champs {
         for (String champ : logMetier.champs()) {
             erreur(methode, champ).ifPresent(probleme -> erreurs.add(nomMethode + " : " + champ + " : " + probleme));
         }
+        for (String placeholder : placeholders(logMetier.action())) {
+            erreur(methode, placeholder)
+                    .ifPresent(probleme -> erreurs.add(nomMethode + " : {" + placeholder + "} : " + probleme));
+        }
         return erreurs;
+    }
+
+    /**
+     * Chemins {@code {chemin.propriete}} trouvés dans {@link LogMetier#action()}, dans l'ordre. Le chemin peut
+     * être suivi d'un ou deux mots séparés par {@code |} pour gérer l'accord ({@code {resultat.taille|contrat}}
+     * ou {@code {resultat|échéance rattrapée|échéances rattrapées}}) : on ne retient que la partie chemin.
+     */
+    public static List<String> placeholders(String action) {
+        if (action == null || action.isEmpty()) {
+            return List.of();
+        }
+        List<String> trouves = new ArrayList<>();
+        Matcher m = PLACEHOLDER.matcher(action);
+        while (m.find()) {
+            String contenu = m.group(1);
+            int pipe = contenu.indexOf('|');
+            trouves.add(pipe < 0 ? contenu : contenu.substring(0, pipe));
+        }
+        return trouves;
     }
 
     private static Optional<String> erreur(Method methode, String champ) {

@@ -18,8 +18,9 @@ public class TacheRelancesPieces {
     private final RelancesPiecesService service;
 
     @Scheduled(cron = "${assurance.relances-pieces.cron:0 0 7 * * *}", zone = "Europe/Paris")
-    @LogMetier(action = "Relance des pièces manquantes", niveau = Niveau.INFO, niveauEchec = Niveau.ERROR)
-    public void relancer() {
-        service.executer();
+    @LogMetier(action = "Relance des pièces manquantes : {resultat|relance envoyée|relances envoyées}",
+            niveau = Niveau.INFO, niveauEchec = Niveau.ERROR, debugSiVide = true)
+    public int relancer() {
+        return service.executer().relances();
     }
 }

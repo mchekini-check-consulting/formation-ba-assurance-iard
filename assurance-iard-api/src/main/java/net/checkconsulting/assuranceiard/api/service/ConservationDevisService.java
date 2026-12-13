@@ -24,9 +24,11 @@ public class ConservationDevisService {
 
     @Scheduled(cron = "0 30 3 * * *", zone = "Europe/Paris")
     @Transactional
-    @LogMetier(action = "Purge RGPD des devis habitation (3 ans)", niveau = Niveau.INFO, niveauEchec = Niveau.ERROR)
-    public void supprimerDevisTropAnciens() {
+    @LogMetier(
+            action = "Purge RGPD des devis habitation : {resultat|devis supprimé|devis supprimés} (plus de 3 ans)",
+            niveau = Niveau.INFO, niveauEchec = Niveau.ERROR)
+    public int supprimerDevisTropAnciens() {
         Instant limite = horloge.instant().atZone(FRANCE).minusYears(DUREE_CONSERVATION_ANS).toInstant();
-        repository.supprimerHabitationsSansContactDepuis(limite);
+        return repository.supprimerHabitationsSansContactDepuis(limite);
     }
 }

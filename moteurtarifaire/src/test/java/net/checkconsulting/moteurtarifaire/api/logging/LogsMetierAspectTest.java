@@ -157,7 +157,7 @@ class LogsMetierAspectTest {
 
             assertThat(logs.lignes()).singleElement().satisfies(ligne -> {
                 assertThat(ligne.niveau()).isEqualTo("DEBUG");
-                assertThat(ligne.message()).isEqualTo("service call completed");
+                assertThat(ligne.message()).startsWith("service call completed [");
                 assertThat(ligne.mdc()).containsEntry("layer", "service")
                         .containsEntry("method", "TarifService.calculer")
                         .containsEntry("formule", "confort")
@@ -194,7 +194,7 @@ class LogsMetierAspectTest {
 
             Ligne ligne = logs.lignes().getFirst();
             assertThat(ligne.niveau()).isEqualTo("WARN");
-            assertThat(ligne.message()).isEqualTo("service call failed");
+            assertThat(ligne.message()).startsWith("service call failed : échec technique [");
             assertThat(ligne.mdc()).containsEntry("err", "IllegalArgumentException")
                     .containsEntry("formule", "inconnue")
                     .doesNotContainKey("resultat.prix");
@@ -211,10 +211,13 @@ class LogsMetierAspectTest {
             assertThatThrownBy(() -> repository.findFirstByFormule("confort"))
                     .isInstanceOf(IllegalStateException.class);
 
-            assertThat(logs.lignes()).extracting(Ligne::niveau, Ligne::message).containsExactly(
-                    tuple("DEBUG", "db call completed"),
-                    tuple("WARN", "slow db call"),
-                    tuple("WARN", "db call failed"));
+            assertThat(logs.lignes()).hasSize(3);
+            assertThat(logs.lignes().get(0).niveau()).isEqualTo("DEBUG");
+            assertThat(logs.lignes().get(0).message()).startsWith("db call completed [");
+            assertThat(logs.lignes().get(1).niveau()).isEqualTo("WARN");
+            assertThat(logs.lignes().get(1).message()).startsWith("slow db call [");
+            assertThat(logs.lignes().get(2).niveau()).isEqualTo("WARN");
+            assertThat(logs.lignes().get(2).message()).startsWith("db call failed : échec technique [");
             assertThat(logs.lignes().getFirst().mdc()).containsEntry("layer", "db")
                     .containsEntry("method", "TarifRepository.findByFormule")
                     .containsEntry("resultat.taille", "2");
@@ -265,7 +268,7 @@ class LogsMetierAspectTest {
 
             assertThat(logs.lignes()).singleElement().satisfies(ligne -> {
                 assertThat(ligne.niveau()).isEqualTo("DEBUG");
-                assertThat(ligne.message()).isEqualTo("Calcul du tarif mensuel");
+                assertThat(ligne.message()).startsWith("Calcul du tarif mensuel [");
                 assertThat(ligne.mdc()).containsEntry("layer", "service")
                         .containsEntry("method", "TarifService.prixMensuel")
                         .containsEntry("formule", "confort");
@@ -283,10 +286,10 @@ class LogsMetierAspectTest {
 
             assertThat(logs.lignes()).hasSize(2);
             assertThat(logs.lignes().getFirst().niveau()).isEqualTo("INFO");
-            assertThat(logs.lignes().getFirst().message()).isEqualTo("Traitement quotidien");
+            assertThat(logs.lignes().getFirst().message()).startsWith("Traitement quotidien [");
             assertThat(logs.lignes().getFirst().mdc()).containsEntry("resultat.taille", "3");
             assertThat(logs.lignes().get(1).niveau()).isEqualTo("ERROR");
-            assertThat(logs.lignes().get(1).message()).isEqualTo("Traitement quotidien — échec");
+            assertThat(logs.lignes().get(1).message()).startsWith("Traitement quotidien : échec technique [");
         }
     }
 
@@ -301,7 +304,7 @@ class LogsMetierAspectTest {
             assertThat(logs.lignes()).hasSize(2);
             assertThat(logs.lignes().getFirst().niveau()).isEqualTo("INFO");
             assertThat(logs.lignes().get(1).niveau()).isEqualTo("DEBUG");
-            assertThat(logs.lignes().get(1).message()).isEqualTo("Purge horaire");
+            assertThat(logs.lignes().get(1).message()).startsWith("Purge horaire [");
         }
     }
 
@@ -314,7 +317,7 @@ class LogsMetierAspectTest {
 
             assertThat(logs.lignes()).singleElement().satisfies(ligne -> {
                 assertThat(ligne.niveau()).isEqualTo("INFO");
-                assertThat(ligne.message()).isEqualTo("Consultation du tarif confort");
+                assertThat(ligne.message()).startsWith("Consultation du tarif confort [");
                 assertThat(ligne.mdc()).containsEntry("layer", "controller")
                         .containsEntry("route", "/tarifs/default/confort")
                         .containsEntry("status", "200")
@@ -333,7 +336,7 @@ class LogsMetierAspectTest {
 
             assertThat(logs.lignes()).singleElement().satisfies(ligne -> {
                 assertThat(ligne.niveau()).isEqualTo("ERROR");
-                assertThat(ligne.message()).isEqualTo("http request failed");
+                assertThat(ligne.message()).startsWith("http request failed : échec technique [");
                 assertThat(ligne.mdc()).containsEntry("status", "500").containsEntry("route", "/tarifs/erreur");
             });
         }

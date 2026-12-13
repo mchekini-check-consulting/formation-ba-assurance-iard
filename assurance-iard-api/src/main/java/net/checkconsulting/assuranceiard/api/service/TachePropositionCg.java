@@ -18,9 +18,9 @@ public class TachePropositionCg {
     private final PropositionCgService service;
 
     @Scheduled(cron = "${assurance.proposition-cg.cron:0 0 2 * * *}", zone = "Europe/Paris")
-    @LogMetier(action = "Proposition des nouvelles conditions générales", niveau = Niveau.INFO,
-            niveauEchec = Niveau.ERROR)
-    public void executer() {
-        service.executer();
+    @LogMetier(action = "Proposition des nouvelles CG : {resultat|proposition envoyée|propositions envoyées}",
+            niveau = Niveau.INFO, niveauEchec = Niveau.ERROR, debugSiVide = true)
+    public int executer() {
+        return service.executer().proposes();
     }
 }

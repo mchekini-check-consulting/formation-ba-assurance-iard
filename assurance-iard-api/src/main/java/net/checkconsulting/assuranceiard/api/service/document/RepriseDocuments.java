@@ -37,11 +37,10 @@ public class RepriseDocuments {
 
     @Scheduled(fixedDelayString = "${assurance.documents.reprise.intervalle:PT5M}",
             initialDelayString = "${assurance.documents.reprise.delai-initial:PT1M}")
-    @LogMetier(action = "Reprise des documents en arrière-plan", niveau = Niveau.INFO, niveauEchec = Niveau.ERROR)
-    public void planifiee() {
-        if (reglages.reprise().active()) {
-            reprendre();
-        }
+    @LogMetier(action = "Reprise des documents en arrière-plan : {resultat|document repris|documents repris}",
+            niveau = Niveau.INFO, niveauEchec = Niveau.ERROR, debugSiVide = true)
+    public int planifiee() {
+        return reglages.reprise().active() ? reprendre() : 0;
     }
 
     /** Un passage de la reprise ; renvoie le nombre de documents stockés. */

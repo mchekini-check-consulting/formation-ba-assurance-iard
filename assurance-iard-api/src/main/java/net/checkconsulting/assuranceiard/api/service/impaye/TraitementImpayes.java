@@ -38,9 +38,11 @@ public class TraitementImpayes {
     }
 
     @Scheduled(cron = "${assurance.impayes.cron:0 0 3 * * *}", zone = "Europe/Paris")
-    @LogMetier(action = "Traitement quotidien des impayés", niveau = Niveau.INFO, niveauEchec = Niveau.ERROR)
-    public void executerChaqueJour() {
-        executer(LocalDate.ofInstant(horloge.instant(), FRANCE));
+    @LogMetier(action = "Traitement quotidien des impayés : {resultat|impayé traité|impayés traités}",
+            niveau = Niveau.INFO, niveauEchec = Niveau.ERROR)
+    public int executerChaqueJour() {
+        Bilan bilan = executer(LocalDate.ofInstant(horloge.instant(), FRANCE));
+        return bilan.relances + bilan.miseEnDemeure + bilan.suspensions + bilan.resiliations;
     }
 
     public Bilan executer(LocalDate date) {
