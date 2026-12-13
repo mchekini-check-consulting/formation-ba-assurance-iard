@@ -12,7 +12,7 @@ applications:
     # Garder une valeur par ligne, sans commentaire en fin de ligne : Kargo
     # remplace tout jusqu'à la fin de la ligne.
     tag:
-      dev: d6d0a24
+      dev: 9db4c06
       qualif: 81d28e0
       preprod: ""
       prod: ""
@@ -148,7 +148,7 @@ applications:
     type: backend
     image: 205493924920.dkr.ecr.eu-west-3.amazonaws.com/formation-ba-assurance-iard/moteurtarifaire
     tag:
-      dev: d6d0a24
+      dev: 9db4c06
       qualif: f1a0c91
       preprod: ""
       prod: ""
