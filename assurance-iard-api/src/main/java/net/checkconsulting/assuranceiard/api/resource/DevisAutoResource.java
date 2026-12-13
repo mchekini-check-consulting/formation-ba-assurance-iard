@@ -102,7 +102,7 @@ public class DevisAutoResource {
     @AccesPublic
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping
-    @LogMetier(action = "Création d'un devis auto", champs = "resultat.devisAutoId")
+    @LogMetier(action = "Création d'un devis auto : devis n°{resultat.devisAutoId} créé")
     public DevisAutoCreationResponse creerDevis(@Valid @RequestBody DevisAutoCreationRequest demande) {
         return devisAutoCreationService.creer(demande);
     }
@@ -110,7 +110,7 @@ public class DevisAutoResource {
     /** US-29 : enregistre les besoins et retourne la formule conseillée (RG1). */
     @AccesPublic
     @PostMapping("/{id}/besoins")
-    @LogMetier(action = "Enregistrement des besoins auto", champs = "resultat.formuleConseillee")
+    @LogMetier(action = "Enregistrement des besoins auto : devis n°{id}")
     public BesoinsAutoReponse enregistrerBesoins(
             @PathVariable Long id,
             @Valid @RequestBody BesoinsAutoRequest demande) {
@@ -128,7 +128,7 @@ public class DevisAutoResource {
     /** US-29 étape 3 : enregistre la formule et les options choisies. */
     @AccesPublic
     @PutMapping("/{id}/formule")
-    @LogMetier(action = "Choix de la formule auto", champs = "resultat.formuleChoisie")
+    @LogMetier(action = "Choix de la formule auto : {resultat.formuleChoisie} – devis n°{id}")
     public FormuleAutoResponse choisirFormule(
             @PathVariable Long id,
             @Valid @RequestBody FormuleAutoRequest demande) {
@@ -141,7 +141,7 @@ public class DevisAutoResource {
      */
     @AccesPublic
     @GetMapping("/{id}/pdf/{token}")
-    @LogMetier(action = "Téléchargement du devis auto (PDF)")
+    @LogMetier(action = "Téléchargement du devis auto (PDF) : devis n°{id}")
     public ResponseEntity<byte[]> telechargerPdf(@PathVariable Long id, @PathVariable UUID token) {
         devisAutoCreationService.verifierTokenPdf(id, token);
         Document doc = documentsGeneresService.generer(

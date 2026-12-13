@@ -50,22 +50,25 @@ public class TraitementPrelevements {
     /** AC6 : à la mise en ligne (et à chaque démarrage, sans effet ensuite), sans prélèvement ni e-mail. */
     @EventListener(ApplicationReadyEvent.class)
     @SuppressWarnings("PMD.AvoidCatchingGenericException")
-    @LogMetier(action = "Rattrapage des échéances au démarrage", niveau = Niveau.INFO, niveauEchec = Niveau.ERROR)
-    public void rattraperAuDemarrage() {
+    @LogMetier(action = "Rattrapage des échéances au démarrage : "
+            + "{resultat|échéance rattrapée|échéances rattrapées}",
+            niveau = Niveau.INFO, niveauEchec = Niveau.ERROR)
+    public int rattraperAuDemarrage() {
         try {
             Bilan bilan = new Bilan();
             rattraper(bilan);
-            log.info("layer=service Rattrapage des échéances : contrats={}, annuelsIgnores={}, erreurs={}",
-                    bilan.rattrapes, bilan.annuelsIgnores, bilan.erreurs);
+            return bilan.rattrapes;
         } catch (RuntimeException erreur) {
             log.error("layer=service Rattrapage des échéances non abouti ({})", erreur.getClass().getSimpleName());
+            return 0;
         }
     }
 
     @Scheduled(cron = "${assurance.prelevements.cron:0 0 8 * * *}", zone = "Europe/Paris")
-    @LogMetier(action = "Traitement quotidien des prélèvements", niveau = Niveau.INFO, niveauEchec = Niveau.ERROR)
-    public void executerChaqueJour() {
-        executer();
+    @LogMetier(action = "Traitement quotidien des prélèvements : {resultat|prélèvement traité|prélèvements traités}",
+            niveau = Niveau.INFO, niveauEchec = Niveau.ERROR)
+    public int executerChaqueJour() {
+        return executer().traitees;
     }
 
     public Bilan executer() {

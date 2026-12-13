@@ -55,7 +55,7 @@ public class ContratResource {
     /** US-04, AC1 / US-18 : les contrats habitation et auto du client connecté, et seulement les siens. */
     @GetMapping("/contrats")
     @Acces(rubrique = Rubrique.CONTRATS, droit = Droit.CONSULTER)
-    @LogMetier(action = "Consultation de mes contrats", champs = {"resultat.taille"})
+    @LogMetier(action = "Consultation de mes contrats : {resultat.taille|contrat}")
     public List<ContratResumeResponse> lister(
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         return espaceClientService.contrats(authorization);
@@ -65,8 +65,7 @@ public class ContratResource {
     @GetMapping("/contrats/{numero}")
     @Acces(rubrique = Rubrique.CONTRATS, droit = Droit.CONSULTER,
             ressource = TypeRessource.CONTRAT_NUMERO, identifiant = "numero")
-    @LogMetier(action = "Consultation de la fiche contrat",
-            champs = {"resultat.produit", "resultat.statut"})
+    @LogMetier(action = "Consultation de la fiche contrat : contrat n°{numero}")
     public FicheContratResponse fiche(@PathVariable String numero) {
         return espaceClientService.fiche(numero);
     }
@@ -80,8 +79,7 @@ public class ContratResource {
     @PostMapping("/contrats/{numero}/conditions-particulieres")
     @Acces(rubrique = Rubrique.DOCUMENTS, droit = Droit.CREER,
             ressource = TypeRessource.CONTRAT_NUMERO, identifiant = "numero")
-    @LogMetier(action = "Régénération des conditions particulières",
-            champs = {"resultat.version", "resultat.disponible"})
+    @LogMetier(action = "Régénération des conditions particulières : contrat n°{numero}")
     public RegenerationResponse regenerer(@PathVariable String numero) {
         return regenerationService.regenererALaDemandeDuClient(numero);
     }
@@ -95,8 +93,7 @@ public class ContratResource {
     @PostMapping("/contrats/{numero}/factures")
     @Acces(rubrique = Rubrique.DOCUMENTS, droit = Droit.CREER,
             ressource = TypeRessource.CONTRAT_NUMERO, identifiant = "numero")
-    @LogMetier(action = "Génération d'une facture",
-            champs = {"demande.periode", "resultat.existante", "resultat.disponible"})
+    @LogMetier(action = "Génération d'une facture : contrat n°{numero}")
     public FactureGenereeResponse genererFacture(@PathVariable String numero,
             @Valid @RequestBody DemandeFactureRequest demande) {
         return factureService.generer(numero, demande);
@@ -105,7 +102,7 @@ public class ContratResource {
     @GetMapping("/devis/contrat/{referenceDevis}")
     @Acces(rubrique = Rubrique.CONTRATS, droit = Droit.CONSULTER,
             ressource = TypeRessource.CONTRAT, identifiant = "referenceDevis")
-    @LogMetier(action = "Chargement du contrat pour signature", champs = {"resultat.statut"})
+    @LogMetier(action = "Chargement du contrat pour signature : devis n°{referenceDevis}")
     public ContratResponse obtenir(
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID referenceDevis) {
@@ -115,7 +112,7 @@ public class ContratResource {
     @PostMapping("/devis/contrat/{referenceDevis}/signature/code")
     @Acces(rubrique = Rubrique.SOUSCRIPTION, droit = Droit.CREER,
             ressource = TypeRessource.CONTRAT, identifiant = "referenceDevis")
-    @LogMetier(action = "Envoi du code de signature habitation")
+    @LogMetier(action = "Envoi du code de signature habitation : devis n°{referenceDevis}")
     public EnvoyerCodeSignatureResponse envoyerCode(
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID referenceDevis) {
@@ -125,7 +122,7 @@ public class ContratResource {
     @PostMapping("/devis/contrat/{referenceDevis}/signature/code/renvoyer")
     @Acces(rubrique = Rubrique.SOUSCRIPTION, droit = Droit.CREER,
             ressource = TypeRessource.CONTRAT, identifiant = "referenceDevis")
-    @LogMetier(action = "Renvoi du code de signature habitation")
+    @LogMetier(action = "Renvoi du code de signature habitation : devis n°{referenceDevis}")
     public EnvoyerCodeSignatureResponse renvoyerCode(
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID referenceDevis) {
@@ -140,8 +137,7 @@ public class ContratResource {
     @PostMapping("/contrats/{numero}/accepter-conditions-generales")
     @Acces(rubrique = Rubrique.CONTRATS, droit = Droit.MODIFIER,
             ressource = TypeRessource.CONTRAT_NUMERO, identifiant = "numero")
-    @LogMetier(action = "Acceptation des nouvelles conditions générales",
-            champs = {"resultat.version", "resultat.disponible"})
+    @LogMetier(action = "Acceptation des nouvelles CG : contrat n°{numero}")
     public RegenerationResponse accepterConditionsGenerales(@PathVariable String numero) {
         return propositionCgService.accepter(numero);
     }
@@ -149,7 +145,7 @@ public class ContratResource {
     @PostMapping("/devis/contrat/{referenceDevis}/signature")
     @Acces(rubrique = Rubrique.SOUSCRIPTION, droit = Droit.CREER,
             ressource = TypeRessource.CONTRAT, identifiant = "referenceDevis")
-    @LogMetier(action = "Signature du contrat habitation", champs = {"resultat.statut"})
+    @LogMetier(action = "Signature du contrat habitation : devis n°{referenceDevis} signé")
     public ContratResponse signer(
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID referenceDevis,

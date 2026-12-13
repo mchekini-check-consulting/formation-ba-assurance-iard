@@ -3,8 +3,11 @@ package net.checkconsulting.assuranceiard.api.logging;
 import java.lang.reflect.Method;
 import java.time.Duration;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -29,6 +32,7 @@ public class LogsMetierAspect {
     static final String ATTRIBUT_ACTION = LogsMetierAspect.class.getName() + ".action";
     static final String ATTRIBUT_NIVEAU = LogsMetierAspect.class.getName() + ".niveau";
     static final String ATTRIBUT_NIVEAU_ECHEC = LogsMetierAspect.class.getName() + ".niveauEchec";
+    static final String ATTRIBUT_ERREUR = LogsMetierAspect.class.getName() + ".erreur";
 
     private static final Logger log = LoggerFactory.getLogger(LogsMetierAspect.class);
 
@@ -55,15 +59,16 @@ public class LogsMetierAspect {
         long debut = System.nanoTime();
         try {
             Object resultat = point.proceed();
-            Execution exec = new Execution(debut, null,
-                    Champs.extraire(champs, methode, point.getArgs(), resultat, true),
-                    debugSiVide && estVide(resultat));
-            ecrire(couche, nom, action, niveau, niveauEchec, exec);
+            Map<String, String> valeursMdc = Champs.extraire(champs, methode, point.getArgs(), resultat, true);
+            String actionResolue = resoudrePlaceholders(action, methode, point.getArgs(), resultat, true, nom);
+            Execution exec = new Execution(debut, null, valeursMdc, debugSiVide && estVide(resultat));
+            ecrire(couche, nom, actionResolue, niveau, niveauEchec, exec);
             return resultat;
         } catch (Throwable erreur) {
-            Execution exec = new Execution(debut, erreur,
-                    Champs.extraire(champs, methode, point.getArgs(), null, false), false);
-            ecrire(couche, nom, action, niveau, niveauEchec, exec);
+            Map<String, String> valeursMdc = Champs.extraire(champs, methode, point.getArgs(), null, false);
+            String actionResolue = resoudrePlaceholders(action, methode, point.getArgs(), null, false, nom);
+            Execution exec = new Execution(debut, erreur, valeursMdc, false);
+            ecrire(couche, nom, actionResolue, niveau, niveauEchec, exec);
             throw erreur;
         }
     }
@@ -78,14 +83,27 @@ public class LogsMetierAspect {
 
     private Object confierAuControleur(ProceedingJoinPoint point, Method methode, String[] champs, String action,
             Niveau niveau, Niveau niveauEchec) throws Throwable {
-        memoriserMetadonnees(action, niveau, niveauEchec);
+        memoriserMetadonnees("", niveau, niveauEchec);
+        String nom = methode.getDeclaringClass().getSimpleName() + "." + methode.getName();
         try {
             Object resultat = point.proceed();
             memoriserChamps(Champs.extraire(champs, methode, point.getArgs(), resultat, true));
+            String actionResolue = resoudrePlaceholders(action, methode, point.getArgs(), resultat, true, nom);
+            memoriserMetadonnees(actionResolue, niveau, niveauEchec);
             return resultat;
         } catch (Throwable erreur) {
             memoriserChamps(Champs.extraire(champs, methode, point.getArgs(), null, false));
+            String actionResolue = resoudrePlaceholders(action, methode, point.getArgs(), null, false, nom);
+            memoriserMetadonnees(actionResolue, niveau, niveauEchec);
+            memoriserErreur(erreur);
             throw erreur;
+        }
+    }
+
+    private static void memoriserErreur(Throwable erreur) {
+        RequestAttributes requete = RequestContextHolder.getRequestAttributes();
+        if (requete != null) {
+            requete.setAttribute(ATTRIBUT_ERREUR, erreur, RequestAttributes.SCOPE_REQUEST);
         }
     }
 
@@ -108,6 +126,66 @@ public class LogsMetierAspect {
         requete.setAttribute(ATTRIBUT_NIVEAU_ECHEC, niveauEchec, RequestAttributes.SCOPE_REQUEST);
     }
 
+    private static final Pattern PATTERN_PLACEHOLDER = Pattern.compile("\\{([^}]+)\\}");
+
+    /**
+     * Remplace les {@code {chemin}} de {@link LogMetier#action()} par la valeur extraite. Accord au pluriel géré
+     * via la syntaxe {@code {chemin|singulier}} (ajoute un {@code s} au-delà de 1) ou
+     * {@code {chemin|singulier|pluriel}} (formes explicites). Chemin introuvable à l'exécution → {@code ?} dans le
+     * msg + une ligne DEBUG de diagnostic (nom du champ et méthode).
+     */
+    private static String resoudrePlaceholders(String action, Method methode, Object[] args, Object resultat,
+            boolean avecResultat, String nomMethode) {
+        if (action.isEmpty()) {
+            return action;
+        }
+        List<String> chemins = Champs.placeholders(action);
+        if (chemins.isEmpty()) {
+            return action;
+        }
+        Map<String, String> valeurs = Champs.extraire(chemins.toArray(String[]::new), methode, args, resultat,
+                avecResultat);
+        Matcher m = PATTERN_PLACEHOLDER.matcher(action);
+        StringBuilder sb = new StringBuilder();
+        while (m.find()) {
+            String contenu = m.group(1);
+            int pipe = contenu.indexOf('|');
+            String chemin = pipe < 0 ? contenu : contenu.substring(0, pipe);
+            String valeur = valeurs.get(chemin);
+            if (valeur == null) {
+                log.debug("Placeholder non résolu dans @LogMetier.action : champ={} methode={}", chemin, nomMethode);
+                valeur = "?";
+            }
+            m.appendReplacement(sb,
+                    Matcher.quoteReplacement(appliquerAccord(valeur, pipe < 0 ? "" : contenu.substring(pipe + 1))));
+        }
+        m.appendTail(sb);
+        return sb.toString();
+    }
+
+    private static String appliquerAccord(String valeur, String formes) {
+        if (formes.isEmpty()) {
+            return valeur;
+        }
+        String[] parts = formes.split("\\|", 2);
+        String singulier = parts[0];
+        String pluriel = parts.length > 1 ? parts[1] : singulierAuPluriel(singulier);
+        long nb;
+        try {
+            nb = Long.parseLong(valeur);
+        } catch (NumberFormatException e) {
+            return valeur + " " + pluriel;
+        }
+        return valeur + " " + (nb <= 1 && nb >= -1 ? singulier : pluriel);
+    }
+
+    private static String singulierAuPluriel(String mot) {
+        if (mot.isEmpty() || mot.endsWith("s") || mot.endsWith("x") || mot.endsWith("z")) {
+            return mot;
+        }
+        return mot + "s";
+    }
+
     private void ecrire(String couche, String nom, String action, Niveau niveau, Niveau niveauEchec, Execution exec) {
         long dureeMs = Duration.ofNanos(System.nanoTime() - exec.debut()).toMillis();
         ContexteMdc contexte = ContexteMdc.ouvrir()
@@ -118,18 +196,32 @@ public class LogsMetierAspect {
         if (exec.erreur() != null) {
             contexte.avec("err", exec.erreur().getClass().getSimpleName());
         }
+        String suffixe = " [" + nom + "]";
         try (contexte) {
             if (exec.erreur() != null) {
-                ecrireAu(resoudre(niveauEchec, Niveau.WARN),
-                        action.isEmpty() ? couche + " call failed" : action + " — échec");
+                String raison = RaisonsMetier.pour(exec.erreur(), 500);
+                ecrireAu(resoudre(niveauEchec, Niveau.WARN), messageEchec(action, couche, raison) + suffixe);
             } else if ("db".equals(couche) && dureeMs >= seuilDbLentMs) {
-                log.warn(action.isEmpty() ? "slow db call" : action + " — lent");
+                log.warn((action.isEmpty() ? "slow db call" : prefixAction(action) + " : lent") + suffixe);
             } else {
                 Niveau defautSucces = "controller".equals(couche) ? Niveau.INFO : Niveau.DEBUG;
                 Niveau niveauReel = exec.resultatVide() ? Niveau.DEBUG : resoudre(niveau, defautSucces);
-                ecrireAu(niveauReel, action.isEmpty() ? couche + " call completed" : action);
+                ecrireAu(niveauReel, (action.isEmpty() ? couche + " call completed" : action) + suffixe);
             }
         }
+    }
+
+    static String prefixAction(String action) {
+        if (action == null || action.isEmpty()) {
+            return "";
+        }
+        int sep = action.indexOf(':');
+        return sep < 0 ? action.trim() : action.substring(0, sep).trim();
+    }
+
+    private static String messageEchec(String action, String couche, String raison) {
+        String prefix = prefixAction(action);
+        return prefix.isEmpty() ? couche + " call failed : " + raison : prefix + " : " + raison;
     }
 
     private static Niveau resoudre(Niveau niveau, Niveau defaut) {

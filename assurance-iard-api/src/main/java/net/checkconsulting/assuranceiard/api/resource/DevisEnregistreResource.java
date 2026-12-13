@@ -48,7 +48,7 @@ public class DevisEnregistreResource {
 
     @GetMapping("/devis/enregistres")
     @Acces(rubrique = Rubrique.DEVIS, droit = Droit.CONSULTER)
-    @LogMetier(action = "Consultation de mes devis habitation", champs = {"resultat.taille"})
+    @LogMetier(action = "Consultation de mes devis habitation : {resultat.taille|devis}")
     public List<DevisEnregistreResponse> lister(
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         return service.lister(authorization);

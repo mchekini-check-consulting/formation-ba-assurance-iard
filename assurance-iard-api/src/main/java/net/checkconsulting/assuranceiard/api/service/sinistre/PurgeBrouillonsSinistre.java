@@ -25,8 +25,8 @@ public class PurgeBrouillonsSinistre {
     @Scheduled(fixedDelayString = "${assurance.sinistres.purge.intervalle:PT1H}",
             initialDelayString = "${assurance.sinistres.purge.delai-initial:PT2M}")
     @Transactional
-    @LogMetier(action = "Purge des brouillons de sinistre expirés", niveau = Niveau.INFO,
-            niveauEchec = Niveau.ERROR, debugSiVide = true, champs = "resultat")
+    @LogMetier(action = "Purge des brouillons de sinistre : {resultat|brouillon supprimé|brouillons supprimés}",
+            niveau = Niveau.INFO, niveauEchec = Niveau.ERROR, debugSiVide = true)
     public int purger() {
         int supprimes = purge.supprimerExpires(horloge.instant());
         if (supprimes > 0) {
