@@ -14,6 +14,7 @@ import {
   normaliserTelephone,
   saisieAutoVide,
 } from '../../core/model/informations-auto';
+import { BandeauAutoState } from '../../core/service/bandeau-auto-state';
 import { DevisAutoService } from '../../core/service/devis-auto.service';
 import { InformationsAutoService, ResultatInformationsAuto } from '../../core/service/informations-auto.service';
 import { DevisAutoLayout } from '../devis-auto-layout/devis-auto-layout';
@@ -48,6 +49,7 @@ export class DevisAutoInformations {
   private readonly service = inject(InformationsAutoService);
   private readonly router = inject(Router);
   private readonly page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  protected readonly bandeau = inject(BandeauAutoState);
 
   private readonly tentative = signal(false);
 

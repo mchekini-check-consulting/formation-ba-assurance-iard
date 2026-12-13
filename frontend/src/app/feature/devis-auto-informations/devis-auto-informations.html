@@ -1,269 +1,355 @@
-<iard-devis-auto-layout sousEtape="4"></iard-devis-auto-layout>
+<iard-devis-auto-layout sousEtape="4">
+  <span iardTitreEcran>Mes informations</span>
+  <span iardMention><span class="asterisque">*</span> Champs obligatoires</span>
+  <ng-container iardAriane>
+    <a routerLink="/devis-auto/formule" class="bandeau__ariane-lien">Ma formule</a>
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+    <span class="bandeau__ariane-courant">Mes informations</span>
+  </ng-container>
+
+  @if (formuleEncart()) {
+    @if (!bandeau.compact()) {
+      <div iardCotisation class="bandeau__cotisation">
+        <span class="bandeau__cotisation-pastille" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>
+            <path d="m9 12 2 2 4-4"></path>
+          </svg>
+        </span>
+        <div class="bandeau__cotisation-corps">
+          <p class="bandeau__cotisation-titre">Votre cotisation</p>
+          <p class="bandeau__cotisation-montant">{{ formaterPrix(formuleEncart()!.prixMensuelTtc) }}&nbsp;€<span>&nbsp;/ mois</span></p>
+          <p class="bandeau__cotisation-mention">options comprises</p>
+        </div>
+      </div>
+    }
+  }
+</iard-devis-auto-layout>
 
 <main id="contenu" class="fond-beige">
   <div class="conteneur">
-    <div class="contenu-etape">
 
-      <div class="titre-zone">
-        <h1 class="titre-page serif">Mes informations</h1>
-        <p class="sous-titre-page">Pour établir votre contrat à votre nom, sans envoi par courrier.</p>
-        <p class="note-champs"><span class="asterisque">*</span> Champs obligatoires</p>
-      </div>
+    <!-- Titre + sous-titre accessibilité -->
+    <div class="titre-zone sr-only">
+      <h1 class="titre-page serif">Mes informations</h1>
+      <p class="sous-titre-page">Pour établir votre contrat à votre nom, sans envoi par courrier.</p>
+      <p class="note-champs"><span class="asterisque">*</span> Champs obligatoires</p>
+    </div>
 
-      <div class="grille-devis">
+    <div class="grille-devis">
 
-        <div class="colonne-principale">
-          <form class="formulaire" novalidate aria-label="Mes informations personnelles" (submit)="continuer($event)">
+      <div class="colonne-principale">
+        <form class="formulaire" novalidate aria-label="Mes informations personnelles" (submit)="continuer($event)">
 
-            <section class="carte" aria-labelledby="titre-identite">
-              <h2 id="titre-identite" class="carte__titre">Mon identit&#233;</h2>
+          <!-- ═══ CARTE : MON IDENTITÉ ═══ -->
+          <section class="carte-charte" aria-labelledby="titre-identite">
+            <div class="carte-entete">
+              <span class="pastille-icone" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="8" r="5"></circle>
+                  <path d="M20 21a8 8 0 0 0-16 0"></path>
+                </svg>
+              </span>
+              <h2 id="titre-identite" class="carte-titre-charte">Mon identit&#233;</h2>
+            </div>
 
+            <!-- Civilité -->
+            <div class="champ">
+              <span id="libelle-civilite" class="libelle-charte">Civilit&#233; <span class="asterisque">*</span></span>
+              <div class="choix choix--moitie" role="group" aria-labelledby="libelle-civilite">
+                <button
+                  id="civilite"
+                  type="button"
+                  class="choix__option"
+                  [class.choix__option--actif]="saisie().civilite === 'madame'"
+                  [attr.aria-pressed]="saisie().civilite === 'madame'"
+                  (click)="choisirCivilite('madame')"
+                >
+                  Madame
+                </button>
+                <button
+                  type="button"
+                  class="choix__option"
+                  [class.choix__option--actif]="saisie().civilite === 'monsieur'"
+                  [attr.aria-pressed]="saisie().civilite === 'monsieur'"
+                  (click)="choisirCivilite('monsieur')"
+                >
+                  Monsieur
+                </button>
+              </div>
+              @if (erreur('civilite'); as message) {
+                <p class="erreur" role="alert">{{ message }}</p>
+              }
+            </div>
+
+            <!-- Grille 3 cols : nom, prénom, date naissance -->
+            <div class="champ-grille champ-grille--3">
               <div class="champ">
-                <span id="libelle-civilite" class="libelle">Civilit&#233; <span class="asterisque">*</span></span>
-                <div class="choix choix--moitie" role="group" aria-labelledby="libelle-civilite">
-                  <button
-                    id="civilite"
-                    type="button"
-                    class="choix__option"
-                    [class.choix__option--actif]="saisie().civilite === 'madame'"
-                    [attr.aria-pressed]="saisie().civilite === 'madame'"
-                    (click)="choisirCivilite('madame')"
-                  >
-                    Madame
-                  </button>
-                  <button
-                    type="button"
-                    class="choix__option"
-                    [class.choix__option--actif]="saisie().civilite === 'monsieur'"
-                    [attr.aria-pressed]="saisie().civilite === 'monsieur'"
-                    (click)="choisirCivilite('monsieur')"
-                  >
-                    Monsieur
-                  </button>
-                </div>
-                @if (erreur('civilite'); as message) {
-                  <p class="erreur" role="alert">{{ message }}</p>
-                }
-              </div>
-
-              <div class="champ-grille champ-grille--3">
-                <div class="champ">
-                  <label class="libelle" for="nom">Nom <span class="asterisque">*</span></label>
-                  <input
-                    id="nom"
-                    class="saisie"
-                    type="text"
-                    autocomplete="family-name"
-                    maxlength="100"
-                    [class.saisie--erreur]="erreur('nom')"
-                    [attr.aria-invalid]="erreur('nom') ? true : null"
-                    [attr.aria-describedby]="erreur('nom') ? 'erreur-nom' : null"
-                    [value]="saisie().nom"
-                    (input)="saisirTexte('nom', $event)"
-                  />
-                  @if (erreur('nom'); as message) {
-                    <p id="erreur-nom" class="erreur" role="alert">{{ message }}</p>
-                  }
-                </div>
-
-                <div class="champ">
-                  <label class="libelle" for="prenom">Pr&#233;nom <span class="asterisque">*</span></label>
-                  <input
-                    id="prenom"
-                    class="saisie"
-                    type="text"
-                    autocomplete="given-name"
-                    maxlength="100"
-                    [class.saisie--erreur]="erreur('prenom')"
-                    [attr.aria-invalid]="erreur('prenom') ? true : null"
-                    [attr.aria-describedby]="erreur('prenom') ? 'erreur-prenom' : null"
-                    [value]="saisie().prenom"
-                    (input)="saisirTexte('prenom', $event)"
-                  />
-                  @if (erreur('prenom'); as message) {
-                    <p id="erreur-prenom" class="erreur" role="alert">{{ message }}</p>
-                  }
-                </div>
-
-                <div class="champ">
-                  <label class="libelle" for="date-naissance">Date de naissance <span class="asterisque">*</span></label>
-                  <p id="aide-date" class="aide">Au format JJ/MM/AAAA</p>
-                  <input
-                    id="date-naissance"
-                    class="saisie"
-                    type="text"
-                    inputmode="numeric"
-                    autocomplete="bday"
-                    maxlength="10"
-                    placeholder="JJ/MM/AAAA"
-                    [class.saisie--erreur]="erreur('date-naissance')"
-                    [attr.aria-invalid]="erreur('date-naissance') ? true : null"
-                    [attr.aria-describedby]="erreur('date-naissance') ? 'aide-date erreur-date-naissance' : 'aide-date'"
-                    [value]="saisie().dateNaissance"
-                    (input)="saisirDate($event)"
-                  />
-                  @if (erreur('date-naissance'); as message) {
-                    <p id="erreur-date-naissance" class="erreur" role="alert">{{ message }}</p>
-                  }
-                </div>
-              </div>
-
-              <div class="champ champ--etroit">
-                <label class="libelle" for="telephone">T&#233;l&#233;phone mobile <span class="asterisque">*</span></label>
-                <p id="aide-telephone" class="aide">06 ou 07, 10 chiffres</p>
+                <label class="libelle-charte" for="nom">Nom <span class="asterisque">*</span></label>
                 <input
-                  id="telephone"
-                  class="saisie"
-                  type="tel"
-                  inputmode="tel"
-                  autocomplete="tel-national"
-                  maxlength="14"
-                  placeholder="06 12 34 56 78"
-                  [class.saisie--erreur]="erreur('telephone')"
-                  [attr.aria-invalid]="erreur('telephone') ? true : null"
-                  [attr.aria-describedby]="erreur('telephone') ? 'aide-telephone erreur-telephone' : 'aide-telephone'"
-                  [value]="telephoneAffichage()"
-                  (input)="saisirTelephone($event)"
-                />
-                @if (erreur('telephone'); as message) {
-                  <p id="erreur-telephone" class="erreur" role="alert">{{ message }}</p>
-                }
-              </div>
-
-              <div class="champ">
-                <label class="libelle" for="adresse">Adresse <span class="asterisque">*</span></label>
-                <input
-                  id="adresse"
-                  class="saisie"
+                  id="nom"
+                  class="saisie-charte"
                   type="text"
-                  autocomplete="street-address"
-                  maxlength="255"
-                  placeholder="Ex. 12 rue de la Paix"
-                  [class.saisie--erreur]="erreur('adresse')"
-                  [attr.aria-invalid]="erreur('adresse') ? true : null"
-                  [attr.aria-describedby]="erreur('adresse') ? 'erreur-adresse' : null"
-                  [value]="saisie().adresse"
-                  (input)="saisirTexte('adresse', $event)"
+                  autocomplete="family-name"
+                  maxlength="100"
+                  [class.saisie-charte--erreur]="erreur('nom')"
+                  [attr.aria-invalid]="erreur('nom') ? true : null"
+                  [attr.aria-describedby]="erreur('nom') ? 'erreur-nom' : null"
+                  [value]="saisie().nom"
+                  (input)="saisirTexte('nom', $event)"
                 />
-                @if (erreur('adresse'); as message) {
-                  <p id="erreur-adresse" class="erreur" role="alert">{{ message }}</p>
+                @if (erreur('nom'); as message) {
+                  <p id="erreur-nom" class="erreur" role="alert">{{ message }}</p>
                 }
               </div>
 
-              <div class="champ-grille">
-                <div class="champ">
-                  <label class="libelle" for="code-postal">Code postal <span class="asterisque">*</span></label>
-                  <input
-                    id="code-postal"
-                    class="saisie"
-                    type="text"
-                    inputmode="numeric"
-                    autocomplete="postal-code"
-                    maxlength="5"
-                    [class.saisie--erreur]="erreur('code-postal')"
-                    [attr.aria-invalid]="erreur('code-postal') ? true : null"
-                    [attr.aria-describedby]="erreur('code-postal') ? 'erreur-code-postal' : null"
-                    [value]="saisie().codePostal"
-                    (input)="saisirTexte('codePostal', $event)"
-                  />
-                  @if (erreur('code-postal'); as message) {
-                    <p id="erreur-code-postal" class="erreur" role="alert">{{ message }}</p>
-                  }
-                </div>
-
-                <div class="champ">
-                  <label class="libelle" for="ville">Ville <span class="asterisque">*</span></label>
-                  <input
-                    id="ville"
-                    class="saisie"
-                    type="text"
-                    autocomplete="address-level2"
-                    maxlength="100"
-                    [class.saisie--erreur]="erreur('ville')"
-                    [attr.aria-invalid]="erreur('ville') ? true : null"
-                    [attr.aria-describedby]="erreur('ville') ? 'erreur-ville' : null"
-                    [value]="saisie().ville"
-                    (input)="saisirTexte('ville', $event)"
-                  />
-                  @if (erreur('ville'); as message) {
-                    <p id="erreur-ville" class="erreur" role="alert">{{ message }}</p>
-                  }
-                </div>
+              <div class="champ">
+                <label class="libelle-charte" for="prenom">Pr&#233;nom <span class="asterisque">*</span></label>
+                <input
+                  id="prenom"
+                  class="saisie-charte"
+                  type="text"
+                  autocomplete="given-name"
+                  maxlength="100"
+                  [class.saisie-charte--erreur]="erreur('prenom')"
+                  [attr.aria-invalid]="erreur('prenom') ? true : null"
+                  [attr.aria-describedby]="erreur('prenom') ? 'erreur-prenom' : null"
+                  [value]="saisie().prenom"
+                  (input)="saisirTexte('prenom', $event)"
+                />
+                @if (erreur('prenom'); as message) {
+                  <p id="erreur-prenom" class="erreur" role="alert">{{ message }}</p>
+                }
               </div>
 
-            </section>
+              <div class="champ">
+                <label class="libelle-charte" for="date-naissance">Date de naissance <span class="asterisque">*</span></label>
+                <input
+                  id="date-naissance"
+                  class="saisie-charte"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="bday"
+                  maxlength="10"
+                  placeholder="JJ/MM/AAAA"
+                  [class.saisie-charte--erreur]="erreur('date-naissance')"
+                  [attr.aria-invalid]="erreur('date-naissance') ? true : null"
+                  [attr.aria-describedby]="erreur('date-naissance') ? 'aide-date erreur-date-naissance' : 'aide-date'"
+                  [value]="saisie().dateNaissance"
+                  (input)="saisirDate($event)"
+                />
+                <p id="aide-date" class="aide-bas">Au format JJ/MM/AAAA</p>
+                @if (erreur('date-naissance'); as message) {
+                  <p id="erreur-date-naissance" class="erreur" role="alert">{{ message }}</p>
+                }
+              </div>
+            </div>
 
-            <div class="justificatifs" role="note">
-              <p class="justificatifs__titre">Vos justificatifs</p>
+            <!-- Téléphone étroit -->
+            <div class="champ champ--etroit">
+              <label class="libelle-charte" for="telephone">T&#233;l&#233;phone mobile <span class="asterisque">*</span></label>
+              <p id="aide-telephone" class="aide-haut">06 ou 07, 10 chiffres</p>
+              <input
+                id="telephone"
+                class="saisie-charte"
+                type="tel"
+                inputmode="tel"
+                autocomplete="tel-national"
+                maxlength="14"
+                placeholder="06 12 34 56 78"
+                [class.saisie-charte--erreur]="erreur('telephone')"
+                [attr.aria-invalid]="erreur('telephone') ? true : null"
+                [attr.aria-describedby]="erreur('telephone') ? 'aide-telephone erreur-telephone' : 'aide-telephone'"
+                [value]="telephoneAffichage()"
+                (input)="saisirTelephone($event)"
+              />
+              @if (erreur('telephone'); as message) {
+                <p id="erreur-telephone" class="erreur" role="alert">{{ message }}</p>
+              }
+            </div>
+
+            <!-- Adresse pleine largeur -->
+            <div class="champ">
+              <label class="libelle-charte" for="adresse">Adresse <span class="asterisque">*</span></label>
+              <input
+                id="adresse"
+                class="saisie-charte"
+                type="text"
+                autocomplete="street-address"
+                maxlength="255"
+                placeholder="Ex. 12 rue de la Paix"
+                [class.saisie-charte--erreur]="erreur('adresse')"
+                [attr.aria-invalid]="erreur('adresse') ? true : null"
+                [attr.aria-describedby]="erreur('adresse') ? 'erreur-adresse' : null"
+                [value]="saisie().adresse"
+                (input)="saisirTexte('adresse', $event)"
+              />
+              @if (erreur('adresse'); as message) {
+                <p id="erreur-adresse" class="erreur" role="alert">{{ message }}</p>
+              }
+            </div>
+
+            <!-- Code postal + Ville -->
+            <div class="champ-grille">
+              <div class="champ">
+                <label class="libelle-charte" for="code-postal">Code postal <span class="asterisque">*</span></label>
+                <input
+                  id="code-postal"
+                  class="saisie-charte"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="postal-code"
+                  maxlength="5"
+                  [class.saisie-charte--erreur]="erreur('code-postal')"
+                  [attr.aria-invalid]="erreur('code-postal') ? true : null"
+                  [attr.aria-describedby]="erreur('code-postal') ? 'erreur-code-postal' : null"
+                  [value]="saisie().codePostal"
+                  (input)="saisirTexte('codePostal', $event)"
+                />
+                @if (erreur('code-postal'); as message) {
+                  <p id="erreur-code-postal" class="erreur" role="alert">{{ message }}</p>
+                }
+              </div>
+
+              <div class="champ">
+                <label class="libelle-charte" for="ville">Ville <span class="asterisque">*</span></label>
+                <input
+                  id="ville"
+                  class="saisie-charte"
+                  type="text"
+                  autocomplete="address-level2"
+                  maxlength="100"
+                  [class.saisie-charte--erreur]="erreur('ville')"
+                  [attr.aria-invalid]="erreur('ville') ? true : null"
+                  [attr.aria-describedby]="erreur('ville') ? 'erreur-ville' : null"
+                  [value]="saisie().ville"
+                  (input)="saisirTexte('ville', $event)"
+                />
+                @if (erreur('ville'); as message) {
+                  <p id="erreur-ville" class="erreur" role="alert">{{ message }}</p>
+                }
+              </div>
+            </div>
+
+          </section>
+
+          <!-- ═══ CARTE : VOS JUSTIFICATIFS ═══ -->
+          <section class="carte-charte justificatifs" role="note">
+            <span class="pastille-icone" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"></path>
+              </svg>
+            </span>
+            <div class="justificatifs__corps">
+              <h2 class="carte-titre-charte justificatifs__titre">Vos justificatifs</h2>
               <p class="justificatifs__texte">Rien &#224; d&#233;poser maintenant. Apr&#232;s la signature de votre contrat, nous vous demanderons &#233;ventuellement un justificatif d&#8217;identit&#233; et un relev&#233; d&#8217;information.</p>
               <p class="justificatifs__note">Vos documents servent uniquement &#224; v&#233;rifier votre identit&#233;. <a class="justificatifs__lien" routerLink="/cgu">En savoir plus sur vos donn&#233;es</a></p>
             </div>
+          </section>
 
-            @if (erreurServeur()) {
-              <div class="alerte alerte--champ" role="alert">
-                <p>{{ erreurServeur() }}</p>
+          @if (erreurServeur()) {
+            <div class="alerte-bloquante" role="alert">
+              <p class="alerte-bloquante__texte">{{ erreurServeur() }}</p>
+            </div>
+          }
+
+          @if (erreurEnvoi()) {
+            <div class="alerte-bloquante" role="alert">
+              <p class="alerte-bloquante__texte">Vos informations n'ont pas pu &#234;tre enregistr&#233;es. Veuillez r&#233;essayer.</p>
+            </div>
+          }
+
+          <!-- BARRE D'ACTIONS -->
+          <div class="barre-actions">
+            <a class="btn-charte-secondaire" routerLink="/devis-auto/formule">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m12 19-7-7 7-7"></path>
+                <path d="M19 12H5"></path>
+              </svg>
+              Retour &#224; ma formule
+            </a>
+            <button type="submit" class="btn-charte-primaire btn-suivant" [disabled]="envoi()">Continuer vers le paiement</button>
+          </div>
+
+        </form>
+      </div><!-- /colonne-principale -->
+
+      <!-- ASIDE MON DEVIS -->
+      @if (vehiculeEncart() && formuleEncart()) {
+        <aside class="encart-devis" aria-label="Mon devis">
+          <section class="carte-charte encart-devis__conteneur">
+            <div class="carte-entete">
+              <span class="pastille-icone" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path>
+                  <path d="M14 2v5a1 1 0 0 0 1 1h5"></path>
+                  <path d="M10 9H8"></path>
+                  <path d="M16 13H8"></path>
+                  <path d="M16 17H8"></path>
+                </svg>
+              </span>
+              <h2 class="carte-titre-charte encart-devis__titre serif">Mon devis</h2>
+            </div>
+
+            <div class="encart-devis__vehicule">
+              <p class="encart-devis__vehicule-nom">{{ vehiculeEncart()!.nom }}</p>
+              @if (vehiculeEncart()!.plaque) {
+                <p class="encart-devis__vehicule-plaque">{{ vehiculeEncart()!.plaque }}</p>
+              }
+            </div>
+
+            <div class="encart-devis__ligne encart-devis__ligne--formule">
+              <span>Formule {{ nomFormule(formuleEncart()!.formuleMoteur) }}</span>
+            </div>
+
+            @for (opt of formuleEncart()!.options; track opt) {
+              <div class="encart-devis__ligne encart-devis__ligne--option">
+                <span>{{ libelleOption(opt) }}</span>
               </div>
             }
 
-            @if (erreurEnvoi()) {
-              <div class="alerte alerte--bloquant" role="alert">
-                <p>Vos informations n'ont pas pu &#234;tre enregistr&#233;es. Veuillez r&#233;essayer.</p>
+            @if (franchiseMontant(formuleEncart()!.formuleMoteur); as franchise) {
+              <div class="encart-devis__ligne encart-devis__ligne--franchise">
+                <span>Franchise</span>
+                <span class="ligne-prix">{{ formaterPrix(franchise) }}&nbsp;&#8364;</span>
               </div>
             }
 
-            <div class="actions actions--deux">
-              <a class="lien-retour" routerLink="/devis-auto/formule">&#8592; Retour &#224; ma formule</a>
-              <button type="submit" class="btn btn--large" [disabled]="envoi()">Continuer vers le paiement</button>
-            </div>
+            <hr class="separateur-fin" />
 
-          </form>
-        </div><!-- /colonne-principale -->
-
-        <!-- COLONNE DROITE : Mon devis -->
-        @if (vehiculeEncart() && formuleEncart()) {
-          <aside class="encart-devis" aria-label="Mon devis">
-            <div class="encart-devis__conteneur">
-              <p class="encart-devis__titre serif">Mon devis</p>
-
-              <div class="encart-devis__vehicule">
-                <p class="encart-devis__vehicule-nom">{{ vehiculeEncart()!.nom }}</p>
-                @if (vehiculeEncart()!.plaque) {
-                  <p class="encart-devis__vehicule-plaque">{{ vehiculeEncart()!.plaque }}</p>
-                }
-              </div>
-
-              <div class="encart-devis__ligne encart-devis__ligne--formule">
-                <span>Formule {{ nomFormule(formuleEncart()!.formuleMoteur) }}</span>
-              </div>
-
-              @for (opt of formuleEncart()!.options; track opt) {
-                <div class="encart-devis__ligne encart-devis__ligne--option">
-                  <span>{{ libelleOption(opt) }}</span>
-                </div>
-              }
-
-              @if (franchiseMontant(formuleEncart()!.formuleMoteur); as franchise) {
-                <div class="encart-devis__ligne encart-devis__ligne--franchise">
-                  <span>Franchise</span>
-                  <span class="ligne-prix">{{ formaterPrix(franchise) }}&nbsp;&#8364;</span>
-                </div>
-              }
-
-              <div class="encart-devis__separateur"></div>
-
-              <div class="encart-devis__total">
-                <span class="encart-devis__total-label">Total TTC</span>
-                <div class="encart-devis__prix">
-                  <strong>{{ formaterPrix(formuleEncart()!.prixMensuelTtc) }}&nbsp;&#8364;</strong>
-                  <span>/mois</span>
-                </div>
+            <div class="encart-devis__total">
+              <span class="encart-devis__total-label">Total TTC</span>
+              <div class="encart-devis__prix">
+                <strong>{{ formaterPrix(formuleEncart()!.prixMensuelTtc) }}&nbsp;&#8364;</strong>
+                <span>/mois</span>
               </div>
             </div>
-          </aside>
-        }
+          </section>
+        </aside>
+      }
 
-      </div><!-- /grille-devis -->
+    </div><!-- /grille-devis -->
 
-    </div>
   </div>
 </main>
+
+<!-- PIED DE PAGE BORDEAUX -->
+<footer class="pied-de-page-bordeaux">
+  <div class="pied-de-page-bordeaux__carte">
+    <span class="pied-de-page-bordeaux__marque">
+      <span class="pied-de-page-bordeaux__logo" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>
+          <path d="m9 12 2 2 4-4"></path>
+        </svg>
+      </span>
+      <span class="pied-de-page-bordeaux__nom">Assur'Easy</span>
+    </span>
+    <nav class="pied-de-page-bordeaux__liens" aria-label="Informations légales">
+      <a href="#" class="pied-de-page-bordeaux__lien">Mentions légales</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Données personnelles</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Cookies</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Accessibilité</a>
+    </nav>
+  </div>
+</footer>

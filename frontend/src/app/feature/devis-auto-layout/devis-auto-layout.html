@@ -14,80 +14,136 @@
       <a class="lien-quitter" routerLink="/">Quitter le devis</a>
     </nav>
   </div>
+</header>
 
-  <!-- STEPPER PRINCIPAL : 6 étapes -->
-  <nav class="progression" aria-label="Avancement du devis auto">
-    <div class="conteneur">
+<!-- BANDEAU UNIQUE : fil d'Ariane, titre d'écran, mention, étapes, sous-étapes, bouclier -->
+<section class="bandeau" [class.bandeau--compact]="compact()" aria-label="Avancement du devis auto">
+  <div class="conteneur bandeau__conteneur">
+
+    <svg class="bandeau__bouclier" aria-hidden="true" width="210" height="210" viewBox="0 0 24 24"
+         fill="none" stroke="currentColor" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>
+      <path d="m9 12 2 2 4-4"></path>
+    </svg>
+
+    <div class="bandeau__ligne-tete">
+      <div class="bandeau__tete">
+        <nav class="bandeau__ariane" aria-label="Fil d'Ariane">
+          <ng-content select="[iardAriane]">
+            <a routerLink="/" class="bandeau__ariane-lien">Accueil</a>
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+            <span class="bandeau__ariane-courant">Recherche</span>
+          </ng-content>
+        </nav>
+
+        <h1 class="bandeau__titre serif">
+          <ng-content select="[iardTitreEcran]"></ng-content>
+        </h1>
+
+        <div class="bandeau__mention">
+          <ng-content select="[iardMention]"></ng-content>
+        </div>
+      </div>
+
+      <ng-content select="[iardCotisation]"></ng-content>
+    </div>
+
+    <!-- BARRE 6 ÉTAPES : barre colorée au-dessus + cercle numéroté en dessous -->
+    <nav class="progression" aria-label="Étapes du devis">
       <ol class="progression__liste">
         <li class="progression__etape"
             [class.progression__etape--active]="etape1Active()"
             [class.progression__etape--faite]="etape1Faite()"
             [attr.aria-current]="etape1Active() ? 'step' : null">
+          <span class="progression__barre" aria-hidden="true"></span>
+          <span class="progression__ligne">
+            <span class="progression__puce">1</span>
+            <span class="progression__nom">Mon v&#233;hicule</span>
+          </span>
           <span class="progression__libelle">&#201;tape 1</span>
-          <span class="progression__nom">Mon v&#233;hicule</span>
         </li>
         <li class="progression__etape"
             [class.progression__etape--active]="etape2Active()"
             [class.progression__etape--faite]="etape2Faite()"
             [attr.aria-current]="etape2Active() ? 'step' : null">
+          <span class="progression__barre" aria-hidden="true"></span>
+          <span class="progression__ligne">
+            <span class="progression__puce">2</span>
+            <span class="progression__nom">Mes besoins</span>
+          </span>
           <span class="progression__libelle">&#201;tape 2</span>
-          <span class="progression__nom">Mes besoins</span>
         </li>
         <li class="progression__etape"
             [class.progression__etape--active]="etape3Active()"
             [class.progression__etape--faite]="etape3Faite()"
             [attr.aria-current]="etape3Active() ? 'step' : null">
+          <span class="progression__barre" aria-hidden="true"></span>
+          <span class="progression__ligne">
+            <span class="progression__puce">3</span>
+            <span class="progression__nom">Ma formule</span>
+          </span>
           <span class="progression__libelle">&#201;tape 3</span>
-          <span class="progression__nom">Ma formule</span>
         </li>
         <li class="progression__etape"
             [class.progression__etape--active]="etape4Active()"
             [class.progression__etape--faite]="etape4Faite()"
             [attr.aria-current]="etape4Active() ? 'step' : null">
+          <span class="progression__barre" aria-hidden="true"></span>
+          <span class="progression__ligne">
+            <span class="progression__puce">4</span>
+            <span class="progression__nom">Mes informations</span>
+          </span>
           <span class="progression__libelle">&#201;tape 4</span>
-          <span class="progression__nom">Mes informations</span>
         </li>
         <li class="progression__etape"
             [class.progression__etape--active]="etape5Active()"
             [class.progression__etape--faite]="etape5Faite()"
             [attr.aria-current]="etape5Active() ? 'step' : null">
+          <span class="progression__barre" aria-hidden="true"></span>
+          <span class="progression__ligne">
+            <span class="progression__puce">5</span>
+            <span class="progression__nom">Paiement</span>
+          </span>
           <span class="progression__libelle">&#201;tape 5</span>
-          <span class="progression__nom">Paiement</span>
         </li>
         <li class="progression__etape"
             [class.progression__etape--active]="etape6Active()"
             [attr.aria-current]="etape6Active() ? 'step' : null">
+          <span class="progression__barre" aria-hidden="true"></span>
+          <span class="progression__ligne">
+            <span class="progression__puce">6</span>
+            <span class="progression__nom">Mon contrat</span>
+          </span>
           <span class="progression__libelle">&#201;tape 6</span>
-          <span class="progression__nom">Mon contrat</span>
         </li>
       </ol>
+    </nav>
+
+    <!-- SOUS-ÉTAPES -->
+    @if (montrerSousEtapes()) {
+    <div class="sous-etapes">
+      <div class="sous-etapes__liste">
+        @if (etape11Terminee()) {
+          <a class="sous-etape sous-etape--terminee" routerLink="/devis-auto/vehicule">&#10003; 1.1 Recherche</a>
+        } @else {
+          <span class="sous-etape" [class.sous-etape--active]="sousEtape() === '1.1'">1.1 Recherche</span>
+        }
+
+        @if (etape12Terminee()) {
+          <a class="sous-etape sous-etape--terminee" routerLink="/devis-auto/achat">&#10003; 1.2 Caract&#233;ristiques</a>
+        } @else {
+          <span class="sous-etape" [class.sous-etape--active]="sousEtape() === '1.2'">1.2 Caract&#233;ristiques</span>
+        }
+
+        @if (etape13Terminee()) {
+          <a class="sous-etape sous-etape--terminee" routerLink="/devis-auto/usage">&#10003; 1.3 Usage</a>
+        } @else {
+          <span class="sous-etape" [class.sous-etape--active]="sousEtape() === '1.3'">1.3 Usage</span>
+        }
+
+        <span class="sous-etape" [class.sous-etape--active]="sousEtape() === '1.4'">1.4 Conducteurs et ant&#233;c&#233;dents</span>
+      </div>
     </div>
-  </nav>
-
-  <!-- SOUS-ÉTAPES dynamiques -->
-  @if (montrerSousEtapes()) {
-  <div class="sous-etapes">
-    <div class="sous-etapes__liste">
-      @if (etape11Terminee()) {
-        <a class="sous-etape sous-etape--terminee" routerLink="/devis-auto/vehicule">&#10003; 1.1 Recherche</a>
-      } @else {
-        <span class="sous-etape" [class.sous-etape--active]="sousEtape() === '1.1'">1.1 Recherche</span>
-      }
-
-      @if (etape12Terminee()) {
-        <a class="sous-etape sous-etape--terminee" routerLink="/devis-auto/achat">&#10003; 1.2 Caract&#233;ristiques</a>
-      } @else {
-        <span class="sous-etape" [class.sous-etape--active]="sousEtape() === '1.2'">1.2 Caract&#233;ristiques</span>
-      }
-
-      @if (etape13Terminee()) {
-        <a class="sous-etape sous-etape--terminee" routerLink="/devis-auto/usage">&#10003; 1.3 Usage</a>
-      } @else {
-        <span class="sous-etape" [class.sous-etape--active]="sousEtape() === '1.3'">1.3 Usage</span>
-      }
-
-      <span class="sous-etape" [class.sous-etape--active]="sousEtape() === '1.4'">1.4 Conducteurs et ant&#233;c&#233;dents</span>
-    </div>
+    }
   </div>
-  }
-</header>
+</section>

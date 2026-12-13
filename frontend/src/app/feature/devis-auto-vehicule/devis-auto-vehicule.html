@@ -1,4 +1,7 @@
-<iard-devis-auto-layout sousEtape="1.1"></iard-devis-auto-layout>
+<iard-devis-auto-layout sousEtape="1.1">
+  <span iardTitreEcran>Retrouvez votre véhicule</span>
+  <span iardMention><span class="asterisque">*</span> Votre plaque ou votre marque est obligatoire</span>
+</iard-devis-auto-layout>
 
 <!-- CORPS DE PAGE -->
 <main id="contenu" class="fond-beige">
@@ -7,28 +10,59 @@
     <!-- CARTE UNIQUE -->
     <div class="carte-principale">
 
-      <h1 class="carte-titre serif">Retrouvez votre véhicule</h1>
+      <div class="carte-entete">
+        <span class="carte-pastille" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"></path>
+            <circle cx="7" cy="17" r="2"></circle>
+            <path d="M9 17h6"></path>
+            <circle cx="17" cy="17" r="2"></circle>
+          </svg>
+        </span>
+        <h2 class="carte-titre serif">Votre véhicule</h2>
+      </div>
+
       <p class="carte-sous-titre">Par sa plaque en quelques secondes, ou par sa marque.</p>
-      <p class="carte-note"><span style="color:var(--rouge)">*</span> Votre plaque ou votre marque est obligatoire</p>
 
       @if (afficherBlocPlaque()) {
 
         <!-- ═══════════════ MODE PLAQUE ═══════════════ -->
-        <form novalidate (submit)="chercherParPlaque($event)">
+        <form novalidate (submit)="chercherParPlaque($event)" class="formulaire-plaque">
           <div class="bloc-plaque">
             <label class="label-plaque" for="plaque">Par immatriculation, c'est plus rapide</label>
-            <input
-              #champPlaque
-              id="plaque"
-              class="saisie saisie--plaque-large"
-              [class.saisie--erreur]="tentative() && !immatriculation().trim()"
-              type="text"
-              [value]="immatriculation()"
-              (input)="saisirPlaque($event)"
-              placeholder="AA-123-AA"
-              autocomplete="off"
-              [attr.aria-invalid]="(tentative() && !immatriculation().trim()) || null"
-            />
+
+            <div class="plaque-fr">
+              <span class="plaque-fr__bande" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24">
+                  <circle cx="19.00" cy="12.00" r="1.1" fill="#FFCC00"/>
+                  <circle cx="18.06" cy="15.50" r="1.1" fill="#FFCC00"/>
+                  <circle cx="15.50" cy="18.06" r="1.1" fill="#FFCC00"/>
+                  <circle cx="12.00" cy="19.00" r="1.1" fill="#FFCC00"/>
+                  <circle cx="8.50" cy="18.06" r="1.1" fill="#FFCC00"/>
+                  <circle cx="5.94" cy="15.50" r="1.1" fill="#FFCC00"/>
+                  <circle cx="5.00" cy="12.00" r="1.1" fill="#FFCC00"/>
+                  <circle cx="5.94" cy="8.50" r="1.1" fill="#FFCC00"/>
+                  <circle cx="8.50" cy="5.94" r="1.1" fill="#FFCC00"/>
+                  <circle cx="12.00" cy="5.00" r="1.1" fill="#FFCC00"/>
+                  <circle cx="15.50" cy="5.94" r="1.1" fill="#FFCC00"/>
+                  <circle cx="18.06" cy="8.50" r="1.1" fill="#FFCC00"/>
+                </svg>
+                <span class="plaque-fr__f">F</span>
+              </span>
+              <input
+                #champPlaque
+                id="plaque"
+                class="saisie saisie--plaque-large"
+                [class.saisie--erreur]="tentative() && !immatriculation().trim()"
+                type="text"
+                [value]="immatriculation()"
+                (input)="saisirPlaque($event)"
+                placeholder="AA-123-AA"
+                autocomplete="off"
+                [attr.aria-invalid]="(tentative() && !immatriculation().trim()) || null"
+              />
+            </div>
+
             <p class="aide-plaque">Elle figure en case A de votre carte grise.</p>
             @if (tentative() && !immatriculation().trim()) {
               <p class="erreur" role="alert">Saisissez votre plaque d'immatriculation.</p>
@@ -77,163 +111,180 @@
       } @else {
 
         <!-- ═══════════════ MODE MARQUE ═══════════════ -->
-        <div class="grille-marques">
-          @for (marque of MARQUES_VEDETTES; track marque) {
-            <button
-              type="button"
-              class="tuile-marque"
-              [class.tuile-marque--active]="marqueSelectionnee() === marque && !autreMarqueActif()"
-              (click)="selectionnerMarqueTile(marque)"
-            >
-              <span class="tuile-marque__initiale">{{ marque[0] }}</span>
-              <span class="tuile-marque__nom">{{ marque }}</span>
-            </button>
-          }
-          <button
-            type="button"
-            class="tuile-marque"
-            [class.tuile-marque--active]="autreMarqueActif()"
-            (click)="activerAutreMarque()"
-            aria-label="Autre marque"
-          >
-            <span class="tuile-marque__initiale tuile-marque__initiale--neutre">•••</span>
-            <span class="tuile-marque__nom">Autre marque</span>
-          </button>
-        </div>
+        <div class="vehicule-cols">
+          <div class="vehicule-cols__gauche">
+            <div class="grille-marques">
+              @for (marque of MARQUES_VEDETTES; track marque) {
+                <button
+                  type="button"
+                  class="tuile-marque"
+                  [class.tuile-marque--active]="marqueSelectionnee() === marque && !autreMarqueActif()"
+                  (click)="selectionnerMarqueTile(marque)"
+                >
+                  <span class="tuile-marque__pastille">
+                    <svg width="40" height="28" viewBox="1 6 22 15.4" fill="none" stroke="#A82B27" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path [attr.d]="pathVoiture(marque)" />
+                      <circle cx="7" cy="17" r="2"></circle>
+                      <circle cx="17" cy="17" r="2"></circle>
+                    </svg>
+                    <span class="tuile-marque__initiale">{{ marque[0] }}</span>
+                  </span>
+                  <span class="tuile-marque__nom">{{ marque }}</span>
+                </button>
+              }
+              <button
+                type="button"
+                class="tuile-marque"
+                [class.tuile-marque--active]="autreMarqueActif()"
+                (click)="activerAutreMarque()"
+                aria-label="Autre marque"
+              >
+                <span class="tuile-marque__pastille tuile-marque__pastille--neutre">
+                  <span class="tuile-marque__points" aria-hidden="true">•••</span>
+                </span>
+                <span class="tuile-marque__nom">Autre marque</span>
+              </button>
+            </div>
 
-        <!-- RECHERCHE AUTRE MARQUE -->
-        @if (autreMarqueActif() && !marqueSelectionnee()) {
-          <div class="champ recherche-marque">
-            <label class="libelle" for="recherche-marque">Tapez votre marque</label>
-            <input
-              #champRecherche
-              id="recherche-marque"
-              type="text"
-              class="saisie"
-              placeholder="Tapez votre marque…"
-              [value]="rechercheMarque()"
-              (input)="saisirRecherche($event)"
-              (keydown)="naviguerSuggestions($event)"
-              autocomplete="off"
-              role="combobox"
-              aria-expanded="true"
-              aria-autocomplete="list"
-            />
-            @if (suggestionsVisibles().length > 0) {
-              <ul class="suggestions" role="listbox" aria-label="Marques disponibles">
-                @for (s of suggestionsVisibles(); track s; let i = $index) {
-                  <li
-                    role="option"
-                    class="suggestion"
-                    [class.suggestion--active]="i === indexSuggestion()"
-                    (click)="choisirSuggestion(s)"
-                  >{{ s }}</li>
-                }
-              </ul>
-            } @else if (rechercheMarque().length >= 2) {
-              <p class="erreur-marque" role="alert">
-                Marque introuvable.
-                <button type="button" class="lien-plaque" (click)="basculerVers('plaque')">Recherchez par plaque</button>
-                ou demandez à être rappelé.
-              </p>
-            }
-          </div>
-        }
-
-        @if (marqueSelectionnee() && nomModeles().length > 0) {
-
-          <!-- Modèle -->
-          <div class="champ">
-            <span class="libelle">Modèle&nbsp;<span style="color:var(--rouge)">*</span></span>
-            @if (nomModeles().length <= 8) {
-              <div class="pills-groupe" role="group" aria-label="Modèle">
-                @for (nom of nomModeles(); track nom) {
-                  <button type="button" class="pill" [class.pill--active]="modeleNomSelectionne() === nom" (click)="choisirModeleNomPill(nom)">{{ nom }}</button>
+            <!-- RECHERCHE AUTRE MARQUE -->
+            @if (autreMarqueActif() && !marqueSelectionnee()) {
+              <div class="champ recherche-marque">
+                <label class="libelle" for="recherche-marque">Tapez votre marque</label>
+                <input
+                  #champRecherche
+                  id="recherche-marque"
+                  type="text"
+                  class="saisie"
+                  placeholder="Tapez votre marque…"
+                  [value]="rechercheMarque()"
+                  (input)="saisirRecherche($event)"
+                  (keydown)="naviguerSuggestions($event)"
+                  autocomplete="off"
+                  role="combobox"
+                  aria-expanded="true"
+                  aria-autocomplete="list"
+                />
+                @if (suggestionsVisibles().length > 0) {
+                  <ul class="suggestions" role="listbox" aria-label="Marques disponibles">
+                    @for (s of suggestionsVisibles(); track s; let i = $index) {
+                      <li
+                        role="option"
+                        class="suggestion"
+                        [class.suggestion--active]="i === indexSuggestion()"
+                        (click)="choisirSuggestion(s)"
+                      >{{ s }}</li>
+                    }
+                  </ul>
+                } @else if (rechercheMarque().length >= 2) {
+                  <p class="erreur-marque" role="alert">
+                    Marque introuvable.
+                    <button type="button" class="lien-plaque" (click)="basculerVers('plaque')">Recherchez par plaque</button>
+                    ou demandez à être rappelé.
+                  </p>
                 }
               </div>
-            } @else {
-              <select id="modele-nom" class="saisie" (change)="choisirModeleNom($event)">
-                <option value="">Sélectionnez un modèle</option>
-                @for (nom of nomModeles(); track nom) {
-                  <option [value]="nom">{{ nom }}</option>
-                }
-              </select>
             }
+
+            <p class="note-bas">
+              <button type="button" class="lien-plaque" (click)="basculerVers('plaque')">Je connais ma plaque →</button>
+            </p>
           </div>
 
-          <!-- Énergie (après choix du modèle) -->
-          @if (modeleNomSelectionne() && energiesDisponibles().length > 0) {
-            <div class="champ">
-              <span class="libelle">Énergie&nbsp;<span style="color:var(--rouge)">*</span></span>
-              @if (energiesDisponibles().length <= 8) {
-                <div class="pills-groupe" role="group" aria-label="Énergie">
-                  @for (en of energiesDisponibles(); track en) {
-                    <button type="button" class="pill" [class.pill--active]="energieSelectionnee() === en" (click)="choisirEnergiePill(en)">{{ en }}</button>
+          @if (marqueSelectionnee()) {
+            <div class="vehicule-cols__droite">
+              @if (nomModeles().length > 0) {
+
+                <!-- Modèle -->
+                <div class="champ">
+                  <span class="libelle">Modèle&nbsp;<span class="asterisque">*</span></span>
+                  @if (nomModeles().length <= 8) {
+                    <div class="pills-groupe" role="group" aria-label="Modèle">
+                      @for (nom of nomModeles(); track nom) {
+                        <button type="button" class="pill" [class.pill--active]="modeleNomSelectionne() === nom" (click)="choisirModeleNomPill(nom)">{{ nom }}</button>
+                      }
+                    </div>
+                  } @else {
+                    <select id="modele-nom" class="saisie" (change)="choisirModeleNom($event)">
+                      <option value="">Sélectionnez un modèle</option>
+                      @for (nom of nomModeles(); track nom) {
+                        <option [value]="nom">{{ nom }}</option>
+                      }
+                    </select>
                   }
                 </div>
-              } @else {
-                <select id="energie" class="saisie" (change)="choisirEnergie($event)">
-                  <option value="">Sélectionnez une énergie</option>
-                  @for (en of energiesDisponibles(); track en) {
-                    <option [value]="en">{{ en }}</option>
-                  }
-                </select>
-              }
-            </div>
-          }
 
-          <!-- Version (après choix de l'énergie, si des versions existent) -->
-          @if (energieSelectionnee() && versionsDisponibles().length > 0) {
-            <div class="champ">
-              <span class="libelle">Version&nbsp;<span style="color:var(--rouge)">*</span></span>
-              @if (versionsDisponibles().length <= 8) {
-                <div class="pills-groupe" role="group" aria-label="Version">
-                  @for (v of versionsDisponibles(); track v) {
-                    <button type="button" class="pill" [class.pill--active]="versionSelectionnee() === v" (click)="choisirVersionPill(v)">{{ v }}</button>
-                  }
-                </div>
-              } @else {
-                <select id="version" class="saisie" (change)="choisirVersion($event)">
-                  <option value="">Sélectionnez une version</option>
-                  @for (v of versionsDisponibles(); track v) {
-                    <option [value]="v">{{ v }}</option>
-                  }
-                </select>
-              }
-            </div>
-          }
-
-          <!-- Année (toujours en liste déroulante) -->
-          @if (energieSelectionnee() && anneesDisponibles().length > 0) {
-            <div class="champ">
-              <label class="libelle" for="annee">Année&nbsp;<span style="color:var(--rouge)">*</span></label>
-              <select id="annee" class="saisie" (change)="choisirAnnee($event)">
-                <option value="">Sélectionnez une année</option>
-                @for (a of anneesDisponibles(); track a) {
-                  <option [value]="a">{{ a }}</option>
+                <!-- Énergie (après choix du modèle) -->
+                @if (modeleNomSelectionne() && energiesDisponibles().length > 0) {
+                  <div class="champ">
+                    <span class="libelle">Énergie&nbsp;<span class="asterisque">*</span></span>
+                    @if (energiesDisponibles().length <= 8) {
+                      <div class="pills-groupe" role="group" aria-label="Énergie">
+                        @for (en of energiesDisponibles(); track en) {
+                          <button type="button" class="pill" [class.pill--active]="energieSelectionnee() === en" (click)="choisirEnergiePill(en)">{{ en }}</button>
+                        }
+                      </div>
+                    } @else {
+                      <select id="energie" class="saisie" (change)="choisirEnergie($event)">
+                        <option value="">Sélectionnez une énergie</option>
+                        @for (en of energiesDisponibles(); track en) {
+                          <option [value]="en">{{ en }}</option>
+                        }
+                      </select>
+                    }
+                  </div>
                 }
-              </select>
+
+                <!-- Version (après choix de l'énergie, si des versions existent) -->
+                @if (energieSelectionnee() && versionsDisponibles().length > 0) {
+                  <div class="champ">
+                    <span class="libelle">Version&nbsp;<span class="asterisque">*</span></span>
+                    @if (versionsDisponibles().length <= 8) {
+                      <div class="pills-groupe" role="group" aria-label="Version">
+                        @for (v of versionsDisponibles(); track v) {
+                          <button type="button" class="pill" [class.pill--active]="versionSelectionnee() === v" (click)="choisirVersionPill(v)">{{ v }}</button>
+                        }
+                      </div>
+                    } @else {
+                      <select id="version" class="saisie" (change)="choisirVersion($event)">
+                        <option value="">Sélectionnez une version</option>
+                        @for (v of versionsDisponibles(); track v) {
+                          <option [value]="v">{{ v }}</option>
+                        }
+                      </select>
+                    }
+                  </div>
+                }
+
+                <!-- Année (toujours en liste déroulante) -->
+                @if (energieSelectionnee() && anneesDisponibles().length > 0) {
+                  <div class="champ">
+                    <label class="libelle" for="annee">Année&nbsp;<span class="asterisque">*</span></label>
+                    <select id="annee" class="saisie saisie--annee" (change)="choisirAnnee($event)">
+                      <option value="">Sélectionnez une année</option>
+                      @for (a of anneesDisponibles(); track a) {
+                        <option [value]="a">{{ a }}</option>
+                      }
+                    </select>
+                  </div>
+                }
+
+                <label class="case-non-immat">
+                  <input type="checkbox" [checked]="nonImmatricule()" (change)="nonImmatricule.set(!nonImmatricule())" />
+                  Mon véhicule n'est pas encore immatriculé
+                </label>
+
+                @if (modeleVehiculeChoisi()) {
+                  <button type="button" class="btn btn--large btn-continuer" (click)="confirmerVehiculeReferentiel()">
+                    Continuer avec ce véhicule
+                  </button>
+                }
+
+              } @else if (!chargementReferentiel()) {
+                <p class="texte-discret">Aucun modèle disponible pour cette marque dans le référentiel.</p>
+              }
             </div>
           }
-
-          <label class="case-non-immat">
-            <input type="checkbox" [checked]="nonImmatricule()" (change)="nonImmatricule.set(!nonImmatricule())" />
-            Mon véhicule n'est pas encore immatriculé
-          </label>
-
-          @if (modeleVehiculeChoisi()) {
-            <button type="button" class="btn btn--large btn-continuer" (click)="confirmerVehiculeReferentiel()">
-              Continuer avec ce véhicule
-            </button>
-          }
-
-        } @else if (marqueSelectionnee() && nomModeles().length === 0 && !chargementReferentiel()) {
-          <p class="texte-discret">Aucun modèle disponible pour cette marque dans le référentiel.</p>
-        }
-
-        <p class="note-bas">
-          <button type="button" class="lien-plaque" (click)="basculerVers('plaque')">Je connais ma plaque →</button>
-        </p>
+        </div>
 
       }
 
@@ -244,5 +295,22 @@
 
 <!-- PIED DE PAGE -->
 <footer class="pied-de-page">
-  <a class="lien-retour" routerLink="/">← Retour à l'accueil</a>
+  <div class="pied-de-page__carte">
+    <span class="pied-de-page__marque">
+      <span class="pied-de-page__logo" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>
+          <path d="m9 12 2 2 4-4"></path>
+        </svg>
+      </span>
+      <span class="pied-de-page__nom serif">Assur&#39;Easy</span>
+    </span>
+    <nav class="pied-de-page__liens" aria-label="Informations légales">
+      <a href="#" class="pied-de-page__lien">Mentions légales</a>
+      <a href="#" class="pied-de-page__lien">Données personnelles</a>
+      <a href="#" class="pied-de-page__lien">Cookies</a>
+      <a href="#" class="pied-de-page__lien">Accessibilité</a>
+      <a class="pied-de-page__lien" routerLink="/">← Retour à l'accueil</a>
+    </nav>
+  </div>
 </footer>

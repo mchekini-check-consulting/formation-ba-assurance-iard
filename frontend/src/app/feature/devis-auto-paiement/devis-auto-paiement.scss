@@ -2,58 +2,26 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  background: var(--beige);
 }
 
+/* ─── LAYOUT ──────────────────────────────────────────────────── */
 .conteneur {
   width: 100%;
-  max-width: 1100px;
+  max-width: 1680px;
   margin: 0 auto;
-  padding: 0 1.5rem;
+  padding: 0 28px;
+  box-sizing: border-box;
 }
 
 .fond-beige {
   flex: 1;
   background: var(--beige);
-  padding-bottom: 60px;
+  padding: 16px 0 24px;
 }
 
-.contenu-etape {
-  margin: 32px auto 0;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.chargement {
-  color: var(--texte-doux);
-  font-style: italic;
-}
-
-/* ── Titre ── */
-
-.titre-zone {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-top: 4px;
-}
-
-.titre-page {
-  margin: 0;
-  font-size: 26px;
-  color: var(--texte);
-}
-
-.sous-titre-page {
-  margin: 0;
-  color: var(--texte-doux);
-  font-size: 15px;
-}
-
-.mention-obligatoire {
-  margin: 0;
-  font-size: 13px;
-  color: var(--texte-doux);
+.rouge {
+  color: var(--rouge);
 }
 
 .asterisque {
@@ -61,290 +29,281 @@
   font-weight: 700;
 }
 
-/* ── Grille 2 colonnes ── */
+/* ─── TITRE (masqué, repris par le bandeau) ──────────────────── */
+.titre-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
 
+.titre-page,
+.sous-titre-page,
+.mention-obligatoire {
+  margin: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ─── GRILLE 2 COLONNES ──────────────────────────────────────── */
 .grille-devis {
-  display: grid;
-  grid-template-columns: 1fr 300px;
-  gap: 24px;
-  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
 }
 
 .colonne-principale {
+  flex: 999 1 560px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  min-width: 0;
 }
 
-/* ── Formulaire ── */
-
+/* ─── FORMULAIRE ──────────────────────────────────────────────── */
 .formulaire {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-/* ── Cartes ── */
-
-.carte {
-  background: white;
-  border-radius: 10px;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07);
-
-  &__titre {
-    margin: 0 0 4px;
-    font-size: 17px;
-    font-weight: 600;
-    color: var(--texte);
-  }
-
-  &--succes {
-    border-left: 4px solid #2e7d32;
-  }
+.chargement {
+  font-size: 14px;
+  color: var(--texte-secondaire);
+  padding: 24px 0;
 }
 
-/* ── Loi Hamon ── */
-
-.encadre-hamon {
-  background: #fdf2f4;
-  border: 1px solid #e8b4bd;
-  border-radius: 10px;
-  padding: 16px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-
-  &__titre {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--rouge);
-  }
-
-  &__texte {
-    margin: 0;
-    font-size: 14px;
-    color: var(--texte);
-    line-height: 1.5;
-  }
-}
-
-/* ── Champs ── */
-
+/* ─── CHAMPS ─────────────────────────────────────────────────── */
 .champ {
   display: flex;
   flex-direction: column;
-  gap: 4px;
 }
 
 .champ-grille {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-
-  @media (max-width: 540px) {
-    grid-template-columns: 1fr;
-  }
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 16px;
+  align-items: start;
 }
 
-.libelle {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--texte);
-}
-
-.aide {
-  margin: 0;
+.erreur {
+  margin: 6px 0 0;
   font-size: 13px;
-  color: var(--texte-doux);
+  color: var(--erreur);
+  font-weight: 500;
 }
 
-.saisie {
-  padding: 10px 12px;
-  border: 1.5px solid var(--bordure);
-  border-radius: 6px;
-  font-size: 15px;
-  color: var(--texte);
-  background: white;
-  transition: border-color 0.15s;
+/* ─── IBAN + Vérifier ─────────────────────────────────────────── */
+.ligne-iban {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
 
-  &::placeholder {
-    color: var(--gris);
+  .saisie-charte--iban {
+    flex: 1;
+    min-width: 0;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+
+    &[readonly] {
+      background: var(--beige);
+      cursor: default;
+    }
   }
 
-  &:focus {
-    outline: none;
-    border-color: var(--rouge);
+  .btn-verifier {
+    flex: none;
   }
+}
 
-  &--erreur {
-    border-color: var(--erreur);
-  }
-
-  &--iban {
-    font-family: monospace;
-    letter-spacing: 0.05em;
-  }
-
-  &--verifie {
-    background: var(--beige);
-    color: var(--texte-doux);
-  }
-
-  &:read-only {
-    background: var(--beige);
-    color: var(--texte-doux);
-  }
+.verif-statut {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--texte-secondaire);
 }
 
 .verif-ok-ligne {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
-}
-
-.verif-statut {
-  margin: 2px 0 0;
-  font-size: 13px;
-  color: var(--texte-doux);
-  font-style: italic;
+  gap: 12px;
+  margin-top: 8px;
 }
 
 .verif-ok {
-  margin: 2px 0 0;
-  font-size: 13px;
-  color: #2e7d32;
-  font-weight: 600;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--texte);
+
+  svg {
+    color: var(--rouge);
+    flex: none;
+  }
 }
 
 .lien-modifier {
-  display: inline;
-  font-size: 13px;
-  color: var(--rouge);
-  text-decoration: underline;
   background: none;
-  border: none;
+  border: 0;
   padding: 0;
+  font-family: var(--police-texte);
+  font-size: 14px;
+  color: var(--rouge);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
 
   &:hover {
-    text-decoration: none;
+    color: var(--rouge-fonce);
   }
 }
 
-/* ── Jour de prélèvement ── */
-
+/* ─── JOUR DE PRÉLÈVEMENT : pills ─────────────────────────────── */
 .choix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+
   &--trois {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    display: flex;
     gap: 8px;
-    max-width: 300px;
+  }
+}
+
+.choix__option {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-family: var(--police-texte);
+  font-size: 15px;
+  font-weight: 400;
+  background: #fff;
+  border: 1px solid var(--gris);
+  color: var(--texte);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s, background 0.15s;
+
+  &:hover {
+    background: var(--selection-fond);
   }
 
-  &__option {
-    padding: 8px 0;
-    border: 1.5px solid var(--bordure);
-    border-radius: 6px;
-    background: white;
-    font-size: 14px;
-    cursor: pointer;
-    transition: all 0.15s;
-    text-align: center;
+  &:focus-visible {
+    outline: 2px solid var(--rouge);
+    outline-offset: 2px;
+  }
 
-    &--actif {
-      border-color: var(--rouge);
-      background: var(--rose);
-      color: var(--rouge);
-      font-weight: 600;
+  &--actif {
+    background: var(--selection-fond);
+    border-color: var(--selection-bordure);
+    color: var(--rose-texte);
+    font-weight: 600;
+
+    &::before {
+      content: '✓';
+      margin-right: 6px;
+      font-weight: 700;
     }
   }
 }
 
-/* ── Autorisation ── */
-
-.champ-autorisation {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.autorisation {
-  &__label {
-    display: flex;
-    gap: 10px;
-    align-items: flex-start;
-    font-size: 14px;
-    color: var(--texte);
-    line-height: 1.5;
-    cursor: pointer;
-  }
-
-  &__case {
-    margin-top: 2px;
-    flex-shrink: 0;
-    width: 18px;
-    height: 18px;
-    cursor: pointer;
-    accent-color: var(--rouge);
-  }
-}
-
-.erreur {
-  margin: 2px 0 0;
-  font-size: 13px;
-  color: var(--erreur);
-}
-
-/* ── Carte SEPA ── */
-
+/* ─── SEPA ────────────────────────────────────────────────────── */
 .sepa-grille {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-
-  @media (max-width: 600px) {
-    grid-template-columns: 1fr;
-  }
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
 }
 
 .sepa-libelle {
-  margin: 0 0 2px;
-  font-size: 12px;
-  color: var(--texte-doux);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  display: block;
+  margin: 0;
+  font-size: 13px;
+  color: var(--texte-secondaire);
 }
 
 .sepa-valeur {
+  display: block;
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--texte);
+}
+
+.sepa-type {
   margin: 0;
   font-size: 14px;
-  font-weight: 600;
   color: var(--texte);
+
+  &__label {
+    color: var(--texte-secondaire);
+  }
+
+  strong {
+    font-weight: 700;
+  }
 }
 
 .sepa-droits {
   margin: 0;
-  font-size: 12px;
-  color: var(--texte-doux);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--texte-secondaire);
+}
+
+/* ─── AUTORISATION ───────────────────────────────────────────── */
+.champ-autorisation {
+  display: flex;
+  flex-direction: column;
+}
+
+.autorisation__label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 15px;
+  color: var(--texte);
   line-height: 1.5;
 }
 
-/* ── Échéancier ── */
+.autorisation__case {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--rouge);
+  cursor: pointer;
+}
 
+/* ─── ÉCHÉANCIER ──────────────────────────────────────────────── */
 .echeancier {
+  margin-top: 4px;
+  padding: 16px 18px;
+  border-radius: 14px;
   background: var(--beige);
-  border-radius: 8px;
-  padding: 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
 
   &__liste {
     list-style: none;
@@ -352,308 +311,379 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 6px;
   }
 
   &__ligne {
     display: flex;
     justify-content: space-between;
-    font-size: 13px;
+    align-items: baseline;
+    gap: 12px;
+    font-size: 14px;
     color: var(--texte);
+
+    span:last-child {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
   }
 
   &__total {
-    font-size: 13px;
-    color: var(--texte-doux);
-    padding-top: 6px;
-    border-top: 1px solid var(--bordure);
+    margin: 0;
+    font-size: 14px;
+    color: var(--texte);
 
     strong {
-      color: var(--texte);
+      font-weight: 700;
+      color: var(--rouge);
     }
   }
 
   &__invite {
-    margin: 0;
+    margin: 4px 0 0;
     font-size: 13px;
-    color: var(--texte-doux);
+    color: var(--texte-secondaire);
     font-style: italic;
   }
 }
 
+.separateur-fin {
+  margin: 10px 0 4px;
+}
+
 .lien-echeancier {
+  align-self: flex-start;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  font-family: var(--police-texte);
   font-size: 13px;
   color: var(--rouge);
+  font-weight: 500;
   text-decoration: underline;
-  background: none;
-  border: none;
-  padding: 0;
+  text-underline-offset: 3px;
   cursor: pointer;
-  text-align: left;
 
   &:hover {
-    text-decoration: none;
+    color: var(--rouge-fonce);
   }
 }
 
-/* ── Encadré Résilier ── */
+/* ─── CARTE RÉSILIER ─────────────────────────────────────────── */
+.carte-resilier {
+  padding: 18px 22px;
+  flex-direction: row;
+  gap: 12px;
+  align-items: flex-start;
 
-.encadre-resilier {
-  background: #faf9f7;
-  border: 1px solid var(--bordure);
-  border-radius: 10px;
-  padding: 14px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  &__corps {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
 
   &__titre {
     margin: 0;
-    font-size: 14px;
-    font-weight: 700;
+    font-size: 15px;
+    font-weight: 600;
     color: var(--texte);
   }
 
   &__texte {
     margin: 0;
-    font-size: 13px;
-    color: var(--texte-doux);
+    font-size: 14px;
+    color: var(--texte-secondaire);
     line-height: 1.5;
   }
 }
 
-/* ── Récapitulatif ── */
-
+/* ─── RÉCAPITULATIF ──────────────────────────────────────────── */
 .recap-liste {
   margin: 0;
   display: flex;
   flex-direction: column;
+}
 
-  &__ligne {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 10px 0;
-  }
+.recap-liste__ligne {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--bordure-claire);
 
-  &__separateur {
-    height: 1px;
-    background: var(--bordure-claire);
-  }
-
-  &__libelle {
-    margin: 0 0 2px;
-    font-size: 12px;
-    color: var(--texte-doux);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    font-weight: 400;
-  }
-
-  &__valeur {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--texte);
+  > div {
+    flex: 1;
+    min-width: 0;
   }
 }
 
-/* ── Alertes ── */
+.recap-liste__libelle {
+  display: block;
+  margin: 0;
+  font-size: 13px;
+  color: var(--texte-secondaire);
+}
 
+.recap-liste__valeur {
+  display: block;
+  margin: 2px 0 0;
+  font-size: 15px;
+  color: var(--texte);
+}
+
+.recap-liste__separateur {
+  display: none;
+}
+
+/* ─── ENCADRÉ HAMON ──────────────────────────────────────────── */
+.encadre-hamon {
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: var(--selection-fond);
+  border: 1px solid #f1d3cf;
+
+  &__titre {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--rose-texte);
+  }
+
+  &__texte {
+    margin: 8px 0 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--texte);
+
+    strong {
+      font-weight: 600;
+    }
+  }
+}
+
+/* ─── ALERTES ────────────────────────────────────────────────── */
 .alerte {
-  border-radius: 8px;
-  padding: 14px 16px;
+  padding: 16px 20px;
+  border-radius: 12px;
+
+  &--bloquant {
+    background: var(--selection-fond);
+    border: 1px solid var(--selection-bordure);
+    color: var(--rose-texte);
+  }
 
   p {
     margin: 0;
     font-size: 14px;
-  }
-
-  &--bloquant {
-    background: #fff3f3;
-    border: 1px solid #f5c6c6;
-    color: var(--erreur);
+    line-height: 1.5;
   }
 }
 
-/* ── Bilan contrat ── */
+/* ─── BARRE D'ACTIONS ────────────────────────────────────────── */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.actions-droite {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.aide-bouton {
+  margin: 0;
+  font-size: 13px;
+  color: var(--texte-secondaire);
+}
+
+.btn-generer,
+.bouton-principal {
+  border: 0;
+}
+
+.btn-generer:disabled {
+  background: #d9a6a3;
+  cursor: not-allowed;
+}
+
+.bouton-principal:disabled {
+  background: #d9a6a3;
+  cursor: not-allowed;
+}
+
+.lien-retour {
+  text-decoration: none;
+}
+
+/* ─── CARTE SUCCÈS ───────────────────────────────────────────── */
+.carte--succes {
+  border: 1px solid var(--selection-bordure);
+
+  &__titre {
+    font-family: var(--police-titre);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--texte);
+  }
+}
+
+.pastille-icone--succes {
+  background: var(--rose-pastille);
+  color: var(--rouge);
+}
 
 .bilan {
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
 
   &__ligne {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: 16px;
-    font-size: 14px;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--bordure-claire);
+
+    &:first-child {
+      border-top: 0;
+      padding-top: 4px;
+    }
   }
 
   &__libelle {
-    color: var(--texte-doux);
-    font-weight: 400;
+    margin: 0;
+    font-size: 13px;
+    color: var(--texte-secondaire);
   }
 
   &__valeur {
+    margin: 0;
+    font-size: 15px;
     color: var(--texte);
     text-align: right;
+
+    strong {
+      font-weight: 700;
+    }
   }
 
   &__email {
-    margin: 8px 0 0;
+    margin: 12px 0 0;
     font-size: 13px;
-    color: var(--texte-doux);
+    color: var(--texte-secondaire);
     font-style: italic;
   }
 }
 
 .lien-document {
-  display: inline-block;
+  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 14px;
   color: var(--rouge);
+  font-weight: 500;
   text-decoration: underline;
+  text-underline-offset: 3px;
 
   &:hover {
-    text-decoration: none;
+    color: var(--rouge-fonce);
   }
 }
 
-/* ── Actions ── */
-
-.actions {
-  display: flex;
-  gap: 12px;
-  justify-content: space-between;
-  align-items: flex-end;
-  padding-top: 8px;
-}
-
-.actions-droite {
+/* ─── ASIDE MA COTISATION ────────────────────────────────────── */
+.encart-devis {
+  flex: 1 1 320px;
+  max-width: 100%;
+  position: sticky;
+  top: 210px;
+  align-self: flex-start;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-}
-
-.aide-bouton {
-  margin: 0;
-  font-size: 12px;
-  color: var(--texte-doux);
-  text-align: right;
-}
-
-.lien-retour {
-  font-size: 15px;
-  color: var(--rouge);
-  text-decoration: underline;
-
-  &:hover {
-    text-decoration: none;
-  }
-}
-
-.bouton-principal {
-  display: inline-block;
-  padding: 12px 28px;
-  background: var(--rouge);
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-size: 16px;
-  font-weight: 700;
-  cursor: pointer;
-  text-decoration: none;
-  transition: opacity 0.15s;
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--rouge);
-    outline-offset: 3px;
-    border-radius: 10px;
-  }
-}
-
-/* ── Encart "Ma cotisation" (colonne droite) ── */
-
-.encart-devis {
-  position: sticky;
-  top: 80px;
+  gap: 16px;
+  max-height: calc(100vh - 226px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 2px 8px;
+  margin: -2px -2px -8px;
 
   &__conteneur {
-    background: #fff;
-    border-radius: 16px;
-    border: 1px solid var(--bordure-claire);
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+    padding: 26px 28px;
+    gap: 0;
   }
 
   &__titre {
     margin: 0;
-    font-size: 18px;
+    font-family: var(--police-titre);
+    font-size: 20px;
     font-weight: 700;
     color: var(--texte);
   }
 
-  &__vehicule {
-    padding-bottom: 2px;
+  &__vehicule-nom {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--texte);
+  }
 
-    &-nom {
-      margin: 0;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--texte);
-    }
+  &__vehicule-plaque {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: var(--texte-secondaire);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
 
-    &-plaque {
-      margin: 2px 0 0;
-      font-size: 12px;
-      color: var(--texte-doux);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
+  &__separateur {
+    height: 1px;
+    background: var(--bordure-claire);
+    margin: 12px 0 6px;
   }
 
   &__ligne {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--texte);
-    gap: 8px;
+    gap: 12px;
+    margin-top: 6px;
 
-    &--formule { font-weight: 600; }
-    &--option { color: var(--texte-doux); }
-    &--franchise { color: var(--texte-doux); font-size: 12px; }
-  }
+    &--formule {
+      font-weight: 500;
+    }
 
-  &__separateur {
-    height: 1px;
-    background: var(--bordure-claire);
+    &--option {
+      color: var(--texte-secondaire);
+    }
+
+    &--franchise {
+      color: var(--texte-secondaire);
+    }
   }
 
   &__total {
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
+    margin-top: 2px;
   }
 
   &__total-label {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--texte);
-
-    p { margin: 0; }
   }
 
   &__prix {
@@ -661,43 +691,169 @@
 
     strong {
       display: block;
-      font-size: 22px;
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
       color: var(--rouge);
       line-height: 1;
+      font-variant-numeric: tabular-nums;
     }
 
     span {
-      font-size: 12px;
-      color: var(--texte-doux);
+      font-size: 13px;
+      color: var(--texte-secondaire);
     }
   }
 
   &__annuel-phrase {
-    margin: 0;
-    font-size: 12px;
-    color: var(--texte-doux);
-    line-height: 1.4;
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: var(--texte-secondaire);
   }
 }
 
 .ligne-prix {
   white-space: nowrap;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
-/* ── Responsive ── */
+/* ─── RESPONSIVE ──────────────────────────────────────────────── */
+@media (max-width: 1180px) {
+  .sepa-grille {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 
 @media (max-width: 900px) {
-  .grille-devis {
-    grid-template-columns: 1fr;
-  }
-
   .encart-devis {
     position: static;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+    order: -1;
   }
 }
 
-@media (max-width: 540px) {
-  .contenu-etape {
-    margin-top: 20px;
+@media (max-width: 760px) {
+  .conteneur {
+    padding: 0 16px;
+  }
+
+  .carte-charte {
+    padding: 20px 18px;
+    border-radius: 16px;
+  }
+
+  .carte-resilier {
+    padding: 16px 18px;
+  }
+
+  .actions {
+    flex-direction: column;
+    align-items: stretch;
+
+    .btn-charte-primaire,
+    .btn-charte-secondaire,
+    .bouton-principal {
+      width: 100%;
+    }
+  }
+
+  .actions-droite {
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .ligne-iban {
+    flex-direction: column;
+
+    .btn-verifier {
+      width: 100%;
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .champ-grille,
+  .sepa-grille {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .recap-liste__ligne {
+    flex-direction: column;
+    align-items: flex-start;
+
+    .lien-modifier {
+      align-self: flex-end;
+    }
+  }
+}
+
+/* ─── ENCADRÉ « VOTRE COTISATION » dans le bandeau haut ────────
+ * Projeté dans <iard-devis-auto-layout> via ng-content : les styles
+ * doivent rester dans le scope de ce composant (encapsulation Angular).
+ */
+.bandeau__cotisation {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px 12px 12px;
+  background: #fdf2f0;
+  border: 1px solid #f1d3cf;
+  border-radius: 14px;
+
+  &-pastille {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #a82b27;
+  }
+
+  &-corps {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &-titre {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #7e1f1b;
+  }
+
+  &-montant {
+    margin: 2px 0 0;
+    font-size: 24px;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #a82b27;
+    font-variant-numeric: tabular-nums;
+
+    span {
+      font-size: 13px;
+      font-weight: 500;
+      color: #7e1f1b;
+    }
+  }
+
+  &-mention {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: #7e1f1b;
+  }
+}
+
+@media (max-width: 760px) {
+  .bandeau__cotisation {
+    width: 100%;
   }
 }
