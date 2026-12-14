@@ -19,6 +19,7 @@ import net.checkconsulting.assuranceiard.api.dto.PaiementAutoInitResponse;
 import net.checkconsulting.assuranceiard.api.exception.GestionErreurs;
 import net.checkconsulting.assuranceiard.api.exception.SessionInvalideException;
 import net.checkconsulting.assuranceiard.api.service.PaiementAutoService;
+import net.checkconsulting.assuranceiard.api.service.ProjetContratAutoService;
 import net.checkconsulting.assuranceiard.api.service.SignatureAutoService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -57,6 +58,9 @@ class PaiementAutoResourceTest {
 
     @MockitoBean
     private SignatureAutoService signatureAutoService;
+
+    @MockitoBean
+    private ProjetContratAutoService projetContratAutoService;
 
     private ResultActions verifierIban(String corps) throws Exception {
         return mockMvc.perform(post("/v1/devis/auto/iban/verifier")
