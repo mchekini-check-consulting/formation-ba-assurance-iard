@@ -15,9 +15,13 @@ import net.checkconsulting.assuranceiard.api.model.Droit;
 import net.checkconsulting.assuranceiard.api.model.Rubrique;
 import net.checkconsulting.assuranceiard.api.securite.Acces;
 import net.checkconsulting.assuranceiard.api.service.PaiementAutoService;
+import net.checkconsulting.assuranceiard.api.service.ProjetContratAutoService;
 import net.checkconsulting.assuranceiard.api.service.SignatureAutoService;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -35,6 +39,7 @@ public class PaiementAutoResource {
 
     private final PaiementAutoService paiementAutoService;
     private final SignatureAutoService signatureAutoService;
+    private final ProjetContratAutoService projetContratAutoService;
 
     /** B1 : charge les données initiales de l'étape 5 (récapitulatif, loi Hamon, contrat existant). */
     @GetMapping("/{id}/paiement")
@@ -89,6 +94,26 @@ public class PaiementAutoResource {
             @PathVariable Long id,
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         return signatureAutoService.obtenir(id, authorization);
+    }
+
+    /**
+     * US-33 (relecture avant signature) : génère à la volée le PDF des conditions particulières
+     * pour le contrat en attente de signature. Le document porte le bandeau « PROJET – Document
+     * non signé » et un filigrane diagonal « PROJET ». Il n'est pas persisté : la V1 officielle
+     * reste créée à la signature.
+     */
+    @GetMapping("/{id}/contrat/projet-pdf")
+    @Acces(rubrique = Rubrique.SOUSCRIPTION, droit = Droit.CONSULTER)
+    @LogMetier(action = "Génération du projet de contrat auto : devis n°{id}")
+    public ResponseEntity<byte[]> projetContratPdf(
+            @PathVariable Long id,
+            @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        byte[] pdf = projetContratAutoService.genererProjet(id, authorization);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.inline().filename("projet-contrat-" + id + ".pdf").build().toString())
+                .body(pdf);
     }
 
     /** US-33 B2 : envoie le code de signature par e-mail (première fois). */

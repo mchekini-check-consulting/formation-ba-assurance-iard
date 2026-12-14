@@ -1,8 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, of } from 'rxjs';
+import { Observable, catchError, map, of } from 'rxjs';
 import { apiBase } from '../config/api';
 import { FormuleAutoChoisie, PrixFormuleAutoResponse } from '../model/devis-auto';
+
+export type ResultatPdfDevis = { statut: 'telecharge'; contenu: Blob } | { statut: 'erreur' };
 
 export interface FormuleAutoSaveRequest {
   formuleChoisie: string;
@@ -34,6 +36,20 @@ export class FormuleAutoService {
 
   devisUrl(devisAutoId: number, token: string): string {
     return `${this.base}/${devisAutoId}/pdf/${token}`;
+  }
+
+  /**
+   * Télécharge le PDF du devis en blob pour un affichage dans une iframe, avec gestion
+   * d'erreur explicite (même pattern que DocumentsContratService.telecharger utilisé par
+   * la page « Mes contrats »).
+   */
+  telechargerPdfDevis(devisAutoId: number, token: string): Observable<ResultatPdfDevis> {
+    return this.http
+      .get(`${this.base}/${devisAutoId}/pdf/${token}`, { responseType: 'blob' })
+      .pipe(
+        map((contenu): ResultatPdfDevis => ({ statut: 'telecharge', contenu })),
+        catchError(() => of<ResultatPdfDevis>({ statut: 'erreur' })),
+      );
   }
 
   ficheConseilUrl(devisAutoId: number): string {

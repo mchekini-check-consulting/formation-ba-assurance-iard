@@ -4,6 +4,7 @@ import { PaiementAutoInit } from '../../core/model/devis-auto';
 import { BandeauAutoState } from '../../core/service/bandeau-auto-state';
 import { DevisAutoService } from '../../core/service/devis-auto.service';
 import { DemandePaiementAuto, PaiementAutoService } from '../../core/service/paiement-auto.service';
+import { DateField } from '../../shared/date-field/date-field';
 import { DevisAutoLayout } from '../devis-auto-layout/devis-auto-layout';
 
 const NOMS_FORMULES: Record<string, string> = {
@@ -39,7 +40,7 @@ export interface LigneEcheance {
 @Component({
   selector: 'iard-devis-auto-paiement',
   standalone: true,
-  imports: [DevisAutoLayout, RouterLink],
+  imports: [DevisAutoLayout, RouterLink, DateField],
   templateUrl: './devis-auto-paiement.html',
   styleUrl: './devis-auto-paiement.scss',
 })

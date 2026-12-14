@@ -18,14 +18,7 @@
   }
 }
 
-/* ─── LAYOUT ──────────────────────────────────────────────────── */
-.conteneur {
-  width: 100%;
-  max-width: 1680px;
-  margin: 0 auto;
-  padding: 0 28px;
-  box-sizing: border-box;
-}
+/* .conteneur : styles communs désormais dans styles.scss (max-width 1320px). */
 
 /* ─── EN-TÊTE ─────────────────────────────────────────────────── */
 .entete {
@@ -115,7 +108,7 @@
     position: relative;
     overflow: hidden;
     padding: 18px 26px 16px;
-    max-width: 1680px;
+    max-width: 1320px;
     margin: 0 auto;
     background: #fff;
     color: var(--texte);

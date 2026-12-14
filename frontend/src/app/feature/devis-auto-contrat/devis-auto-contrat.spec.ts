@@ -5,7 +5,11 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import localeFr from '@angular/common/locales/fr';
+import { of } from 'rxjs';
+import { vi } from 'vitest';
+import { ContratAutoService } from '../../core/service/contrat-auto.service';
 import { DevisAutoService } from '../../core/service/devis-auto.service';
+import { DocumentsContratService } from '../../core/service/documents-contrat.service';
 import { DevisAutoContrat } from './devis-auto-contrat';
 import { ContratAutoDetail } from '../../core/model/devis-auto';
 
@@ -56,11 +60,17 @@ describe('DevisAutoContrat', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         { provide: LOCALE_ID, useValue: 'fr-FR' },
+        // Stub DocumentsContratService : évite l'appel réseau pour l'aperçu PDF du contrat (après signature).
+        { provide: DocumentsContratService, useValue: { telecharger: () => of({ statut: 'erreur' as const }) } },
       ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     devisAutoSvc = TestBed.inject(DevisAutoService);
     devisAutoSvc.enregistrerDevisAutoId(99, 'token-stub');
+    // Stub de telechargerProjet : le composant l'appelle quand conditionsParticulieresId est null,
+    // on évite l'HTTP vers /projet-pdf dans les tests qui ne le ciblent pas explicitement.
+    const contratAutoSvc = TestBed.inject(ContratAutoService);
+    vi.spyOn(contratAutoSvc, 'telechargerProjet').mockReturnValue(of({ statut: 'erreur' }));
   });
 
   afterEach(() => http.verify());

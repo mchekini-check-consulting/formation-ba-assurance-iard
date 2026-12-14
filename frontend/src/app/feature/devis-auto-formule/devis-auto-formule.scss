@@ -5,13 +5,8 @@
   background: var(--beige);
 }
 
-/* ─── LAYOUT ──────────────────────────────────────────────────── */
+/* ─── LAYOUT (reprend les styles communs via styles.scss + extensions locales) */
 .conteneur {
-  width: 100%;
-  max-width: 1680px;
-  margin: 0 auto;
-  padding: 0 28px;
-  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -318,9 +313,9 @@
   min-height: 44px;
   padding: 0 18px;
   border-radius: 999px;
-  border: 1px solid var(--rouge);
+  border: 1px solid var(--rouge-action);
   background: #fff;
-  color: var(--rouge);
+  color: var(--rouge-action);
   font-family: var(--police-texte);
   font-size: 15px;
   font-weight: 600;
@@ -332,16 +327,16 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--rouge);
+    outline: 2px solid var(--rouge-action);
     outline-offset: 2px;
   }
 
   &--actif {
-    background: var(--rouge);
+    background: var(--rouge-action);
     color: #fff;
 
     &:hover {
-      background: var(--rouge-fonce);
+      background: var(--rouge-action-survol);
     }
   }
 }
@@ -352,27 +347,29 @@
   padding: 0;
   font-family: var(--police-texte);
   font-size: 13px;
-  color: var(--rouge);
+  color: #3d3533;
   font-weight: 500;
   cursor: pointer;
   text-decoration: underline;
+  text-decoration-color: #8a8a90;
   text-underline-offset: 3px;
   text-align: left;
 
   &:hover {
-    color: var(--rouge-fonce);
+    color: #1a1a1a;
   }
 }
 
 .lien-ipid {
   font-size: 13px;
-  color: var(--rouge);
+  color: #3d3533;
   font-weight: 500;
   text-decoration: underline;
+  text-decoration-color: #8a8a90;
   text-underline-offset: 3px;
 
   &:hover {
-    color: var(--rouge-fonce);
+    color: #1a1a1a;
   }
 }
 
@@ -663,8 +660,8 @@
 
 /* ─── CARTE FRANCHISE ────────────────────────────────────────── */
 .encart-franchise {
-  background: var(--selection-fond);
-  border: 1px solid #f1d3cf;
+  background: #f8f6f4;
+  border: 1px solid #ece6e5;
   border-radius: 14px;
   padding: 16px 18px;
   display: flex;
@@ -672,8 +669,8 @@
   gap: 8px;
 
   &--tiers {
-    background: #f8f8f8;
-    border-color: var(--bordure-claire);
+    background: #f8f6f4;
+    border-color: #ece6e5;
   }
 
   p {
@@ -681,6 +678,12 @@
     font-size: 15px;
     color: var(--texte);
     line-height: 1.5;
+  }
+
+  /* Override local : le montant de la franchise passe en noir gras 17px */
+  .rouge {
+    color: #1a1a1a;
+    font-size: 17px;
   }
 }
 

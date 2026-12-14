@@ -1,8 +1,12 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, throwError } from 'rxjs';
+import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { apiBase } from '../config/api';
 import { ContratAutoDetail } from '../model/devis-auto';
+
+export type ResultatProjetContrat =
+  | { statut: 'telecharge'; contenu: Blob }
+  | { statut: 'erreur' };
 
 export type ErreurSignature =
   | 'session-expiree'
@@ -48,6 +52,19 @@ export class ContratAutoService {
     return this.http
       .post<ContratAutoDetail>(`${this.url(devisAutoId)}/signature`, { code })
       .pipe(catchError(this.traiterErreur));
+  }
+
+  /**
+   * Télécharge en blob le PDF du projet de contrat (avant signature). Le PDF porte le bandeau
+   * « PROJET – Document non signé » et un filigrane diagonal. Rien n'est enregistré côté backend.
+   */
+  telechargerProjet(devisAutoId: number): Observable<ResultatProjetContrat> {
+    return this.http
+      .get(`${this.url(devisAutoId)}/projet-pdf`, { responseType: 'blob' })
+      .pipe(
+        map((contenu): ResultatProjetContrat => ({ statut: 'telecharge', contenu })),
+        catchError(() => of<ResultatProjetContrat>({ statut: 'erreur' })),
+      );
   }
 
   private traiterErreur(err: HttpErrorResponse): Observable<never> {

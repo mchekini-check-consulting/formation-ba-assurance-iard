@@ -5,14 +5,7 @@
   background: var(--beige);
 }
 
-/* ─── LAYOUT ──────────────────────────────────────────────────── */
-.conteneur {
-  width: 100%;
-  max-width: 1680px;
-  margin: 0 auto;
-  padding: 0 28px;
-  box-sizing: border-box;
-}
+/* .conteneur : styles communs dans styles.scss (max-width 1320px). */
 
 .fond-beige {
   flex: 1;
@@ -127,57 +120,7 @@
   font-weight: 500;
 }
 
-/* ─── CIVILITÉ : pills ───────────────────────────────────────── */
-.choix {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
-
-  &--moitie {
-    display: flex;
-    gap: 8px;
-  }
-}
-
-.choix__option {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: 999px;
-  font-family: var(--police-texte);
-  font-size: 15px;
-  font-weight: 400;
-  background: #fff;
-  border: 1px solid var(--gris);
-  color: var(--texte);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: border-color 0.15s, background 0.15s;
-
-  &:hover {
-    background: var(--selection-fond);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--rouge);
-    outline-offset: 2px;
-  }
-
-  &--actif {
-    background: var(--selection-fond);
-    border-color: var(--selection-bordure);
-    color: var(--rose-texte);
-    font-weight: 600;
-
-    &::before {
-      content: '✓';
-      margin-right: 6px;
-      font-weight: 700;
-    }
-  }
-}
+/* .choix / .choix__option / .choix__option--actif : styles communs dans styles.scss (rail partagé). */
 
 /* ─── CARTE JUSTIFICATIFS ────────────────────────────────────── */
 .justificatifs {
@@ -375,6 +318,31 @@
 
 .separateur-fin {
   margin: 14px 0;
+}
+
+/* ─── CARTE « VISUALISER MON DEVIS » ─────────────────────────── */
+.carte-visualiser-devis {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* .visionneuse-cadre + .visionneuse-message : remplacés par le composant <iard-apercu-pdf>. */
+
+.visionneuse-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  &__bouton {
+    width: 100%;
+
+    &--telecharger {
+      white-space: nowrap;
+      font-size: 14px;
+      padding: 0 16px;
+    }
+  }
 }
 
 /* ─── RESPONSIVE ──────────────────────────────────────────────── */

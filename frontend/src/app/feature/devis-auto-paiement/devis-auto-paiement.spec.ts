@@ -93,7 +93,7 @@ describe('DevisAutoPaiement', () => {
   it('pré-remplit la date de début au lendemain si Hamon applicable', () => {
     charger({ ...INIT_REPONSE, hamonApplicable: true, dateFinAncienContrat: '2026-12-31' });
     const dateInput = fixture.nativeElement.querySelector('#date-debut') as HTMLInputElement;
-    expect(dateInput.value).toBe('2027-01-01');
+    expect(dateInput.value).toBe('01/01/2027');
   });
 
   it('aucun jour n\'est présélectionné au chargement', () => {
@@ -284,10 +284,11 @@ describe('DevisAutoPaiement', () => {
     req.flush({ valide: true, ibanMasque: '•••• 0189', bic: 'BNPAFRPPXXX', banque: 'BNP Paribas', zoneSepa: true, messageErreur: null });
     fixture.detectChanges();
 
-    // Date de début
+    // Date de début (saisie dans l'input au format JJ/MM/AAAA)
     const dateInput = fixture.nativeElement.querySelector('#date-debut') as HTMLInputElement;
     const demain = new Date(); demain.setDate(demain.getDate() + 20);
-    dateInput.value = demain.toISOString().split('T')[0];
+    const pp = (n: number): string => String(n).padStart(2, '0');
+    dateInput.value = `${pp(demain.getDate())}${pp(demain.getMonth() + 1)}${demain.getFullYear()}`;
     dateInput.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 

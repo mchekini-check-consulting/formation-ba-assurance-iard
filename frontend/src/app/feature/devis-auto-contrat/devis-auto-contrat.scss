@@ -5,19 +5,27 @@
   background: var(--beige);
 }
 
-/* ─── LAYOUT ──────────────────────────────────────────────────── */
-.conteneur {
-  width: 100%;
-  max-width: 1680px;
-  margin: 0 auto;
-  padding: 0 28px;
-  box-sizing: border-box;
-}
+/* .conteneur : styles communs dans styles.scss (max-width 1320px). */
 
 .fond-beige {
   flex: 1;
   background: var(--beige);
   padding: 16px 0 24px;
+
+  &--signe {
+    flex: 0 0 auto;
+  }
+}
+
+/* ─── État confirmation : espacement des 2 cartes + remontée du pied ─── */
+.signe-contenu {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.fond-beige--signe + .pied-de-page-bordeaux {
+  margin-top: 32px;
 }
 
 .asterisque {
@@ -356,7 +364,7 @@
   min-height: 48px;
   padding: 0 24px;
   border-radius: 999px;
-  background: var(--rouge);
+  background: var(--rouge-action);
   color: #fff;
   font-family: var(--police-texte);
   font-size: 15px;
@@ -366,11 +374,11 @@
   transition: background 0.15s;
 
   &:hover:not(:disabled) {
-    background: var(--rouge-fonce);
+    background: var(--rouge-action-survol);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--rouge);
+    outline: 2px solid var(--rouge-action);
     outline-offset: 2px;
   }
 
@@ -542,7 +550,7 @@
 
   &__ligne {
     box-sizing: border-box;
-    max-width: 1680px;
+    max-width: 1320px;
     height: 100%;
     margin: 0 auto;
     padding: 0 28px;
@@ -663,15 +671,15 @@
   gap: 14px;
   padding: 16px 18px;
   border-radius: 16px;
-  background: var(--selection-fond);
-  border: 1px solid #f1d3cf;
+  background: #fff;
+  border: 1px solid #e3e3e6;
 
   &__pastille {
     flex: none;
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: #fff;
+    background: var(--rose-pastille);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -684,6 +692,17 @@
     color: var(--texte);
     line-height: 1.3;
   }
+}
+
+/* ─── CARTE « VISUALISER MON CONTRAT » ───────────────────────── */
+.carte-visualiser-contrat {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bouton-plein-ecran {
+  width: 100%;
 }
 
 /* ─── RESPONSIVE ──────────────────────────────────────────────── */

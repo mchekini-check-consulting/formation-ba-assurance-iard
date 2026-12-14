@@ -13,21 +13,18 @@
 
         <div class="champ">
           <label class="libelle" for="date-debut">Date de début du contrat</label>
-          <p id="aide-date-debut" class="aide">Au format JJ/MM/AAAA, entre demain et dans 90 jours</p>
-          <input
+          <iard-date-field
             id="date-debut"
-            class="saisie"
-            type="text"
-            inputmode="numeric"
-            autocomplete="off"
-            maxlength="10"
-            [class.saisie--erreur]="erreur('date-debut')"
-            [attr.aria-invalid]="erreur('date-debut') ? true : null"
-            [attr.aria-describedby]="erreur('date-debut') ? 'aide-date-debut erreur-date-debut' : 'aide-date-debut'"
             [value]="saisie().dateDebut"
-            (input)="saisirDate($event)"
-            (blur)="quitterChamp('date-debut')"
-          />
+            (valueChange)="mettreAJour({ dateDebut: $event }, 'date-debut')"
+            (touched)="quitterChamp('date-debut')"
+            [min]="demainJjmmaaaa"
+            [max]="dansQuatreVingtDixJoursJjmmaaaa"
+            [erreur]="!!erreur('date-debut')"
+            [ariaInvalid]="erreur('date-debut') ? true : null"
+            [ariaDescribedBy]="erreur('date-debut') ? 'aide-date-debut erreur-date-debut' : 'aide-date-debut'"
+          ></iard-date-field>
+          <p id="aide-date-debut" class="aide">Au format JJ/MM/AAAA, entre demain et dans 90 jours</p>
           @if (erreur('date-debut'); as message) {
             <p id="erreur-date-debut" class="erreur" role="alert">{{ message }}</p>
           }

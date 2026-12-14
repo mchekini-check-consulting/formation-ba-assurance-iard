@@ -80,20 +80,17 @@
 
           <div class="champ">
             <label class="libelle" for="date-naissance">Date de naissance</label>
-            <p id="aide-date" class="aide">Au format JJ/MM/AAAA</p>
-            <input
+            <iard-date-field
               id="date-naissance"
-              class="saisie"
-              type="text"
-              inputmode="numeric"
               autocomplete="bday"
-              maxlength="10"
-              [class.saisie--erreur]="erreur('date-naissance')"
-              [attr.aria-invalid]="erreur('date-naissance') ? true : null"
-              [attr.aria-describedby]="erreur('date-naissance') ? 'aide-date erreur-date' : 'aide-date'"
               [value]="saisie().dateNaissance"
-              (input)="saisirDate($event)"
-            />
+              (valueChange)="mettreAJour({ dateNaissance: $event })"
+              [max]="aujourdhuiJjmmaaaa"
+              [erreur]="!!erreur('date-naissance')"
+              [ariaInvalid]="erreur('date-naissance') ? true : null"
+              [ariaDescribedBy]="erreur('date-naissance') ? 'aide-date erreur-date' : 'aide-date'"
+            ></iard-date-field>
+            <p id="aide-date" class="aide">Au format JJ/MM/AAAA</p>
             @if (erreur('date-naissance'); as message) {
               <p id="erreur-date" class="erreur" role="alert">{{ message }}</p>
             }

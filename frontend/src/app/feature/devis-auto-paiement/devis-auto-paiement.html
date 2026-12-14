@@ -86,17 +86,16 @@
                 <div class="champ-grille">
                   <div class="champ">
                     <label class="libelle-charte" for="date-debut">Date de d&#233;but du contrat <span class="asterisque">*</span></label>
-                    <input
+                    <iard-date-field
                       id="date-debut"
-                      class="saisie-charte"
-                      type="date"
+                      format="iso"
+                      [value]="saisie().dateDebut"
+                      (valueChange)="saisie.update(s => ({ ...s, dateDebut: $event }))"
                       [min]="dateMin()"
                       [max]="dateMax()"
-                      [class.saisie-charte--erreur]="erreur('date-debut')"
-                      [attr.aria-invalid]="erreur('date-debut') ? true : null"
-                      [value]="saisie().dateDebut"
-                      (input)="saisirTexte('dateDebut', $event)"
-                    />
+                      [erreur]="!!erreur('date-debut')"
+                      [ariaInvalid]="erreur('date-debut') ? true : null"
+                    ></iard-date-field>
                     @if (erreur('date-debut'); as message) {
                       <p class="erreur" role="alert">{{ message }}</p>
                     }

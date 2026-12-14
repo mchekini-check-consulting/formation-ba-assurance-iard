@@ -3,7 +3,14 @@ import { Router, RouterLink } from '@angular/router';
 import { AchatAuto, ModeAchat, SivRechercheResponse, TitulaireCarteGrise, VehiculeAuto } from '../../core/model/devis-auto';
 import { DevisAutoService } from '../../core/service/devis-auto.service';
 import { SivService } from '../../core/service/siv.service';
+import { DateField } from '../../shared/date-field/date-field';
 import { DevisAutoLayout } from '../devis-auto-layout/devis-auto-layout';
+
+function aujourdhuiJjmmaaaa(): string {
+  const d = new Date();
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
+}
 
 function validerDate(str: string, anneeVehicule: number | null): string | null {
   if (!str.trim()) return "Indiquez la date d'acquisition.";
@@ -26,7 +33,7 @@ function validerFormatImmatriculation(str: string): string | null {
 
 @Component({
   selector: 'iard-devis-auto-achat',
-  imports: [RouterLink, DevisAutoLayout],
+  imports: [RouterLink, DevisAutoLayout, DateField],
   templateUrl: './devis-auto-achat.html',
   styleUrl: './devis-auto-achat.scss',
 })
@@ -36,6 +43,7 @@ export class DevisAutoAchat {
   protected readonly devisAutoService = inject(DevisAutoService);
   protected readonly vehicule: VehiculeAuto = this.devisAutoService.vehicule()!;
   protected readonly modePlaque: boolean = this.vehicule.immatriculation !== null;
+  protected readonly aujourdhuiJjmmaaaa = aujourdhuiJjmmaaaa();
 
   protected readonly vehiculeConfirme = signal<boolean | null>(
     this.modePlaque && this.devisAutoService.achat() !== null ? true : null,

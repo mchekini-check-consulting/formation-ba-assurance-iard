@@ -1,0 +1,161 @@
+:host {
+  display: block;
+}
+
+.apercu-pdf {
+  &__cadre {
+    background: #f6f5f3;
+    border-radius: 14px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    min-height: 300px;
+  }
+
+  &__inner {
+    display: flex;
+    flex-direction: column;
+    border-radius: 10px;
+    overflow: hidden;
+    flex: 1;
+    min-height: 280px;
+  }
+
+  &__toolbar {
+    background: #3a3434;
+    padding: 8px 10px;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+  }
+
+  &__toolbar-bouton {
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #fff;
+    cursor: pointer;
+    transition: background 0.15s;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    &:focus-visible {
+      background: rgba(255, 255, 255, 0.2);
+      outline: 2px solid #fff;
+      outline-offset: 1px;
+    }
+  }
+
+  &__pdf {
+    width: 100%;
+    flex: 1;
+    min-height: 260px;
+    border: 0;
+    background: #fff;
+    display: block;
+  }
+
+  &__message {
+    margin: auto;
+    padding: 16px;
+    text-align: center;
+    font-size: 14px;
+    color: #5f514d;
+    line-height: 1.5;
+  }
+
+  /* ─── Modale « En grand » ──────────────────────────────────── */
+  &__portail {
+    /* Conteneur déplacé dans <body> à l'ouverture ; sert d'ancre pour voile + modale. */
+    position: static;
+  }
+
+  &__voile {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    z-index: 1000;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  &__modale {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 90vw;
+    height: 90vh;
+    background: #fff;
+    border-radius: 16px;
+    z-index: 1001;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  }
+
+  &__modale-barre {
+    flex: none;
+    height: 52px;
+    padding: 0 16px;
+    background: #fff;
+    border-bottom: 1px solid #e3e3e6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  &__modale-titre {
+    margin: 0;
+    font-family: var(--police-titre);
+    font-size: 18px;
+    font-weight: 700;
+    color: #1a1a1a;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__modale-fermer {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #1a1a1a;
+    cursor: pointer;
+
+    &:hover {
+      background: #f6f5f3;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--rouge-action);
+      outline-offset: 2px;
+    }
+  }
+
+  &__modale-pdf {
+    width: 100%;
+    height: 100%;
+    flex: 1;
+    border: 0;
+    display: block;
+  }
+}

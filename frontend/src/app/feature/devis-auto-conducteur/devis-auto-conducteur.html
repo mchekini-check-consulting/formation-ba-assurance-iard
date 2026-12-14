@@ -92,19 +92,15 @@
 
                 <div class="champ-formulaire" [class.champ-formulaire--erreur]="!!erreurDateNaissance()">
                   <label class="libelle-charte" for="date-naissance">Date de naissance&#160;<span class="rouge">*</span></label>
-                  <input
+                  <iard-date-field
                     id="date-naissance"
-                    type="text"
-                    class="saisie-charte"
-                    [class.saisie-charte--erreur]="!!erreurDateNaissance()"
-                    placeholder="JJ/MM/AAAA"
                     [value]="dateNaissance()"
-                    (input)="saisirDateNaissance($event)"
-                    maxlength="10"
-                    inputmode="numeric"
+                    (valueChange)="dateNaissance.set($event)"
+                    [max]="aujourdhuiJjmmaaaa"
+                    [erreur]="!!erreurDateNaissance()"
+                    [ariaInvalid]="!!erreurDateNaissance() || null"
                     autocomplete="bday"
-                    [attr.aria-invalid]="!!erreurDateNaissance() || null"
-                  />
+                  ></iard-date-field>
                   @if (erreurDateNaissance()) {
                     <p class="erreur" role="alert">{{ erreurDateNaissance() }}</p>
                   }
@@ -112,18 +108,14 @@
 
                 <div class="champ-formulaire" [class.champ-formulaire--erreur]="!!erreurDatePermis()">
                   <label class="libelle-charte" for="date-permis">Date du permis&#160;<span class="rouge">*</span></label>
-                  <input
+                  <iard-date-field
                     id="date-permis"
-                    type="text"
-                    class="saisie-charte"
-                    [class.saisie-charte--erreur]="!!erreurDatePermis()"
-                    placeholder="JJ/MM/AAAA"
                     [value]="datePermis()"
-                    (input)="saisirDatePermis($event)"
-                    maxlength="10"
-                    inputmode="numeric"
-                    [attr.aria-invalid]="!!erreurDatePermis() || null"
-                  />
+                    (valueChange)="datePermis.set($event)"
+                    [max]="aujourdhuiJjmmaaaa"
+                    [erreur]="!!erreurDatePermis()"
+                    [ariaInvalid]="!!erreurDatePermis() || null"
+                  ></iard-date-field>
                   @if (erreurDatePermis()) {
                     <p class="erreur" role="alert">{{ erreurDatePermis() }}</p>
                   }

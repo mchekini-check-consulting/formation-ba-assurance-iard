@@ -5,14 +5,7 @@
   background: var(--beige);
 }
 
-/* ─── LAYOUT ──────────────────────────────────────────────────── */
-.conteneur {
-  width: 100%;
-  max-width: 1680px;
-  margin: 0 auto;
-  padding: 0 28px;
-  box-sizing: border-box;
-}
+/* .conteneur : styles communs dans styles.scss (max-width 1320px). */
 
 .asterisque {
   color: var(--rouge);
@@ -69,6 +62,41 @@
   color: var(--texte-secondaire);
 }
 
+/* ─── ENTÊTE CENTRÉ (mode plaque uniquement) ─────────────────── */
+.plaque-entete-centree {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+
+  &__pastille {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--rose-pastille);
+    color: var(--rouge);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__titre {
+    margin: 0;
+    font-family: var(--police-titre);
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--texte);
+  }
+
+  &__sous-titre {
+    margin: 0;
+    font-size: 14px;
+    color: var(--texte-secondaire);
+  }
+}
+
 /* ─── BLOC PLAQUE ─────────────────────────────────────────────── */
 .formulaire-plaque {
   display: flex;
@@ -82,7 +110,9 @@
   padding: 8px 0 4px;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 8px;
+  text-align: center;
 }
 
 .label-plaque {
@@ -90,12 +120,14 @@
   font-weight: 600;
   color: var(--texte);
   margin-bottom: 0;
+  align-self: center;
 }
 
 /* Plaque française avec bande bleue à gauche */
 .plaque-fr {
   display: flex;
   align-items: stretch;
+  width: 100%;
   height: 68px;
   border: 2px solid var(--texte);
   border-radius: 12px;
@@ -156,7 +188,7 @@
 .aide-plaque {
   margin: 8px 0 0;
   font-size: 14px;
-  color: var(--rose-texte);
+  color: #5f514d;
 }
 
 .btn-rechercher {
@@ -267,19 +299,13 @@
   }
 
   &--active {
-    border-color: var(--selection-bordure);
+    border-color: #d07a72;
     background: var(--selection-fond);
-    box-shadow: 0 0 0 2px rgba(227, 163, 156, 0.25);
+    box-shadow: 0 0 0 2px rgba(208, 122, 114, 0.22);
 
     .tuile-marque__nom {
       color: var(--rose-texte);
       font-weight: 600;
-    }
-
-    .tuile-marque__nom::before {
-      content: '✓ ';
-      color: var(--rose-texte);
-      font-weight: 700;
     }
   }
 
@@ -372,45 +398,7 @@
   line-height: 1.6;
 }
 
-/* ─── PILLS SOUS-SÉLECTION ────────────────────────────────────── */
-.pills-groupe {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.pill {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 500;
-  background: #fff;
-  border: 1px solid var(--gris);
-  color: var(--texte);
-  cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
-  white-space: nowrap;
-
-  &:hover {
-    border-color: var(--selection-bordure);
-  }
-
-  &--active {
-    background: var(--selection-fond);
-    border-color: var(--selection-bordure);
-    color: var(--rose-texte);
-    font-weight: 600;
-
-    &::before {
-      content: '✓';
-      margin-right: 6px;
-      font-weight: 700;
-    }
-  }
-}
+/* .pill / .pills-groupe / .pill--active : styles communs dans styles.scss (rail partagé). */
 
 /* ─── CHAMP AVEC LIBELLÉ ─────────────────────────────────────── */
 .champ {
@@ -488,7 +476,7 @@
 
   &__carte {
     box-sizing: border-box;
-    max-width: 1624px;
+    max-width: 1320px;
     margin: 0 auto;
     padding: 26px 32px;
     border-radius: var(--rayon-carte);

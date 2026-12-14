@@ -1,0 +1,92 @@
+<div class="date-field" [class.date-field--erreur]="erreur()" [class.date-field--disabled]="disabled()">
+  <input
+    class="date-field__input"
+    type="text"
+    inputmode="numeric"
+    maxlength="10"
+    [id]="id()"
+    [value]="texteAffiche()"
+    [placeholder]="placeholder()"
+    [disabled]="disabled()"
+    [autocomplete]="autocomplete()"
+    [attr.aria-describedby]="ariaDescribedBy()"
+    [attr.aria-invalid]="ariaInvalid()"
+    (input)="surSaisie($event)"
+    (blur)="surFlou()"
+  />
+  <button
+    type="button"
+    class="date-field__bouton"
+    [disabled]="disabled()"
+    [attr.aria-label]="panneauOuvert() ? 'Fermer le calendrier' : 'Ouvrir le calendrier'"
+    [attr.aria-expanded]="panneauOuvert()"
+    (click)="basculerPanneau()"
+  >
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+      <line x1="3" y1="10" x2="21" y2="10"></line>
+      <line x1="8" y1="2" x2="8" y2="6"></line>
+      <line x1="16" y1="2" x2="16" y2="6"></line>
+    </svg>
+  </button>
+
+  @if (panneauOuvert()) {
+    <div class="date-field__panneau" role="dialog" aria-label="Choisir une date">
+      <div class="date-field__entete">
+        <button type="button" class="date-field__nav" (click)="moisPrecedent()" aria-label="Mois précédent">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
+        </button>
+        <div class="date-field__selects">
+          <label class="date-field__select-label visuellement-cache" [attr.for]="id() + '-mois'">Mois</label>
+          <select
+            class="date-field__select"
+            [id]="id() + '-mois'"
+            (change)="changerMois($event)"
+            [value]="moisAff()"
+          >
+            @for (m of MOIS_FR; track $index) {
+              <option [value]="$index">{{ m }}</option>
+            }
+          </select>
+          <label class="date-field__select-label visuellement-cache" [attr.for]="id() + '-annee'">Année</label>
+          <select
+            class="date-field__select"
+            [id]="id() + '-annee'"
+            (change)="changerAnnee($event)"
+            [value]="anneeAff()"
+          >
+            @for (a of listeAnnees(); track a) {
+              <option [value]="a">{{ a }}</option>
+            }
+          </select>
+        </div>
+        <button type="button" class="date-field__nav" (click)="moisSuivant()" aria-label="Mois suivant">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+        </button>
+      </div>
+
+      <div class="date-field__jours" aria-hidden="true">
+        @for (j of JOURS_FR; track j) {
+          <span class="date-field__jour-libelle">{{ j }}</span>
+        }
+      </div>
+
+      <div class="date-field__grille" role="grid">
+        @for (c of grille(); track c.date.getTime()) {
+          <button
+            type="button"
+            role="gridcell"
+            class="date-field__cellule"
+            [class.date-field__cellule--hors-mois]="!c.moisCourant"
+            [class.date-field__cellule--aujourdhui]="c.aujourdhui"
+            [class.date-field__cellule--selectionne]="c.selectionne"
+            [class.date-field__cellule--desactive]="c.desactive"
+            [disabled]="c.desactive"
+            [attr.aria-selected]="c.selectionne"
+            (click)="choisirJour(c)"
+          >{{ c.label }}</button>
+        }
+      </div>
+    </div>
+  }
+</div>

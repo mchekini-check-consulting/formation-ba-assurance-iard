@@ -19,7 +19,14 @@ import {
 } from '../../core/model/informations';
 import { DevisService } from '../../core/service/devis.service';
 import { InformationsService, ResultatInformations } from '../../core/service/informations.service';
+import { DateField } from '../../shared/date-field/date-field';
 import { DevisEntete } from '../devis-entete/devis-entete';
+
+function aujourdhuiJjmmaaaa(): string {
+  const d = new Date();
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
+}
 
 const ZONES = [
   {
@@ -45,7 +52,7 @@ const ZONE_DU_CHAMP: Readonly<Record<string, (typeof ZONES)[number]>> = {
 
 @Component({
   selector: 'iard-devis-informations',
-  imports: [DevisEntete, RouterLink],
+  imports: [DevisEntete, RouterLink, DateField],
   styleUrls: [
     '../devis-logement/devis-logement.scss',
     '../devis-besoins/devis-besoins.scss',
@@ -58,6 +65,7 @@ export class DevisInformations {
   private readonly informations = inject(InformationsService);
   private readonly router = inject(Router);
   private readonly page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  protected readonly aujourdhuiJjmmaaaa = aujourdhuiJjmmaaaa();
 
   private readonly tentative = signal(false);
 
@@ -174,7 +182,7 @@ export class DevisInformations {
     }));
   }
 
-  private mettreAJour(partiel: Partial<SaisieInformations>): void {
+  protected mettreAJour(partiel: Partial<SaisieInformations>): void {
     this.saisie.update((s) => ({ ...s, ...partiel }));
   }
 

@@ -26,6 +26,14 @@
   --selection-fond: #fdf2f0;
   --selection-bordure: #e3a39c;
   --ombre-carte: 0 1px 0 #e3e3e6, 0 6px 18px rgba(35, 24, 22, 0.05);
+  /* Refonte design souscription auto v1 : couleurs d'action (boutons, liens, cases à cocher) */
+  --rouge-action: #b8423a;
+  --rouge-action-survol: #9e352f;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--rouge-action);
 }
 
 *,
@@ -84,7 +92,7 @@ a {
   padding: 0 22px;
   border: 0;
   border-radius: 999px;
-  background: var(--rouge);
+  background: var(--rouge-action);
   color: #fff;
   font: inherit;
   font-size: 15px;
@@ -93,7 +101,7 @@ a {
   cursor: pointer;
 
   &:hover {
-    background: var(--rouge-fonce);
+    background: var(--rouge-action-survol);
   }
 
   &:disabled {
@@ -103,22 +111,22 @@ a {
 
   &--contour {
     background: #fff;
-    color: var(--rouge);
-    border: 1.5px solid var(--rouge);
+    color: var(--rouge-action);
+    border: 1.5px solid var(--rouge-action);
 
     &:hover {
       background: var(--rose);
-      color: var(--rouge-fonce);
+      color: var(--rouge-action-survol);
     }
   }
 
   &--blanc {
     background: #fff;
-    color: var(--rouge);
+    color: var(--rouge-action);
 
     &:hover {
       background: var(--rose);
-      color: var(--rouge-fonce);
+      color: var(--rouge-action-survol);
     }
   }
 
@@ -459,7 +467,7 @@ a {
   padding: 0 24px;
   border: 0;
   border-radius: 999px;
-  background: var(--rouge);
+  background: var(--rouge-action);
   color: #fff;
   font-family: var(--police-texte);
   font-size: 15px;
@@ -469,7 +477,7 @@ a {
   transition: background 150ms ease;
 
   &:hover:not(:disabled) {
-    background: var(--rouge-fonce);
+    background: var(--rouge-action-survol);
   }
 
   &:disabled {
@@ -486,10 +494,10 @@ a {
   gap: 8px;
   min-height: 48px;
   padding: 0 22px;
-  border: 1px solid var(--rouge);
+  border: 1px solid var(--rouge-action);
   border-radius: 999px;
   background: #fff;
-  color: var(--rouge);
+  color: var(--rouge-action);
   font-family: var(--police-texte);
   font-size: 15px;
   font-weight: 600;
@@ -499,18 +507,20 @@ a {
 
   &:hover {
     background: var(--selection-fond);
+    color: var(--rouge-action-survol);
+    border-color: var(--rouge-action-survol);
   }
 }
 
 .lien-charte {
-  color: var(--rouge);
+  color: var(--rouge-action);
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 3px;
   font-size: 15px;
 
   &:hover {
-    color: var(--rouge-fonce);
+    color: var(--rouge-action-survol);
   }
 }
 
@@ -520,7 +530,7 @@ a {
 
   &__carte {
     box-sizing: border-box;
-    max-width: 1624px;
+    max-width: 1320px;
     margin: 0 auto;
     padding: 26px 32px;
     border-radius: var(--rayon-carte);
@@ -593,5 +603,91 @@ a {
     &__carte {
       padding: 20px;
     }
+  }
+}
+
+/* ─── Conteneur commun à tous les écrans du parcours auto ─── */
+.conteneur {
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 28px;
+  box-sizing: border-box;
+}
+
+/* ─── Rails de choix uniques (Oui/Non, usage, pills modèle/énergie…) ───
+ * Partagé par deux familles de classes utilisées dans les écrans :
+ *   .choix / .choix__option / .choix__option--actif
+ *   .pills-groupe / .pill / .pill--active
+ * Les redéclarations scopées des SCSS d'écran ont été retirées.
+ */
+.choix,
+.pills-groupe {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 26px;
+  background: #f1eeec;
+}
+
+.choix__option,
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px solid #bdb5b2;
+  color: #5f514d;
+  font-family: var(--police-texte);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 160ms cubic-bezier(0.23, 1, 0.32, 1);
+
+  &:hover {
+    border-color: var(--rouge-action);
+    color: var(--texte);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--rouge-action);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.choix__option--actif,
+.pill--active {
+  background: #fff;
+  border: 1px solid #5f514d;
+  color: #1a1a1a;
+  font-weight: 600;
+  box-shadow:
+    0 1px 3px rgba(35, 24, 22, 0.18),
+    0 0 0 1px rgba(35, 24, 22, 0.06);
+
+  &:hover {
+    border-color: #5f514d;
+    color: #1a1a1a;
+  }
+
+  &::before {
+    content: '';
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239E352F' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-size: contain;
+    background-position: center;
   }
 }
