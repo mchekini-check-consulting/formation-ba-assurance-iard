@@ -124,20 +124,16 @@
 
               <div class="champ">
                 <label class="libelle-charte" for="date-naissance">Date de naissance <span class="asterisque">*</span></label>
-                <input
+                <iard-date-field
                   id="date-naissance"
-                  class="saisie-charte"
-                  type="text"
-                  inputmode="numeric"
                   autocomplete="bday"
-                  maxlength="10"
-                  placeholder="JJ/MM/AAAA"
-                  [class.saisie-charte--erreur]="erreur('date-naissance')"
-                  [attr.aria-invalid]="erreur('date-naissance') ? true : null"
-                  [attr.aria-describedby]="erreur('date-naissance') ? 'aide-date erreur-date-naissance' : 'aide-date'"
                   [value]="saisie().dateNaissance"
-                  (input)="saisirDate($event)"
-                />
+                  (valueChange)="saisie.update(s => ({ ...s, dateNaissance: $event }))"
+                  [max]="aujourdhuiJjmmaaaa"
+                  [erreur]="!!erreur('date-naissance')"
+                  [ariaInvalid]="erreur('date-naissance') ? true : null"
+                  [ariaDescribedBy]="erreur('date-naissance') ? 'aide-date erreur-date-naissance' : 'aide-date'"
+                ></iard-date-field>
                 <p id="aide-date" class="aide-bas">Au format JJ/MM/AAAA</p>
                 @if (erreur('date-naissance'); as message) {
                   <p id="erreur-date-naissance" class="erreur" role="alert">{{ message }}</p>
@@ -325,6 +321,46 @@
               </div>
             </div>
           </section>
+
+          <!-- Carte « Visualiser mon devis » : aperçu PDF + actions -->
+          @if (urlDevisBrute()) {
+            <section class="carte-charte carte-visualiser-devis" aria-labelledby="titre-visualiser-devis">
+              <div class="carte-entete">
+                <span class="pastille-icone" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </span>
+                <h2 id="titre-visualiser-devis" class="carte-titre-charte serif">Visualiser mon devis</h2>
+              </div>
+
+              <iard-apercu-pdf
+                [urlPdf]="adresseApercuDevis()"
+                titre="Votre devis"
+                messageVide="L'aperçu sera disponible après l'enregistrement de votre devis."
+                (telecharger)="telechargerDevis()"
+              ></iard-apercu-pdf>
+
+              <div class="visionneuse-actions">
+                <button
+                  type="button"
+                  class="btn-charte-primaire visionneuse-actions__bouton"
+                  [disabled]="envoiDevis()"
+                  (click)="enregistrerDevis()"
+                >
+                  @if (envoiDevis()) { Enregistrement… } @else { Enregistrer mon devis }
+                </button>
+                <button
+                  type="button"
+                  class="btn-charte-secondaire visionneuse-actions__bouton visionneuse-actions__bouton--telecharger"
+                  (click)="telechargerDevis()"
+                >
+                  Télécharger mon devis (PDF)
+                </button>
+              </div>
+            </section>
+          }
         </aside>
       }
 

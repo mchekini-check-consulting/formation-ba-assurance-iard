@@ -22,6 +22,7 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.PDPageContentStream.AppendMode;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.apache.pdfbox.util.Matrix;
 import org.springframework.stereotype.Component;
 
 /**
@@ -32,11 +33,13 @@ import org.springframework.stereotype.Component;
 public class GabaritPdf {
 
     public static final String MENTION_PROVISOIRE = "DOCUMENT PROVISOIRE – À REMPLACER PAR LE PO";
+    public static final String MENTION_PROJET = "PROJET – Document non signé";
 
     private static final float TAILLE_PIED = 8;
     private static final float HAUT_PIED = 30;
     private static final float BAS_DU_TEXTE = ChartePdf.MARGE + HAUT_PIED;
     private static final float ESPACE_MENTION = 20;
+    private static final float TAILLE_FILIGRANE = 96;
 
     private final ChartePdf charte = new ChartePdf();
 
@@ -62,7 +65,7 @@ public class GabaritPdf {
     /** Met en page et range dans les propriétés du PDF sa date de production et l'empreinte de son contenu. */
     public byte[] rendre(ContenuDocument contenu, Pied pied, Instant produitLe) {
         try (PDDocument pdf = new PDDocument(); ByteArrayOutputStream sortie = new ByteArrayOutputStream()) {
-            new Redaction(pdf, contenu.provisoire()).ecrire(contenu);
+            new Redaction(pdf, contenu.provisoire(), contenu.projet()).ecrire(contenu);
             piedsDePage(pdf, pied);
             PDDocumentInformation proprietes = pdf.getDocumentInformation();
             proprietes.setCreationDate(GregorianCalendar.from(produitLe.atZone(ZoneOffset.UTC)));
@@ -121,13 +124,15 @@ public class GabaritPdf {
 
         private final PDDocument pdf;
         private final boolean provisoire;
+        private final boolean projet;
         private PDPageContentStream flux;
         private float largeur;
         private float y;
 
-        private Redaction(PDDocument pdf, boolean provisoire) {
+        private Redaction(PDDocument pdf, boolean provisoire, boolean projet) {
             this.pdf = pdf;
             this.provisoire = provisoire;
+            this.projet = projet;
         }
 
         private void ecrire(ContenuDocument contenu) throws IOException {
@@ -189,6 +194,28 @@ public class GabaritPdf {
                 charte.ligne(flux, charte.grasse(), ChartePdf.TAILLE_TEXTE, y + ESPACE_MENTION, MENTION_PROVISOIRE);
                 y -= ChartePdf.ESPACE_SECTION;
             }
+            if (projet) {
+                dessinerFiligraneProjet(page);
+                flux.setNonStrokingColor(ChartePdf.ROUGE);
+                charte.ligne(flux, charte.grasse(), ChartePdf.TAILLE_TEXTE, y + ESPACE_MENTION, MENTION_PROJET);
+                y -= ChartePdf.ESPACE_SECTION;
+            }
+        }
+
+        /** Filigrane diagonal « PROJET » en gris clair au centre de la page. */
+        private void dessinerFiligraneProjet(PDPage page) throws IOException {
+            float largeurPage = page.getMediaBox().getWidth();
+            float hauteurPage = page.getMediaBox().getHeight();
+            flux.saveGraphicsState();
+            flux.setNonStrokingColor(0.88f, 0.88f, 0.88f);
+            flux.beginText();
+            Matrix matrix = Matrix.getRotateInstance(Math.toRadians(45), largeurPage / 2, hauteurPage / 2);
+            matrix.translate(-220, -32);
+            flux.setTextMatrix(matrix);
+            flux.setFont(charte.grasse(), TAILLE_FILIGRANE);
+            flux.showText("PROJET");
+            flux.endText();
+            flux.restoreGraphicsState();
         }
     }
 }

@@ -13,7 +13,14 @@ import { CONDITIONS_AUTO } from '../../core/config/conditions-auto';
 import { DevisAutoService } from '../../core/service/devis-auto.service';
 import { TarifAutoService, TarifAutoReponse } from '../../core/service/tarif-auto.service';
 import { DevisAutoCreationService } from '../../core/service/devis-auto-creation.service';
+import { DateField } from '../../shared/date-field/date-field';
 import { DevisAutoLayout } from '../devis-auto-layout/devis-auto-layout';
+
+function aujourdhuiJjmmaaaa(): string {
+  const d = new Date();
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
+}
 
 function validerDateSaisie(str: string): string | null {
   if (!str.trim()) return 'Ce champ est obligatoire.';
@@ -51,7 +58,7 @@ function formaterDateInput(e: Event): string {
 
 @Component({
   selector: 'iard-devis-auto-conducteur',
-  imports: [DevisAutoLayout, RouterLink],
+  imports: [DevisAutoLayout, RouterLink, DateField],
   templateUrl: './devis-auto-conducteur.html',
   styleUrl: './devis-auto-conducteur.scss',
 })
@@ -60,6 +67,7 @@ export class DevisAutoConducteur {
   private readonly tarifAutoService = inject(TarifAutoService);
   private readonly creationService = inject(DevisAutoCreationService);
   private readonly router = inject(Router);
+  protected readonly aujourdhuiJjmmaaaa = aujourdhuiJjmmaaaa();
 
   private readonly saisieExistante = this.devisAutoService.conducteur();
 

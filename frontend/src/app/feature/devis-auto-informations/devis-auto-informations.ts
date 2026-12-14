@@ -1,4 +1,4 @@
-import { Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
   Civilite,
@@ -16,8 +16,17 @@ import {
 } from '../../core/model/informations-auto';
 import { BandeauAutoState } from '../../core/service/bandeau-auto-state';
 import { DevisAutoService } from '../../core/service/devis-auto.service';
+import { FormuleAutoService } from '../../core/service/formule-auto.service';
 import { InformationsAutoService, ResultatInformationsAuto } from '../../core/service/informations-auto.service';
+import { ApercuPdf } from '../../shared/apercu-pdf/apercu-pdf';
+import { DateField } from '../../shared/date-field/date-field';
 import { DevisAutoLayout } from '../devis-auto-layout/devis-auto-layout';
+
+function aujourdhuiJjmmaaaa(): string {
+  const d = new Date();
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
+}
 
 const NOMS_FORMULES: Record<string, string> = {
   TIERS: 'Tiers',
@@ -40,16 +49,37 @@ function formaterAffichageTelephone(valeur: string): string {
 @Component({
   selector: 'iard-devis-auto-informations',
   standalone: true,
-  imports: [DevisAutoLayout, RouterLink],
+  imports: [DevisAutoLayout, RouterLink, DateField, ApercuPdf],
   templateUrl: './devis-auto-informations.html',
   styleUrl: './devis-auto-informations.scss',
 })
 export class DevisAutoInformations {
   private readonly devisAuto = inject(DevisAutoService);
   private readonly service = inject(InformationsAutoService);
+  private readonly formuleService = inject(FormuleAutoService);
   private readonly router = inject(Router);
   private readonly page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   protected readonly bandeau = inject(BandeauAutoState);
+  protected readonly aujourdhuiJjmmaaaa = aujourdhuiJjmmaaaa();
+  protected readonly envoiDevis = signal(false);
+
+  /** URL directe du PDF du devis (utilisée pour le bouton « Télécharger mon devis (PDF) »). */
+  protected readonly urlDevisBrute = computed<string | null>(() => {
+    const id = this.devisAuto.devisAutoId();
+    const token = this.devisAuto.tokenPdf();
+    return id !== null && token ? this.formuleService.devisUrl(id, token) : null;
+  });
+
+  /** URL brute du PDF du devis (blob:...) utilisée par le composant <iard-apercu-pdf>. */
+  protected readonly adresseApercuDevis = signal<string | null>(null);
+
+  private libererApercuDevis(): void {
+    const url = this.adresseApercuDevis();
+    if (url) {
+      URL.revokeObjectURL(url);
+    }
+    this.adresseApercuDevis.set(null);
+  }
 
   private readonly tentative = signal(false);
 
@@ -94,6 +124,28 @@ export class DevisAutoInformations {
         if (data) this.preRemplir(data);
       });
     }
+
+    // Charge le PDF du devis en blob (même pattern que la page « Mes contrats » :
+    // on sait explicitement s'il est disponible avant de l'afficher). En cas d'erreur,
+    // on garde le signal à null → le template affiche le message de fallback.
+    effect((onCleanup) => {
+      const id2 = this.devisAuto.devisAutoId();
+      const token = this.devisAuto.tokenPdf();
+      if (id2 === null || !token) {
+        this.libererApercuDevis();
+        return;
+      }
+      const sub = this.formuleService.telechargerPdfDevis(id2, token).subscribe((resultat) => {
+        if (resultat.statut === 'telecharge') {
+          const url = URL.createObjectURL(resultat.contenu);
+          this.libererApercuDevis();
+          this.adresseApercuDevis.set(url);
+        }
+      });
+      onCleanup(() => sub.unsubscribe());
+    });
+
+    inject(DestroyRef).onDestroy(() => this.libererApercuDevis());
   }
 
   protected erreur(id: string): string | null {
@@ -203,5 +255,22 @@ export class DevisAutoInformations {
     } else {
       this.erreurEnvoi.set(true);
     }
+  }
+
+  /** Ouvre le PDF du devis dans un nouvel onglet (même action qu'à l'étape 3). */
+  protected telechargerDevis(): void {
+    const url = this.urlDevisBrute();
+    if (url) window.open(url, '_blank');
+  }
+
+  /** Réenregistre la formule choisie côté backend (même action qu'à l'étape 3). */
+  protected enregistrerDevis(): void {
+    const id = this.devisAuto.devisAutoId();
+    const choisie = this.devisAuto.formuleChoisie();
+    if (id === null || choisie === null || this.envoiDevis()) return;
+    this.envoiDevis.set(true);
+    this.formuleService.enregistrer(id, choisie).subscribe(() => {
+      this.envoiDevis.set(false);
+    });
   }
 }

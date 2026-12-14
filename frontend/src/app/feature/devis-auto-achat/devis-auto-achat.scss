@@ -5,14 +5,7 @@
   background: var(--beige);
 }
 
-/* ─── LAYOUT ──────────────────────────────────────────────────── */
-.conteneur {
-  width: 100%;
-  max-width: 1680px;
-  margin: 0 auto;
-  padding: 0 28px;
-  box-sizing: border-box;
-}
+/* .conteneur : styles communs dans styles.scss (max-width 1320px). */
 
 /* ─── CORPS ───────────────────────────────────────────────────── */
 .fond-beige {

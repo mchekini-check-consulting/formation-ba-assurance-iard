@@ -540,8 +540,14 @@
 }
 
 .choix {
+  // Overrides des styles globaux .choix (rail du parcours auto) pour la landing :
+  // ici les deux boutons « plaque / marque » restent côte à côte, sans fond gris de rail.
   display: flex;
+  flex-wrap: nowrap;
   gap: 8px;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
 
   &__option {
     flex: 1;

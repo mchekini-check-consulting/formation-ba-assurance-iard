@@ -15,7 +15,13 @@ import { blocsRecapitulatif } from '../../core/model/recapitulatif';
 import { formaterPrix } from '../../core/model/recommandation';
 import { DevisService } from '../../core/service/devis.service';
 import { MandatPrepare, MandatService, ResultatSignature } from '../../core/service/mandat.service';
+import { DateField } from '../../shared/date-field/date-field';
 import { DevisEntete } from '../devis-entete/devis-entete';
+
+function dateVersJjmmaaaa(d: Date): string {
+  const p = (n: number): string => String(n).padStart(2, '0');
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
+}
 
 const A_RENSEIGNER = 'À renseigner';
 const ID_DU_CHAMP: Readonly<Record<string, string>> = {
@@ -26,7 +32,7 @@ const ID_DU_CHAMP: Readonly<Record<string, string>> = {
 
 @Component({
   selector: 'iard-devis-paiement',
-  imports: [DevisEntete, RouterLink],
+  imports: [DevisEntete, RouterLink, DateField],
   styleUrls: [
     '../devis-logement/devis-logement.scss',
     '../devis-besoins/devis-besoins.scss',
@@ -41,6 +47,8 @@ export class DevisPaiement {
   private readonly router = inject(Router);
   private readonly page = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly aujourdhui = new Date();
+  protected readonly demainJjmmaaaa = dateVersJjmmaaaa(new Date(Date.now() + 86400000));
+  protected readonly dansQuatreVingtDixJoursJjmmaaaa = dateVersJjmmaaaa(new Date(Date.now() + 90 * 86400000));
 
   private readonly tentative = signal(false);
   private readonly quittes = signal<ReadonlySet<string>>(new Set());
@@ -180,7 +188,7 @@ export class DevisPaiement {
     });
   }
 
-  private mettreAJour(partiel: Partial<SaisiePaiement>, id: string): void {
+  protected mettreAJour(partiel: Partial<SaisiePaiement>, id: string): void {
     this.saisie.update((s) => ({ ...s, ...partiel }));
     this.refus.update((refus) => ({ ...refus, [id]: '' }));
   }

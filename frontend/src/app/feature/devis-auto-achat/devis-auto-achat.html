@@ -157,18 +157,14 @@
         <!-- Date d'acquisition -->
         <div class="champ-limite champ-formulaire" [class.champ-formulaire--erreur]="!!erreurDate()">
           <label class="libelle-charte" for="date-achat">Date d&#39;acquisition&#160;<span class="rouge">*</span></label>
-          <input
+          <iard-date-field
             id="date-achat"
-            type="text"
-            class="saisie-charte"
-            [class.saisie-charte--erreur]="!!erreurDate()"
-            placeholder="JJ/MM/AAAA"
             [value]="dateAcquisition()"
-            (input)="saisirDate($event)"
-            maxlength="10"
-            inputmode="numeric"
-            [attr.aria-invalid]="!!erreurDate() || null"
-          />
+            (valueChange)="dateAcquisition.set($event)"
+            [max]="aujourdhuiJjmmaaaa"
+            [erreur]="!!erreurDate()"
+            [ariaInvalid]="!!erreurDate() || null"
+          ></iard-date-field>
           @if (erreurDate()) {
             <p class="erreur" role="alert">{{ erreurDate() }}</p>
           }

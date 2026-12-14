@@ -1,0 +1,235 @@
+:host {
+  display: block;
+  position: relative;
+}
+
+.date-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 48px;
+  border: 1px solid var(--gris);
+  border-radius: 10px;
+  background: #fff;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+
+  &:focus-within {
+    border-color: var(--rouge);
+    box-shadow: 0 0 0 3px rgba(168, 43, 39, 0.18);
+  }
+
+  &--erreur {
+    border-color: #c62828;
+
+    &:focus-within {
+      border-color: #c62828;
+      box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.18);
+    }
+  }
+
+  &--disabled {
+    background: #f6f5f3;
+    cursor: not-allowed;
+
+    .date-field__input,
+    .date-field__bouton {
+      cursor: not-allowed;
+    }
+  }
+
+  &__input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: none;
+    box-shadow: none;
+    background: transparent;
+    padding: 0 0 0 14px;
+    font-family: var(--police-texte);
+    font-size: 16px;
+    color: var(--texte);
+
+    &::placeholder {
+      color: var(--gris);
+    }
+  }
+
+  &__bouton {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    margin-right: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--rouge);
+    cursor: pointer;
+    transition: background 150ms ease;
+
+    &:hover:not(:disabled) {
+      background: var(--selection-fond);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--rouge);
+      outline-offset: 2px;
+    }
+  }
+
+  &__panneau {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 30;
+    min-width: 300px;
+    padding: 14px;
+    background: #fff;
+    border: 1px solid #e3e3e6;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(35, 24, 22, 0.14);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  &__entete {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  &__selects {
+    flex: 1;
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+  }
+
+  &__select {
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid #e3e3e6;
+    border-radius: 8px;
+    background: #fff;
+    font-family: var(--police-texte);
+    font-size: 14px;
+    color: var(--texte);
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--rouge);
+      outline-offset: 1px;
+    }
+  }
+
+  &__nav {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--texte);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--selection-fond);
+      color: var(--rouge);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--rouge);
+      outline-offset: 1px;
+    }
+  }
+
+  &__jours {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    text-align: center;
+  }
+
+  &__jour-libelle {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #5f514d;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  &__grille {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+  }
+
+  &__cellule {
+    appearance: none;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    border-radius: 999px;
+    font-family: var(--police-texte);
+    font-size: 14px;
+    color: var(--texte);
+    cursor: pointer;
+    transition: background 120ms ease, color 120ms ease;
+
+    &:hover:not(:disabled) {
+      background: var(--selection-fond);
+      color: var(--rouge);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--rouge);
+      outline-offset: 1px;
+    }
+
+    &--hors-mois {
+      color: #b8b2b0;
+    }
+
+    &--aujourdhui {
+      box-shadow: inset 0 0 0 1.5px var(--selection-bordure);
+    }
+
+    &--selectionne,
+    &--selectionne:hover {
+      background: var(--rouge);
+      color: #fff;
+      font-weight: 600;
+      box-shadow: none;
+    }
+
+    &--desactive {
+      color: #d9cfcd;
+      cursor: not-allowed;
+
+      &:hover {
+        background: transparent;
+        color: #d9cfcd;
+      }
+    }
+  }
+}
+
+@media (max-width: 420px) {
+  .date-field__panneau {
+    right: auto;
+    left: 0;
+    min-width: 280px;
+  }
+}
