@@ -47,12 +47,17 @@ export class ApercuPdf {
   private readonly boutonFermer = viewChild<ElementRef<HTMLButtonElement>>('boutonFermer');
   private readonly portailModale = viewChild<ElementRef<HTMLElement>>('portailModale');
 
-  /** URL sanitisée pour l'iframe, avec la barre native masquée. */
+  /**
+   * URL sanitisée pour l'iframe, avec la barre native masquée.
+   * Sécurité : le `bypassSecurityTrustResourceUrl` est appliqué uniquement sur une URL
+   * produite par notre propre backend (endpoint PDF) ou par `URL.createObjectURL` sur un
+   * blob téléchargé en authentifié via `HttpClient`. Aucune entrée utilisateur n'est injectée.
+   */
   protected readonly urlAffichage = computed<SafeResourceUrl | null>(() => {
     const url = this.urlPdf();
     if (!url) return null;
     const fragment = url.includes('#') ? '&toolbar=0&navpanes=0' : '#toolbar=0&navpanes=0';
-    return this.sanitizer.bypassSecurityTrustResourceUrl(url + fragment);
+    return this.sanitizer.bypassSecurityTrustResourceUrl(url + fragment); // NOSONAR : voir commentaire ci-dessus.
   });
 
   constructor() {

@@ -251,4 +251,17 @@ describe('DevisAutoVehicule', () => {
 
     expect(router.navigate).toHaveBeenCalledWith([], expect.objectContaining({ queryParams: { mode: 'plaque' } }));
   });
+
+  it('pathVoiture renvoie un chemin SVG différent par marque vedette, et le chemin berline par défaut', () => {
+    const fixture = creerComposant('marque');
+    const cmp = fixture.componentInstance as unknown as { pathVoiture(m: string): string };
+
+    const pathRenault = cmp.pathVoiture('Renault');
+    const pathPeugeot = cmp.pathVoiture('Peugeot');
+    const pathInconnu = cmp.pathVoiture('MarqueInexistante');
+
+    expect(pathRenault).toContain('M5 17H3v-4');
+    expect(pathPeugeot).not.toBe(pathRenault);
+    expect(pathInconnu).toContain('M5 17H2v-3l2-1 3-4h7l4 4');
+  });
 });

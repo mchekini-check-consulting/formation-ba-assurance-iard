@@ -37,12 +37,24 @@
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
         </button>
         <div class="date-field__selects">
-          <select class="date-field__select" (change)="changerMois($event)" [value]="moisAff()" aria-label="Mois">
+          <label class="date-field__select-label visuellement-cache" [attr.for]="id() + '-mois'">Mois</label>
+          <select
+            class="date-field__select"
+            [id]="id() + '-mois'"
+            (change)="changerMois($event)"
+            [value]="moisAff()"
+          >
             @for (m of MOIS_FR; track $index) {
               <option [value]="$index">{{ m }}</option>
             }
           </select>
-          <select class="date-field__select" (change)="changerAnnee($event)" [value]="anneeAff()" aria-label="Année">
+          <label class="date-field__select-label visuellement-cache" [attr.for]="id() + '-annee'">Année</label>
+          <select
+            class="date-field__select"
+            [id]="id() + '-annee'"
+            (change)="changerAnnee($event)"
+            [value]="anneeAff()"
+          >
             @for (a of listeAnnees(); track a) {
               <option [value]="a">{{ a }}</option>
             }

@@ -41,7 +41,12 @@
     <!-- Portail : déplacé dans <body> par l'effect du composant pour passer au-dessus
          des stacking contexts (en-tête sticky, bandeau sticky, aside). -->
     <div #portailModale class="apercu-pdf__portail">
-      <div class="apercu-pdf__voile" (click)="fermerModale()" aria-hidden="true"></div>
+      <button
+        type="button"
+        class="apercu-pdf__voile"
+        aria-label="Fermer l'aperçu"
+        (click)="fermerModale()"
+      ></button>
       <div class="apercu-pdf__modale" role="dialog" aria-modal="true" [attr.aria-label]="titre()">
         <div class="apercu-pdf__modale-barre">
           <h2 class="apercu-pdf__modale-titre">{{ titre() }}</h2>
