@@ -211,62 +211,62 @@
 
                 <!-- Modèle -->
                 <div class="champ">
-                  <span class="libelle">Modèle&nbsp;<span class="asterisque">*</span></span>
-                  @if (nomModeles().length <= 8) {
-                    <div class="pills-groupe" role="group" aria-label="Modèle">
-                      @for (nom of nomModeles(); track nom) {
-                        <button type="button" class="pill" [class.pill--active]="modeleNomSelectionne() === nom" (click)="choisirModeleNomPill(nom)">{{ nom }}</button>
-                      }
-                    </div>
-                  } @else {
-                    <select id="modele-nom" class="saisie" (change)="choisirModeleNom($event)">
-                      <option value="">Sélectionnez un modèle</option>
-                      @for (nom of nomModeles(); track nom) {
-                        <option [value]="nom">{{ nom }}</option>
-                      }
-                    </select>
-                  }
+                  <label class="libelle" for="modele-nom">Modèle&nbsp;<span class="asterisque">*</span></label>
+                  <input
+                    id="modele-nom"
+                    class="saisie"
+                    type="text"
+                    list="liste-modeles"
+                    placeholder="Tapez ou choisissez un modèle"
+                    autocomplete="off"
+                    (change)="choisirModeleNom($event)"
+                  />
+                  <datalist id="liste-modeles">
+                    @for (nom of nomModeles(); track nom) {
+                      <option [value]="nom"></option>
+                    }
+                  </datalist>
                 </div>
 
                 <!-- Énergie (après choix du modèle) -->
                 @if (modeleNomSelectionne() && energiesDisponibles().length > 0) {
                   <div class="champ">
-                    <span class="libelle">Énergie&nbsp;<span class="asterisque">*</span></span>
-                    @if (energiesDisponibles().length <= 8) {
-                      <div class="pills-groupe" role="group" aria-label="Énergie">
-                        @for (en of energiesDisponibles(); track en) {
-                          <button type="button" class="pill" [class.pill--active]="energieSelectionnee() === en" (click)="choisirEnergiePill(en)">{{ en }}</button>
-                        }
-                      </div>
-                    } @else {
-                      <select id="energie" class="saisie" (change)="choisirEnergie($event)">
-                        <option value="">Sélectionnez une énergie</option>
-                        @for (en of energiesDisponibles(); track en) {
-                          <option [value]="en">{{ en }}</option>
-                        }
-                      </select>
-                    }
+                    <label class="libelle" for="energie">Énergie&nbsp;<span class="asterisque">*</span></label>
+                    <input
+                      id="energie"
+                      class="saisie"
+                      type="text"
+                      list="liste-energies"
+                      placeholder="Tapez ou choisissez une énergie"
+                      autocomplete="off"
+                      (change)="choisirEnergie($event)"
+                    />
+                    <datalist id="liste-energies">
+                      @for (en of energiesDisponibles(); track en) {
+                        <option [value]="en"></option>
+                      }
+                    </datalist>
                   </div>
                 }
 
                 <!-- Version (après choix de l'énergie, si des versions existent) -->
                 @if (energieSelectionnee() && versionsDisponibles().length > 0) {
                   <div class="champ">
-                    <span class="libelle">Version&nbsp;<span class="asterisque">*</span></span>
-                    @if (versionsDisponibles().length <= 8) {
-                      <div class="pills-groupe" role="group" aria-label="Version">
-                        @for (v of versionsDisponibles(); track v) {
-                          <button type="button" class="pill" [class.pill--active]="versionSelectionnee() === v" (click)="choisirVersionPill(v)">{{ v }}</button>
-                        }
-                      </div>
-                    } @else {
-                      <select id="version" class="saisie" (change)="choisirVersion($event)">
-                        <option value="">Sélectionnez une version</option>
-                        @for (v of versionsDisponibles(); track v) {
-                          <option [value]="v">{{ v }}</option>
-                        }
-                      </select>
-                    }
+                    <label class="libelle" for="version">Version&nbsp;<span class="asterisque">*</span></label>
+                    <input
+                      id="version"
+                      class="saisie"
+                      type="text"
+                      list="liste-versions"
+                      placeholder="Tapez ou choisissez une version"
+                      autocomplete="off"
+                      (change)="choisirVersion($event)"
+                    />
+                    <datalist id="liste-versions">
+                      @for (v of versionsDisponibles(); track v) {
+                        <option [value]="v"></option>
+                      }
+                    </datalist>
                   </div>
                 }
 

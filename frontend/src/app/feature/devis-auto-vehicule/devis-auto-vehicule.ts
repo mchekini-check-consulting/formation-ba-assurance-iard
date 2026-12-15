@@ -228,39 +228,28 @@ export class DevisAutoVehicule implements OnInit {
     }
   }
 
-  protected choisirModeleNomPill(nom: string): void {
-    this.modeleNomSelectionne.set(nom);
-    this.energieSelectionnee.set(null);
-    this.versionSelectionnee.set(null);
-    this.anneeSelectionnee.set(null);
-  }
-
-  protected choisirEnergiePill(energie: string): void {
-    this.energieSelectionnee.set(energie);
-    this.versionSelectionnee.set(null);
-    this.anneeSelectionnee.set(null);
-  }
-
-  protected choisirVersionPill(version: string): void {
-    this.versionSelectionnee.set(version);
-    this.anneeSelectionnee.set(null);
-  }
-
   protected choisirModeleNom(e: Event): void {
-    this.modeleNomSelectionne.set((e.target as HTMLSelectElement).value || null);
+    const valeur = (e.target as HTMLInputElement).value;
+    // Avec un datalist, l'utilisateur peut taper hors liste : on n'accepte que les valeurs connues.
+    const choix = valeur && this.nomModeles().includes(valeur) ? valeur : null;
+    this.modeleNomSelectionne.set(choix);
     this.energieSelectionnee.set(null);
     this.versionSelectionnee.set(null);
     this.anneeSelectionnee.set(null);
   }
 
   protected choisirEnergie(e: Event): void {
-    this.energieSelectionnee.set((e.target as HTMLSelectElement).value || null);
+    const valeur = (e.target as HTMLInputElement).value;
+    const choix = valeur && this.energiesDisponibles().includes(valeur) ? valeur : null;
+    this.energieSelectionnee.set(choix);
     this.versionSelectionnee.set(null);
     this.anneeSelectionnee.set(null);
   }
 
   protected choisirVersion(e: Event): void {
-    this.versionSelectionnee.set((e.target as HTMLSelectElement).value || null);
+    const valeur = (e.target as HTMLInputElement).value;
+    const choix = valeur && this.versionsDisponibles().includes(valeur) ? valeur : null;
+    this.versionSelectionnee.set(choix);
     this.anneeSelectionnee.set(null);
   }
 
