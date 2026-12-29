@@ -166,12 +166,32 @@ export class DateField {
     () => `${this.MOIS_FR[this.moisAff()]} ${this.anneeAff()}`,
   );
 
+  /** Seulement les années entre le min et le max du champ (sans borne : 120 ans avant, 10 ans après). */
   protected readonly listeAnnees = computed(() => {
-    const centre = this.aujourdhuiRef.getFullYear();
+    const annee = this.aujourdhuiRef.getFullYear();
+    const premiere = Math.min(this.dateMin()?.getFullYear() ?? annee - 120, this.anneeAff());
+    const derniere = Math.max(this.dateMax()?.getFullYear() ?? annee + 10, this.anneeAff());
     const result: number[] = [];
-    for (let a = centre - 120; a <= centre + 10; a++) result.push(a);
+    for (let a = premiere; a <= derniere; a++) result.push(a);
     return result;
   });
+
+  /**
+   * Mois affiché à l'ouverture : celui de la date saisie ; sinon, pour une date à venir (date de début, d'effet),
+   * celui de la première date autorisée ; pour une date passée dont le max est avant aujourd'hui (naissance avec
+   * âge minimum), le mois en cours de l'année du max ; sinon le mois en cours.
+   */
+  private positionOuverture(): { annee: number; mois: number } {
+    const saisie = parseJjmmaaaa(this.texteAffiche());
+    if (saisie) return { annee: saisie.getFullYear(), mois: saisie.getMonth() };
+    const aujourdhui = new Date(this.aujourdhuiRef);
+    aujourdhui.setHours(0, 0, 0, 0);
+    const min = this.dateMin();
+    if (min && min.getTime() > aujourdhui.getTime()) return { annee: min.getFullYear(), mois: min.getMonth() };
+    const max = this.dateMax();
+    if (max && max.getTime() < aujourdhui.getTime()) return { annee: max.getFullYear(), mois: aujourdhui.getMonth() };
+    return { annee: aujourdhui.getFullYear(), mois: aujourdhui.getMonth() };
+  }
 
   protected readonly grille = computed<CelluleJour[]>(() => {
     const annee = this.anneeAff();
@@ -208,11 +228,9 @@ export class DateField {
       this.panneauOuvert.set(false);
       return;
     }
-    const d = parseJjmmaaaa(this.texteAffiche());
-    if (d) {
-      this.anneeManuel.set(d.getFullYear());
-      this.moisManuel.set(d.getMonth());
-    }
+    const { annee, mois } = this.positionOuverture();
+    this.anneeManuel.set(annee);
+    this.moisManuel.set(mois);
     this.panneauOuvert.set(true);
   }
 

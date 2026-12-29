@@ -1,83 +1,81 @@
-<a class="evitement" href="#contenu">Aller au contenu</a>
+<iard-devis-entete [etape]="1" titre="Mon logement et ma situation">
+  <span iardMention>Seules les questions qui vous concernent s&#39;affichent.</span>
+</iard-devis-entete>
 
-<header class="entete">
-  <div class="conteneur entete__ligne">
-    <a class="logo" routerLink="/" aria-label="Assur'Easy, accueil">
-      <img class="logo__icone" src="favicon.png" alt="" width="36" height="36" />
-      <span class="logo__nom serif">Assur&#39;Easy</span>
-    </a>
-    <nav class="entete__actions" aria-label="Acc&#232;s rapide">
-      <a class="lien-quitter" routerLink="/">Quitter le devis</a>
-    </nav>
-  </div>
-
-  <nav class="progression" aria-label="Avancement du devis">
-    <div class="conteneur">
-      <ol class="progression__liste">
-        <li class="progression__etape progression__etape--active" aria-current="step">
-          <span class="progression__libelle">&#201;tape 1</span>
-          <span class="progression__nom">Mon logement</span>
-        </li>
-        <li class="progression__etape">
-          <span class="progression__libelle">&#201;tape 2</span>
-          <span class="progression__nom">Mes besoins</span>
-        </li>
-        <li class="progression__etape">
-          <span class="progression__libelle">&#201;tape 3</span>
-          <span class="progression__nom">Ma formule</span>
-        </li>
-        <li class="progression__etape">
-          <span class="progression__libelle">&#201;tape 4</span>
-          <span class="progression__nom">Mes informations</span>
-        </li>
-        <li class="progression__etape">
-          <span class="progression__libelle">&#201;tape 5</span>
-          <span class="progression__nom">Paiement</span>
-        </li>
-      </ol>
-    </div>
-  </nav>
-</header>
-
-<main id="contenu" class="fond-gris">
+<main id="contenu" class="fond-gris etape-logement">
   <div class="conteneur">
-
-    <div class="en-tete-etape">
-      <h1 id="titre-etape" class="serif">Mon logement et ma situation</h1>
-      <p class="sous-titre">Seules les questions qui vous concernent s&#39;affichent.</p>
-    </div>
 
     <div class="mise-en-page">
       <form class="formulaire" novalidate (submit)="continuer($event)" aria-labelledby="titre-etape">
 
-        <!-- Carte 1 : Vous &#234;tes -->
-        <section class="carte" aria-labelledby="titre-statut">
-          <h2 id="titre-statut" class="carte__titre">Vous &#234;tes</h2>
+        <!-- Carte 1 : Le logement (Vous &#234;tes / type, r&#233;sidence, pi&#232;ces, surface / adresse) -->
+        <section class="carte-charte" aria-labelledby="titre-logement">
+          <div class="carte-entete">
+            <span class="pastille-icone" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+            </span>
+            <div>
+              <h2 id="titre-logement" class="titre-section">Le logement</h2>
+              <p class="sous-titre-section">Quelques informations pour calculer votre tarif.</p>
+            </div>
+          </div>
 
           <div class="champ">
-            <div class="choix choix--statut" role="group" aria-label="Votre situation">
+            <span class="libelle libelle-picto"><span class="pastille-libelle" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 0 0-16 0"></path></svg></span>Vous &#234;tes</span>
+            <!-- Cartes de situation : une seule r&#233;ponse possible (radio) -->
+            <div class="cartes-statut" [class.cartes-statut--erreur]="erreurStatut()" role="radiogroup" aria-label="Vous &#234;tes">
               <button
                 #premierBoutonStatut
                 type="button"
-                class="choix__option"
-                [class.choix__option--actif]="estLocataireOuColocation()"
-                [attr.aria-pressed]="estLocataireOuColocation()"
+                role="radio"
+                class="carte-statut"
+                [class.carte-statut--active]="estLocataireOuColocation()"
+                [attr.aria-checked]="estLocataireOuColocation()"
                 (click)="choisirGroupeLocataire()"
-              >Locataire</button>
+              >
+                <span class="carte-statut__haut">
+                  <span class="carte-statut__pastille" aria-hidden="true">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"></path><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"></circle></svg>
+                  </span>
+                  <span class="carte-statut__radio" aria-hidden="true"></span>
+                </span>
+                <span class="carte-statut__titre">Locataire</span>
+                <span class="carte-statut__texte">Je loue le logement dans lequel je vis.</span>
+              </button>
               <button
                 type="button"
-                class="choix__option"
-                [class.choix__option--actif]="statut() === 'proprietaire-occupant'"
-                [attr.aria-pressed]="statut() === 'proprietaire-occupant'"
+                role="radio"
+                class="carte-statut"
+                [class.carte-statut--active]="statut() === 'proprietaire-occupant'"
+                [attr.aria-checked]="statut() === 'proprietaire-occupant'"
                 (click)="choisirStatut('proprietaire-occupant')"
-              >Propri&#233;taire, j&#39;y habite</button>
+              >
+                <span class="carte-statut__haut">
+                  <span class="carte-statut__pastille" aria-hidden="true">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+                  </span>
+                  <span class="carte-statut__radio" aria-hidden="true"></span>
+                </span>
+                <span class="carte-statut__titre">Propri&#233;taire, j&#39;y habite</span>
+                <span class="carte-statut__texte">Le logement m&#39;appartient et j&#39;y vis.</span>
+              </button>
               <button
                 type="button"
-                class="choix__option"
-                [class.choix__option--actif]="statut() === 'proprietaire-non-occupant'"
-                [attr.aria-pressed]="statut() === 'proprietaire-non-occupant'"
+                role="radio"
+                class="carte-statut"
+                [class.carte-statut--active]="statut() === 'proprietaire-non-occupant'"
+                [attr.aria-checked]="statut() === 'proprietaire-non-occupant'"
                 (click)="choisirStatut('proprietaire-non-occupant')"
-              >Propri&#233;taire, je le loue ou il est vide</button>
+              >
+                <span class="carte-statut__haut">
+                  <span class="carte-statut__pastille" aria-hidden="true">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10h.01"></path><path d="M12 14h.01"></path><path d="M12 6h.01"></path><path d="M16 10h.01"></path><path d="M16 14h.01"></path><path d="M16 6h.01"></path><path d="M8 10h.01"></path><path d="M8 14h.01"></path><path d="M8 6h.01"></path><path d="M9 22v-3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"></path><rect x="4" y="2" width="16" height="20" rx="2"></rect></svg>
+                  </span>
+                  <span class="carte-statut__radio" aria-hidden="true"></span>
+                </span>
+                <span class="carte-statut__titre">Propri&#233;taire, je le loue ou il est vide</span>
+                <span class="carte-statut__texte">Le logement m&#39;appartient mais je n&#39;y vis pas.</span>
+              </button>
             </div>
             @if (erreurStatut()) {
               <p class="erreur" role="alert">Indiquez votre situation.</p>
@@ -88,19 +86,19 @@
           @if (estLocataireOuColocation()) {
             <div class="champ">
               <span class="libelle" id="libelle-colocation">&#202;tes-vous en colocation&#160;?</span>
-              <div class="choix" role="group" aria-labelledby="libelle-colocation">
+              <div class="pills-groupe pills-groupe--plein" [class.pills-groupe--erreur]="erreurSousStatut()" role="group" aria-labelledby="libelle-colocation">
                 <button
                   #premierBoutonColocation
                   type="button"
-                  class="choix__option"
-                  [class.choix__option--actif]="statut() === 'colocation'"
+                  class="pill"
+                  [class.pill--active]="statut() === 'colocation'"
                   [attr.aria-pressed]="statut() === 'colocation'"
                   (click)="choisirStatut('colocation')"
                 >Colocation</button>
                 <button
                   type="button"
-                  class="choix__option"
-                  [class.choix__option--actif]="statut() === 'locataire'"
+                  class="pill"
+                  [class.pill--active]="statut() === 'locataire'"
                   [attr.aria-pressed]="statut() === 'locataire'"
                   (click)="choisirStatut('locataire')"
                 >Bail individuel</button>
@@ -123,93 +121,85 @@
               </button>
             </div>
           }
-        </section>
 
-        @if (!estNonOccupant()) {
-
-          <!-- Carte 2 : Le logement -->
-          <section class="carte" aria-labelledby="titre-logement">
-            <h2 id="titre-logement" class="carte__titre">Le logement</h2>
-
-            <!-- R&#233;sidence + Type -->
+          @if (!estNonOccupant()) {
+          <!-- Bloc 2 : R&#233;sidence + Type + Pi&#232;ces + Surface (et questions qui en d&#233;pendent) -->
+          <div class="bloc-separe">
             <div class="champ-grille">
               <div class="champ">
-                <label class="libelle" for="residence">R&#233;sidence</label>
-                <select
-                  #champResidence
+                <span class="libelle libelle-picto" id="libelle-residence"><span class="pastille-libelle" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"></path><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"></circle></svg></span>R&#233;sidence</span>
+                <div
                   id="residence"
-                  class="saisie"
-                  [class.saisie--erreur]="erreurResidence()"
-                  [attr.aria-invalid]="erreurResidence() || null"
+                  class="pills-groupe pills-groupe--plein"
+                  [class.pills-groupe--erreur]="erreurResidence()"
+                  role="group"
+                  aria-labelledby="libelle-residence"
                   [attr.aria-describedby]="erreurResidence() ? 'erreur-residence' : null"
-                  (change)="choisirResidenceDepuisSelect($event)"
                 >
-                  <option value="">S&#233;lectionnez</option>
-                  <option value="principale" [selected]="residence() === 'principale'">R&#233;sidence principale</option>
-                  <option value="secondaire" [selected]="residence() === 'secondaire'">R&#233;sidence secondaire</option>
-                </select>
+                  <button #champResidence type="button" class="pill"
+                    [class.pill--active]="residence() === 'principale'" [attr.aria-pressed]="residence() === 'principale'"
+                    (click)="residence.set('principale')">R&#233;sidence principale</button>
+                  <button type="button" class="pill"
+                    [class.pill--active]="residence() === 'secondaire'" [attr.aria-pressed]="residence() === 'secondaire'"
+                    (click)="residence.set('secondaire')">R&#233;sidence secondaire</button>
+                </div>
                 @if (erreurResidence()) {
                   <p id="erreur-residence" class="erreur" role="alert">Indiquez le type de r&#233;sidence.</p>
                 }
               </div>
 
               <div class="champ">
-                <label class="libelle" for="type-logement">Type de logement</label>
-                <select
-                  #champType
+                <span class="libelle libelle-picto" id="libelle-type-logement"><span class="pastille-libelle" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12h4"></path><path d="M10 8h4"></path><path d="M14 21v-3a2 2 0 0 0-4 0v3"></path><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"></path><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"></path></svg></span>Type de logement</span>
+                <div
                   id="type-logement"
-                  class="saisie"
-                  [class.saisie--erreur]="erreurTypeLogement()"
-                  [attr.aria-invalid]="erreurTypeLogement() || null"
+                  class="pills-groupe pills-groupe--plein"
+                  [class.pills-groupe--erreur]="erreurTypeLogement()"
+                  role="group"
+                  aria-labelledby="libelle-type-logement"
                   [attr.aria-describedby]="erreurTypeLogement() ? 'erreur-type-logement' : null"
-                  (change)="choisirTypeDepuisSelect($event)"
                 >
-                  <option value="">S&#233;lectionnez</option>
-                  <option value="appartement" [selected]="typeLogement() === 'appartement'">Appartement</option>
-                  <option value="maison" [selected]="typeLogement() === 'maison'">Maison</option>
-                </select>
+                  <button #champType type="button" class="pill"
+                    [class.pill--active]="typeLogement() === 'appartement'" [attr.aria-pressed]="typeLogement() === 'appartement'"
+                    (click)="typeLogement.set('appartement')">Appartement</button>
+                  <button type="button" class="pill"
+                    [class.pill--active]="typeLogement() === 'maison'" [attr.aria-pressed]="typeLogement() === 'maison'"
+                    (click)="typeLogement.set('maison')">Maison</button>
+                </div>
                 @if (erreurTypeLogement()) {
                   <p id="erreur-type-logement" class="erreur" role="alert">Indiquez le type de logement.</p>
                 }
               </div>
-            </div>
 
-            <!-- Pi&#232;ces + Surface -->
-            <div class="champ-grille">
               <div class="champ">
-                <label class="libelle" for="nombre-pieces">Nombre de pi&#232;ces</label>
-                <select
-                  #champNombrePiecesSelect
+                <span class="libelle libelle-picto" id="libelle-nombre-pieces"><span class="pastille-libelle" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 21H2"></path><path d="M10 3H7a2 2 0 0 0-2 2v16"></path><path d="M14 12h.01"></path><path d="M19 21V5a2 2 0 0 0-1.675-1.974l-6.163-1.013A1 1 0 0 0 10 3v18a1 1 0 0 0 1.124.992z"></path><path d="M22 21h-3"></path></svg></span>Nombre de pi&#232;ces</span>
+                <div
                   id="nombre-pieces"
-                  class="saisie"
-                  [class.saisie--erreur]="erreurNombrePieces()"
-                  [attr.aria-invalid]="erreurNombrePieces() || null"
+                  class="pills-groupe pills-groupe--plein pills-groupe--pieces"
+                  [class.pills-groupe--erreur]="erreurNombrePieces()"
+                  role="group"
+                  aria-labelledby="libelle-nombre-pieces"
                   [attr.aria-describedby]="erreurNombrePieces() ? 'erreur-nombre-pieces' : null"
-                  (change)="choisirNombrePiecesDepuisSelect($event)"
                 >
-                  <option value="">S&#233;lectionnez</option>
-                  <option value="1" [selected]="nombrePieces() === '1'">1</option>
-                  <option value="2" [selected]="nombrePieces() === '2'">2</option>
-                  <option value="3" [selected]="nombrePieces() === '3'">3</option>
-                  <option value="4" [selected]="nombrePieces() === '4'">4</option>
-                  <option value="5" [selected]="nombrePieces() === '5'">5</option>
-                  <option value="6" [selected]="nombrePieces() === '6'">6</option>
-                  <option value="7" [selected]="nombrePieces() === '7'">7</option>
-                  <option value="8" [selected]="nombrePieces() === '8'">8</option>
-                  <option value="9" [selected]="nombrePieces() === '9'">9</option>
-                  <option value="10" [selected]="nombrePieces() === '10'">10 ou plus</option>
-                </select>
+                  @for (piece of pieces; track piece.valeur) {
+                    <button #champNombrePiecesSelect type="button" class="pill"
+                      [attr.aria-label]="piece.ariaLabel ?? null"
+                      [class.pill--active]="piecesAffichees() === piece.valeur" [attr.aria-pressed]="piecesAffichees() === piece.valeur"
+                      (click)="nombrePieces.set(piece.valeur)">{{ piece.libelle }}</button>
+                  }
+                </div>
                 @if (erreurNombrePieces()) {
                   <p id="erreur-nombre-pieces" class="erreur" role="alert">Indiquez le nombre de pi&#232;ces.</p>
                 }
               </div>
 
               <div class="champ">
-                <label class="libelle" for="surface">Surface habitable (m&#178;)</label>
+                <label class="libelle libelle-picto" for="surface"><span class="pastille-libelle pastille-libelle--verte" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15v-3"></path><path d="M14 15v-3"></path><path d="M18 15v-3"></path><path d="M2 8V4"></path><path d="M22 6H2"></path><path d="M22 8V4"></path><path d="M6 15v-3"></path><rect x="2" y="12" width="20" height="8" rx="2"></rect></svg></span>Surface habitable</label>
+                <div class="saisie-suffixe">
                 <input
                   #champSurface
                   id="surface"
                   class="saisie"
+                  aria-label="Surface habitable en m&#178;"
                   [class.saisie--erreur]="erreurSurface()"
                   inputmode="numeric"
                   placeholder="Ex. 65"
@@ -218,72 +208,10 @@
                   [attr.aria-describedby]="erreurSurface() ? 'erreur-surface' : null"
                   (input)="saisirSurface($event)"
                 />
+                <span class="saisie-suffixe__unite" aria-hidden="true">m&#178;</span>
+                </div>
                 @if (erreurSurface()) {
                   <p id="erreur-surface" class="erreur" role="alert">Saisissez une surface entre 9 et 1&#160;000&#160;m&#178;.</p>
-                }
-              </div>
-            </div>
-
-            <!-- Adresse -->
-            <div class="champ">
-              <label class="libelle" for="adresse">Adresse</label>
-              <input
-                #champAdresse
-                id="adresse"
-                class="saisie"
-                [class.saisie--erreur]="erreurAdresse()"
-                type="text"
-                autocomplete="street-address"
-                placeholder="Ex. 12 rue de la Paix"
-                [value]="adresse()"
-                [attr.aria-invalid]="erreurAdresse() || null"
-                [attr.aria-describedby]="erreurAdresse() ? 'erreur-adresse' : null"
-                (input)="saisirAdresse($event)"
-              />
-              @if (erreurAdresse()) {
-                <p id="erreur-adresse" class="erreur" role="alert">Saisissez l&#39;adresse du logement.</p>
-              }
-            </div>
-
-            <!-- Code postal + Ville -->
-            <div class="champ-grille">
-              <div class="champ">
-                <label class="libelle" for="code-postal">Code postal</label>
-                <input
-                  #champCodePostal
-                  id="code-postal"
-                  class="saisie"
-                  [class.saisie--erreur]="erreurCodePostal()"
-                  inputmode="numeric"
-                  autocomplete="postal-code"
-                  maxlength="5"
-                  placeholder="Ex. 75001"
-                  [value]="codePostal()"
-                  [attr.aria-invalid]="erreurCodePostal() || null"
-                  [attr.aria-describedby]="erreurCodePostal() ? 'erreur-code-postal' : null"
-                  (input)="saisirCodePostal($event)"
-                />
-                @if (erreurCodePostal()) {
-                  <p id="erreur-code-postal" class="erreur" role="alert">Saisissez un code postal &#224; 5 chiffres.</p>
-                }
-              </div>
-              <div class="champ">
-                <label class="libelle" for="ville">Ville</label>
-                <input
-                  #champVille
-                  id="ville"
-                  class="saisie"
-                  [class.saisie--erreur]="erreurVille()"
-                  type="text"
-                  autocomplete="address-level2"
-                  placeholder="Ex. Paris"
-                  [value]="ville()"
-                  [attr.aria-invalid]="erreurVille() || null"
-                  [attr.aria-describedby]="erreurVille() ? 'erreur-ville' : null"
-                  (input)="saisirVille($event)"
-                />
-                @if (erreurVille()) {
-                  <p id="erreur-ville" class="erreur" role="alert">Saisissez la ville.</p>
                 }
               </div>
             </div>
@@ -359,79 +287,167 @@
                 }
               </div>
             }
+          </div>
 
-          </section>
-
-          <!-- Carte 3 : Vos ant&#233;c&#233;dents -->
-          <section class="carte" aria-labelledby="titre-antecedents">
-            <h2 id="titre-antecedents" class="carte__titre">Vos ant&#233;c&#233;dents</h2>
-
-            <!-- Ligne 1 : Sinistres + R&#233;siliation -->
-            <div class="champ-grille">
+          <!-- Bloc 3 : adresse sur une ligne (num&#233;ro et rue / code postal / ville) -->
+          <div class="bloc-separe">
+            <span class="libelle libelle-picto"><span class="pastille-libelle" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg></span>Adresse</span>
+            <div class="grille-adresse">
               <div class="champ">
-                <label class="libelle" for="sinistres">Sinistres d&#233;clar&#233;s ces 3 derni&#232;res ann&#233;es</label>
-                <select
-                  #champSinistresSelect
-                  id="sinistres"
+                <label class="petit-libelle" for="adresse">Num&#233;ro et rue</label>
+                <input
+                  #champAdresse
+                  id="adresse"
                   class="saisie"
-                  [class.saisie--erreur]="erreurNombreSinistres()"
-                  [attr.aria-invalid]="erreurNombreSinistres() || null"
-                  [attr.aria-describedby]="erreurNombreSinistres() ? 'erreur-sinistres' : null"
-                  (change)="choisirSinistresDepuisSelect($event)"
-                >
-                  <option value="">S&#233;lectionnez</option>
-                  <option value="0" [selected]="nombreSinistres() === '0'">Aucun</option>
-                  <option value="1" [selected]="nombreSinistres() === '1'">1</option>
-                  <option value="2" [selected]="nombreSinistres() === '2'">2</option>
-                  <option value="3+" [selected]="nombreSinistres() === '3+'">3 ou plus</option>
-                </select>
-                @if (erreurNombreSinistres()) {
-                  <p id="erreur-sinistres" class="erreur" role="alert">Indiquez le nombre de sinistres.</p>
+                  [class.saisie--erreur]="erreurAdresse()"
+                  type="text"
+                  autocomplete="street-address"
+                  placeholder="Ex. 12 rue de la Paix"
+                  [value]="adresse()"
+                  [attr.aria-invalid]="erreurAdresse() || null"
+                  [attr.aria-describedby]="erreurAdresse() ? 'erreur-adresse' : null"
+                  (input)="saisirAdresse($event)"
+                />
+                @if (erreurAdresse()) {
+                  <p id="erreur-adresse" class="erreur" role="alert">Saisissez l&#39;adresse du logement.</p>
                 }
               </div>
-
               <div class="champ">
-                <label class="libelle" for="resilie-contrat">Un assureur a-t-il r&#233;sili&#233; votre contrat&#160;?</label>
-                <select
-                  #champResilientContrat
-                  id="resilie-contrat"
+                <label class="petit-libelle" for="code-postal">Code postal</label>
+                <input
+                  #champCodePostal
+                  id="code-postal"
                   class="saisie"
-                  [class.saisie--erreur]="erreurResilientContrat()"
-                  [attr.aria-invalid]="erreurResilientContrat() || null"
-                  [attr.aria-describedby]="erreurResilientContrat() ? 'erreur-resilie-contrat' : null"
-                  (change)="choisirResilientContratDepuisSelect($event)"
-                >
-                  <option value="">S&#233;lectionnez</option>
-                  <option value="non" [selected]="resilieContrat() === 'non'">Non</option>
-                  <option value="non-paiement" [selected]="resilieContrat() === 'non-paiement'">Oui, pour non-paiement</option>
-                  <option value="autre" [selected]="resilieContrat() === 'autre'">Oui, pour une autre raison</option>
-                </select>
-                @if (erreurResilientContrat()) {
-                  <p id="erreur-resilie-contrat" class="erreur" role="alert">Indiquez si vous avez &#233;t&#233; r&#233;sili&#233;.</p>
+                  [class.saisie--erreur]="erreurCodePostal()"
+                  inputmode="numeric"
+                  autocomplete="postal-code"
+                  maxlength="5"
+                  placeholder="Ex. 75001"
+                  [value]="codePostal()"
+                  [attr.aria-invalid]="erreurCodePostal() || null"
+                  [attr.aria-describedby]="erreurCodePostal() ? 'erreur-code-postal' : null"
+                  (input)="saisirCodePostal($event)"
+                />
+                @if (erreurCodePostal()) {
+                  <p id="erreur-code-postal" class="erreur" role="alert">Saisissez un code postal &#224; 5 chiffres.</p>
+                }
+              </div>
+              <div class="champ">
+                <label class="petit-libelle" for="ville">Ville</label>
+                <input
+                  #champVille
+                  id="ville"
+                  class="saisie"
+                  [class.saisie--erreur]="erreurVille()"
+                  type="text"
+                  autocomplete="address-level2"
+                  placeholder="Ex. Paris"
+                  [value]="ville()"
+                  [attr.aria-invalid]="erreurVille() || null"
+                  [attr.aria-describedby]="erreurVille() ? 'erreur-ville' : null"
+                  (input)="saisirVille($event)"
+                />
+                @if (erreurVille()) {
+                  <p id="erreur-ville" class="erreur" role="alert">Saisissez la ville.</p>
                 }
               </div>
             </div>
+          </div>
+          }
+        </section>
 
-            <!-- Ligne 2 : Assur&#233; depuis plus d&#39;un an -->
-            <div class="champ">
-              <label class="libelle" for="antecedent-assurance">&#202;tes-vous assur&#233; depuis plus d&#39;un an pour ce logement&#160;?</label>
-              <select
-                #champAssuranceAntecedent
-                id="antecedent-assurance"
-                class="saisie"
-                [class.saisie--erreur]="erreurAssuranceAntecedent()"
-                [attr.aria-invalid]="erreurAssuranceAntecedent() || null"
-                [attr.aria-describedby]="erreurAssuranceAntecedent() ? 'erreur-antecedent-assurance' : null"
-                (change)="choisirAssuranceAntecedentDepuisSelect($event)"
-              >
-                <option value="">S&#233;lectionnez</option>
-                <option value="non-assure" [selected]="assuranceAntecedent() === 'non-assure'">Non, je ne suis pas assur&#233;(e)</option>
-                <option value="assure-moins-un-an" [selected]="assuranceAntecedent() === 'assure-moins-un-an'">Oui, depuis moins d&#39;un an</option>
-                <option value="assure-plus-un-an" [selected]="assuranceAntecedent() === 'assure-plus-un-an'">Oui, depuis plus d&#39;un an</option>
-              </select>
-              @if (erreurAssuranceAntecedent()) {
-                <p id="erreur-antecedent-assurance" class="erreur" role="alert">Indiquez votre situation d&#39;assur&#233;.</p>
-              }
+        @if (!estNonOccupant()) {
+
+          <!-- Carte 2 : Vos ant&#233;c&#233;dents -->
+          <section class="carte-charte" aria-labelledby="titre-antecedents">
+            <div class="carte-entete">
+              <span class="pastille-icone" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg>
+              </span>
+              <div>
+                <h2 id="titre-antecedents" class="titre-section">Vos ant&#233;c&#233;dents</h2>
+                <p class="sous-titre-section">Sur les 3 derni&#232;res ann&#233;es.</p>
+              </div>
+            </div>
+
+            <div class="antecedents">
+              <!-- Sinistres : question &#224; gauche, r&#233;ponses &#224; droite -->
+              <div class="ligne-question">
+                <div class="ligne-question__intitule">
+                  <span class="ligne-question__texte" id="libelle-sinistres">Sinistres d&#233;clar&#233;s ces 3 derni&#232;res ann&#233;es</span>
+                </div>
+                <div class="ligne-question__choix">
+                  <div
+                    id="sinistres"
+                    class="pills-groupe"
+                    [class.pills-groupe--erreur]="erreurNombreSinistres()"
+                    role="group"
+                    aria-labelledby="libelle-sinistres"
+                    [attr.aria-describedby]="erreurNombreSinistres() ? 'erreur-sinistres' : null"
+                  >
+                    @for (choix of sinistres; track choix.valeur) {
+                      <button #champSinistresSelect type="button" class="pill"
+                        [class.pill--active]="nombreSinistres() === choix.valeur" [attr.aria-pressed]="nombreSinistres() === choix.valeur"
+                        (click)="nombreSinistres.set(choix.valeur)">{{ choix.libelle }}</button>
+                    }
+                  </div>
+                </div>
+                @if (erreurNombreSinistres()) {
+                  <p id="erreur-sinistres" class="erreur ligne-question__erreur" role="alert">Indiquez le nombre de sinistres.</p>
+                }
+              </div>
+
+              <!-- R&#233;siliation -->
+              <div class="ligne-question">
+                <div class="ligne-question__intitule">
+                  <span class="ligne-question__texte" id="libelle-resilie-contrat">Un assureur a-t-il r&#233;sili&#233; votre contrat&#160;?</span>
+                </div>
+                <div class="ligne-question__choix">
+                  <div
+                    id="resilie-contrat"
+                    class="pills-groupe"
+                    [class.pills-groupe--erreur]="erreurResilientContrat()"
+                    role="group"
+                    aria-labelledby="libelle-resilie-contrat"
+                    [attr.aria-describedby]="erreurResilientContrat() ? 'erreur-resilie-contrat' : null"
+                  >
+                    @for (choix of resiliations; track choix.valeur) {
+                      <button #champResilientContrat type="button" class="pill"
+                        [class.pill--active]="resilieContrat() === choix.valeur" [attr.aria-pressed]="resilieContrat() === choix.valeur"
+                        (click)="resilieContrat.set(choix.valeur)">{{ choix.libelle }}</button>
+                    }
+                  </div>
+                </div>
+                @if (erreurResilientContrat()) {
+                  <p id="erreur-resilie-contrat" class="erreur ligne-question__erreur" role="alert">Indiquez si vous avez &#233;t&#233; r&#233;sili&#233;.</p>
+                }
+              </div>
+
+              <!-- Assur&#233; depuis plus d&#39;un an -->
+              <div class="ligne-question">
+                <div class="ligne-question__intitule">
+                  <span class="ligne-question__texte" id="libelle-antecedent-assurance">&#202;tes-vous assur&#233; depuis plus d&#39;un an pour ce logement&#160;?</span>
+                </div>
+                <div class="ligne-question__choix">
+                  <div
+                    id="antecedent-assurance"
+                    class="pills-groupe"
+                    [class.pills-groupe--erreur]="erreurAssuranceAntecedent()"
+                    role="group"
+                    aria-labelledby="libelle-antecedent-assurance"
+                    [attr.aria-describedby]="erreurAssuranceAntecedent() ? 'erreur-antecedent-assurance' : null"
+                  >
+                    @for (choix of situationsAssure; track choix.valeur) {
+                      <button #champAssuranceAntecedent type="button" class="pill"
+                        [class.pill--active]="assuranceAntecedent() === choix.valeur" [attr.aria-pressed]="assuranceAntecedent() === choix.valeur"
+                        (click)="assuranceAntecedent.set(choix.valeur)">{{ choix.libelle }}</button>
+                    }
+                  </div>
+                </div>
+                @if (erreurAssuranceAntecedent()) {
+                  <p id="erreur-antecedent-assurance" class="erreur ligne-question__erreur" role="alert">Indiquez votre situation d&#39;assur&#233;.</p>
+                }
+              </div>
             </div>
 
             <!-- AC2 + RG3 : loi Hamon + assureur actuel -->
@@ -501,12 +517,30 @@
         }
       </form>
 
-      <!-- Encadr&#233; tarif (AC6) &#8212; toujours visible -->
-      <aside class="encadre-tarif" aria-live="polite" aria-label="Estimation du tarif">
-        <p class="encadre-tarif__label">Votre tarif</p>
-        <p class="encadre-tarif__guide">Votre tarif est calcul&#233; d&#232;s que le formulaire est complet.</p>
-      </aside>
+      <!-- Encart « Votre tarif » (AC6) : composant commun aux étapes 1 et 2 habitation, colonne de droite sticky -->
+      <iard-encart-tarif [prix]="prixDes()" [calculEnCours]="calculEnCours()" />
 
     </div>
   </div>
 </main>
+
+<!-- PIED DE PAGE BORDEAUX (commun avec le parcours auto) -->
+<footer class="pied-de-page-bordeaux">
+  <div class="pied-de-page-bordeaux__carte">
+    <span class="pied-de-page-bordeaux__marque">
+      <span class="pied-de-page-bordeaux__logo" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>
+          <path d="m9 12 2 2 4-4"></path>
+        </svg>
+      </span>
+      <span class="pied-de-page-bordeaux__nom">Assur&#39;Easy</span>
+    </span>
+    <nav class="pied-de-page-bordeaux__liens" aria-label="Informations légales">
+      <a href="#" class="pied-de-page-bordeaux__lien">Mentions légales</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Données personnelles</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Cookies</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Accessibilité</a>
+    </nav>
+  </div>
+</footer>

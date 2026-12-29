@@ -42,10 +42,11 @@
             class="date-field__select"
             [id]="id() + '-mois'"
             (change)="changerMois($event)"
-            [value]="moisAff()"
           >
+            <!-- [selected] sur chaque option : un [value] sur le select, posé avant la création des options,
+                 affichait « Janvier 1906 » (première option) à l'ouverture. -->
             @for (m of MOIS_FR; track $index) {
-              <option [value]="$index">{{ m }}</option>
+              <option [value]="$index" [selected]="$index === moisAff()">{{ m }}</option>
             }
           </select>
           <label class="date-field__select-label visuellement-cache" [attr.for]="id() + '-annee'">Année</label>
@@ -53,10 +54,9 @@
             class="date-field__select"
             [id]="id() + '-annee'"
             (change)="changerAnnee($event)"
-            [value]="anneeAff()"
           >
             @for (a of listeAnnees(); track a) {
-              <option [value]="a">{{ a }}</option>
+              <option [value]="a" [selected]="a === anneeAff()">{{ a }}</option>
             }
           </select>
         </div>

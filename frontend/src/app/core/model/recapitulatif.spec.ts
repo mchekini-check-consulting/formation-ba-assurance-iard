@@ -78,7 +78,15 @@ describe('blocsRecapitulatif', () => {
     expect(bloc['Situation']).toBe('Propriétaire occupant');
     expect(bloc['Résidence']).toBe('Secondaire');
     expect(bloc['Logement']).toBe('Maison');
-    expect(bloc['Pièces']).toBe('10 ou plus');
+    expect(bloc['Pièces']).toBe('5 ou plus');
+  });
+
+  it('affiche « 5 ou plus » à partir de 5 pièces et le nombre exact en dessous', () => {
+    const pieces = (nombrePieces: string): string =>
+      valeurs(blocsRecapitulatif(donnees({ logement: { ...donnees().logement, nombrePieces } }))[0])['Pièces'];
+    expect(pieces('4')).toBe('4');
+    expect(pieces('5')).toBe('5 ou plus');
+    expect(pieces('7')).toBe('5 ou plus');
   });
 
   it('laisse vide une situation inconnue', () => {

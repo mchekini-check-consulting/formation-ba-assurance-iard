@@ -98,6 +98,7 @@ class ModelesDocumentsTest {
         when(documents.enVigueur(0, "CONDITIONS_GENERALES", "HABITATION")).thenReturn(Optional.of(cg));
 
         ContenuDocument contenu = habitation.rediger(document(TypeDocument.CONDITIONS_PARTICULIERES, 1L, null, 2));
+        FormatA4.verifier(contenu); // page A4, fond blanc, bande pleine largeur
 
         assertThat(contenu.titre()).isEqualTo("Conditions particulières - Assurance habitation");
         assertThat(contenu.numero()).isEqualTo("AE-2026-000001");
@@ -123,6 +124,7 @@ class ModelesDocumentsTest {
         when(documents.enVigueur(0, "CONDITIONS_GENERALES", "AUTO")).thenReturn(Optional.empty());
 
         ContenuDocument contenu = auto.rediger(document(TypeDocument.CONDITIONS_PARTICULIERES, 2L, null, 1));
+        FormatA4.verifier(contenu); // page A4, fond blanc, bande pleine largeur
 
         assertThat(contenu.titre()).isEqualTo("Conditions particulières - Assurance auto");
         assertThat(lignes(contenu)).contains(

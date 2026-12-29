@@ -1,16 +1,23 @@
-<header class="entete">
-  <div class="entete__ligne">
-    <a class="logo" routerLink="/" aria-label="Assur'Easy, accueil">
-      <img class="logo__icone" src="favicon.png" alt="" width="36" height="36" />
-      <span class="logo__nom serif">Assur'Easy</span>
-    </a>
-    @if (email()) {
-      <span class="entete__connexion">Connecté : {{ email() }}</span>
-    }
-  </div>
-</header>
+@if (confirme()) {
+  <!-- Confirmation : petite barre (logo + « Connecté : e-mail »), sans barre d'étapes, comme avant -->
+  <header class="entete">
+    <div class="entete__ligne">
+      <a class="logo" routerLink="/" aria-label="Assur'Easy, accueil">
+        <img class="logo__icone" src="favicon.png" alt="" width="36" height="36" />
+        <span class="logo__nom serif">Assur'Easy</span>
+      </a>
+      @if (email()) {
+        <span class="entete__connexion">Connecté : {{ email() }}</span>
+      }
+    </div>
+  </header>
+} @else {
+  <iard-devis-entete [etape]="6" [titre]="relecture() ? 'Relisez votre contrat' : undefined">
+    <span iardMention>Il a été généré à partir de vos réponses. Vérifiez-le avant de signer.</span>
+  </iard-devis-entete>
+}
 
-<main id="contenu" class="fond-gris">
+<main id="contenu" class="fond-gris etape-contrat">
 
   @if (etat() === 'chargement') {
     <div class="conteneur-chargement">
@@ -36,73 +43,206 @@
     </div>
   }
 
-  <!-- US-17 : confirmation après la signature (AC1 à AC4) -->
+  <!-- US-17 : confirmation après la signature (AC1 à AC4), mise en page de la maquette Hab7Confirmation-v2 -->
   @if (etat() === 'affiche' && confirme() && contrat(); as c) {
-    <section class="confirmation" aria-live="polite" aria-labelledby="titre-confirme">
-      <div class="confirmation__icone" aria-hidden="true">✓</div>
-      <h1 id="titre-confirme" class="confirmation__titre serif">Votre logement est assuré&#160;!</h1>
-      <p class="confirmation__texte">
-        Contrat n° <strong>{{ c.numero }}</strong>, qui prend effet le <strong>{{ formaterDateEffet(c.dateEffet) }}</strong>.
-      </p>
+    <div class="conteneur confirmation" aria-live="polite">
 
-      <div class="confirmation__actions">
-        <a routerLink="/espace-client" class="btn btn--large">Accéder à mon espace</a>
-        <a class="btn btn--large btn--contour"
-          [routerLink]="c.documents?.attestation ? ['/espace-client/documents', c.documents?.attestation] : ['/espace-client/documents']">
-          Mon attestation
-        </a>
-      </div>
-
-      <section class="encadre" aria-labelledby="titre-documents">
-        <h2 id="titre-documents">Vos documents</h2>
-        <p>
-          Ils vous ont été envoyés par e-mail et sont disponibles dans
-          <a [routerLink]="['/espace-client/contrats', c.numero]">Mes contrats</a>.
-        </p>
-        <ul class="encadre__liste">
-          @for (document of documentsConfirmation(); track document.libelle) {
-            <li>
-              @if (document.id) {
-                <a [routerLink]="['/espace-client/documents', document.id]">{{ document.libelle }}</a>
-              } @else {
-                {{ document.libelle }}
-              }
-            </li>
+      <!-- Carte du haut : coche verte, titre, phrase, boutons à droite -->
+      <section class="carte-charte confirmation__haut" aria-labelledby="titre-confirme">
+        <div class="confirmation__icone" aria-hidden="true">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
+        </div>
+        <div class="confirmation__corps">
+          <h1 id="titre-confirme" class="confirmation__titre serif">Votre logement est assuré&#160;!</h1>
+          <p class="confirmation__texte">
+            Contrat n° <strong>{{ c.numero }}</strong>, formule <strong>{{ nomFormule() }}</strong>, qui prend effet le <strong>{{ formaterDateEffet(c.dateEffet) }}</strong>.
+          </p>
+        </div>
+        <div class="confirmation__actions">
+          <a routerLink="/espace-client" class="btn-charte-primaire">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+            Accéder à mon espace
+          </a>
+          <!-- Mon attestation : télécharge le PDF de l'attestation ; sans attestation encore produite, « Mes documents ». -->
+          @if (attestation().id !== null) {
+            <button type="button" class="btn-charte-secondaire" [attr.aria-label]="'Télécharger ' + attestation().libelle" (click)="telechargerDocument(attestation())">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>
+              Mon attestation
+            </button>
+          } @else {
+            <a class="btn-charte-secondaire" routerLink="/espace-client/documents">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>
+              Mon attestation
+            </a>
           }
-        </ul>
+        </div>
       </section>
 
-      <section class="encadre encadre--renonciation" aria-labelledby="titre-renonciation">
-        <h2 id="titre-renonciation">Vous pouvez encore changer d'avis</h2>
-        <p>
-          Vous pouvez renoncer à votre contrat jusqu'au <strong>{{ formaterDateCourte(c.dateLimiteRenonciation) }}</strong>
-          inclus, sans frais ni pénalité (article L112-2-1 du Code des assurances).
-        </p>
-        <a [routerLink]="['/espace-client/contrats', c.numero]">Renoncer à mon contrat</a>
-      </section>
+      <div class="confirmation__grille">
 
-      @if (c.resiliationHamon) {
-        <section class="encadre" aria-labelledby="titre-ancien-contrat">
-          <h2 id="titre-ancien-contrat">Votre ancien contrat</h2>
-          <p>Assur'Easy s'en charge : nous résilions votre ancien contrat en votre nom. Vous serez informé de sa date de fin.</p>
+        <!-- a. Vos documents -->
+        <section class="carte-charte encadre" aria-labelledby="titre-documents">
+          <div class="carte-entete">
+            <span class="pastille-icone" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg>
+            </span>
+            <div>
+              <h2 id="titre-documents" class="titre-section">Vos documents</h2>
+              <p class="sous-titre-section">
+                Ils vous ont été envoyés par e-mail et sont disponibles dans
+                <a [routerLink]="['/espace-client/contrats', c.numero]">Mes contrats</a>.
+              </p>
+            </div>
+          </div>
+          <ul class="encadre__liste">
+            @for (document of documentsConfirmation(); track document.libelle) {
+              <li class="document">
+                <span class="document__pastille" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path></svg>
+                </span>
+                @if (document.id !== null) {
+                  <div class="document__corps">
+                    <button type="button" class="document__lien" [attr.aria-label]="'Télécharger ' + document.libelle" (click)="telechargerDocument(document)">
+                      <span class="document__nom">{{ document.libelle }}</span>
+                      <svg class="document__telecharger" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>
+                    </button>
+                    @if (messagesDocuments()[document.libelle]; as message) {
+                      <p class="document__message" role="alert">{{ message }}</p>
+                    }
+                  </div>
+                } @else {
+                  <span class="document__nom">{{ document.libelle }}</span>
+                  <span class="document__bientot">Bientôt disponible</span>
+                }
+              </li>
+            }
+          </ul>
         </section>
-      }
-    </section>
+
+        <!-- b. Et maintenant ? (frise des prochaines dates) -->
+        <section class="carte-charte" aria-labelledby="titre-et-maintenant">
+          <div class="carte-entete">
+            <span class="pastille-icone" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg>
+            </span>
+            <div>
+              <h2 id="titre-et-maintenant" class="titre-section">Et maintenant ?</h2>
+              <p class="sous-titre-section">Les prochaines dates de votre contrat.</p>
+            </div>
+          </div>
+          <ol class="frise">
+            <li class="frise__etape">
+              <span class="frise__pastille" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
+              </span>
+              <div>
+                <p class="frise__date">Aujourd’hui</p>
+                <p class="frise__texte">Contrat signé, documents envoyés.</p>
+              </div>
+            </li>
+            <li class="frise__etape">
+              <span class="frise__pastille" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path></svg>
+              </span>
+              <div>
+                <p class="frise__date">{{ formaterDateCourte(c.dateEffet) }}</p>
+                <p class="frise__texte">Votre contrat prend effet à 0 h.</p>
+              </div>
+            </li>
+            @if (c.dateLimiteRenonciation) {
+              <li class="frise__etape">
+                <span class="frise__pastille" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
+                </span>
+                <div>
+                  <p class="frise__date">{{ formaterDateCourte(c.dateLimiteRenonciation) }}</p>
+                  <p class="frise__texte">Fin du délai de renonciation.</p>
+                </div>
+              </li>
+            }
+            @if (c.datePremierPrelevement) {
+              <li class="frise__etape">
+                <span class="frise__pastille" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"></rect><path d="M2 10h20"></path></svg>
+                </span>
+                <div>
+                  <p class="frise__date">{{ formaterDate(c.datePremierPrelevement) }}</p>
+                  <p class="frise__texte">Premier prélèvement de {{ formaterPrix(c.cotisationMensuelle) }}&#160;€.</p>
+                </div>
+              </li>
+            }
+            @if (c.resiliationHamon) {
+              <li class="frise__etape" aria-labelledby="titre-ancien-contrat">
+                <span class="frise__pastille" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+                </span>
+                <div>
+                  <p id="titre-ancien-contrat" class="frise__date">Votre ancien contrat</p>
+                  <p class="frise__texte">Assur'Easy s'en charge : nous résilions votre ancien contrat en votre nom. Vous serez informé de sa date de fin.</p>
+                </div>
+              </li>
+            }
+          </ol>
+        </section>
+
+        <!-- c. Deux cartes empilées -->
+        <div class="confirmation__pile">
+          <section class="carte-charte encadre encadre--renonciation" aria-labelledby="titre-renonciation">
+            <div class="carte-entete">
+              <span class="pastille-icone" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+              </span>
+              <h2 id="titre-renonciation" class="titre-section">Vous pouvez encore changer d'avis</h2>
+            </div>
+            <p class="encadre__texte">
+              Vous pouvez renoncer à votre contrat jusqu'au <strong>{{ formaterDateCourte(c.dateLimiteRenonciation) }}</strong>
+              inclus, sans frais ni pénalité (article L112-2-1 du Code des assurances).
+            </p>
+            <a class="lien-renoncer" [routerLink]="['/espace-client/contrats', c.numero]">Renoncer à mon contrat</a>
+          </section>
+
+          <section class="carte-charte" aria-labelledby="titre-espace">
+            <div class="carte-entete">
+              <span class="pastille-icone" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 0 0-16 0"></path></svg>
+              </span>
+              <div>
+                <h2 id="titre-espace" class="titre-section">Dans votre espace</h2>
+                <p class="sous-titre-section">Disponible dès maintenant.</p>
+              </div>
+            </div>
+            <ul class="espace">
+              <li>
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>
+                Votre attestation à tout moment
+              </li>
+              <li>
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
+                Déclaration et suivi des sinistres
+              </li>
+              <li>
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg>
+                Tous vos documents
+              </li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </div>
   }
 
   @if (etat() === 'affiche' && !confirme() && contrat(); as c) {
-    <div class="page-entete">
-      <h1 class="serif">Relisez votre contrat</h1>
-      <p class="page-entete__sous-titre">Il a été généré à partir de vos réponses. Vérifiez-le avant de signer.</p>
-    </div>
+    <div class="conteneur page-corps">
 
-    <div class="page-corps">
-
-      <div class="carte contrat-carte">
+      <!-- ═══ CARTE DU CONTRAT (gauche) ═══ -->
+      <article class="carte-charte contrat-carte" aria-labelledby="titre-contrat">
 
         <div class="contrat__entete">
-          <div>
-            <p class="contrat__type">Contrat d'assurance habitation</p>
+          <span class="pastille-icone" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg>
+          </span>
+          <div class="contrat__identite">
+            <h2 id="titre-contrat" class="contrat__type serif">Contrat d'assurance habitation</h2>
             <p class="contrat__sous-type">Conditions particulières · N° {{ c.numero }}</p>
           </div>
           <span class="badge"
@@ -113,7 +253,12 @@
         </div>
 
         <section class="section" aria-labelledby="titre-souscripteur">
-          <h2 id="titre-souscripteur" class="section__titre">Souscripteur</h2>
+          <div class="section__entete">
+            <span class="section__pastille" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 0 0-16 0"></path></svg>
+            </span>
+            <h3 id="titre-souscripteur" class="section__titre">Souscripteur</h3>
+          </div>
           <dl class="lignes">
             <div class="ligne">
               <dt class="ligne__libelle">Nom</dt>
@@ -135,7 +280,12 @@
         </section>
 
         <section class="section" aria-labelledby="titre-logement">
-          <h2 id="titre-logement" class="section__titre">Logement assuré</h2>
+          <div class="section__entete">
+            <span class="section__pastille" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+            </span>
+            <h3 id="titre-logement" class="section__titre">Logement assuré</h3>
+          </div>
           <dl class="lignes">
             <div class="ligne">
               <dt class="ligne__libelle">Adresse</dt>
@@ -161,21 +311,23 @@
         </section>
 
         <section class="section" aria-labelledby="titre-garanties">
-          <h2 id="titre-garanties" class="section__titre">Garanties</h2>
+          <div class="section__entete">
+            <span class="section__pastille" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>
+            </span>
+            <h3 id="titre-garanties" class="section__titre">Garanties</h3>
+          </div>
           <dl class="lignes">
             <div class="ligne">
               <dt class="ligne__libelle">Formule</dt>
-              <dd class="ligne__valeur avec-picto">
-                @if (pictoFormule()) {
-                  <img class="picto-formule picto-formule--petit" [src]="pictoFormule()" alt="" width="22" height="22" />
-                }
+              <dd class="ligne__valeur">
                 {{ nomFormule() }}{{ plafondFormule() ? ' · contenu assuré jusqu\'à ' + plafondFormule() : '' }}</dd>
             </div>
             <div class="ligne">
               <dt class="ligne__libelle">Options</dt>
               <dd class="ligne__valeur">{{ libellesOptions() }}</dd>
             </div>
-            <div class="ligne">
+            <div class="ligne ligne--large">
               <dt class="ligne__libelle">Franchise</dt>
               <dd class="ligne__valeur">
                 {{ c.franchise }} €
@@ -188,7 +340,12 @@
         </section>
 
         <section class="section" aria-labelledby="titre-cotisation">
-          <h2 id="titre-cotisation" class="section__titre">Cotisation et paiement</h2>
+          <div class="section__entete">
+            <span class="section__pastille" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"></rect><path d="M2 10h20"></path></svg>
+            </span>
+            <h3 id="titre-cotisation" class="section__titre">Cotisation et paiement</h3>
+          </div>
           <dl class="lignes">
             <div class="ligne">
               <dt class="ligne__libelle">Cotisation</dt>
@@ -214,14 +371,19 @@
         </section>
 
         <section class="section" aria-labelledby="titre-date">
-          <h2 id="titre-date" class="section__titre">Date d'effet</h2>
+          <div class="section__entete">
+            <span class="section__pastille" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg>
+            </span>
+            <h3 id="titre-date" class="section__titre">Date d'effet</h3>
+          </div>
           <dl class="lignes">
             <div class="ligne">
               <dt class="ligne__libelle">Prise d'effet</dt>
               <dd class="ligne__valeur">{{ formaterDateEffet(c.dateEffet) }}</dd>
             </div>
             @if (c.resiliationHamon) {
-              <div class="ligne ligne--hamon">
+              <div class="ligne ligne--large ligne--hamon">
                 <dt class="ligne__libelle">Loi Hamon</dt>
                 <dd class="ligne__valeur">
                   Assur'Easy résilie votre contrat actuel en votre nom, sans démarche de votre part,
@@ -230,105 +392,211 @@
               </div>
             }
           </dl>
-          <div class="renonciation-entete">
-            <button type="button" class="lien-details" (click)="renonciationEtendue.set(!renonciationEtendue())">
-              Droit de renonciation (14 jours)
-              <span aria-hidden="true">{{ renonciationEtendue() ? ' ▲' : ' ▼' }}</span>
-            </button>
-          </div>
+        </section>
+
+        <!-- Droit de renonciation : accordéon (icône à gauche, chevron à droite) -->
+        <div class="section section--renonciation">
+          <button
+            type="button"
+            class="lien-details"
+            [attr.aria-expanded]="renonciationEtendue()"
+            aria-controls="texte-renonciation"
+            (click)="renonciationEtendue.set(!renonciationEtendue())"
+          >
+            <span class="section__pastille" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
+            </span>
+            <span class="lien-details__texte">Droit de renonciation (14 jours)</span>
+            <svg class="lien-details__chevron" [class.lien-details__chevron--ouvert]="renonciationEtendue()" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
+          </button>
           @if (renonciationEtendue()) {
-            <p class="renonciation">
+            <p id="texte-renonciation" class="renonciation">
               Conformément à l'article L. 112-2-1 du Code des assurances, vous disposez d'un délai de
               <strong>14 jours calendaires</strong> à compter de la signature du contrat pour y renoncer,
               sans frais ni pénalité, par courrier recommandé avec accusé de réception adressé à Assur'Easy.
             </p>
           }
-        </section>
+        </div>
+      </article>
 
-      </div>
+      <!-- ═══ COLONNE DE DROITE (~380px, sticky) ═══ -->
+      <aside class="colonne-signature" iardColonneCollante aria-label="Signature en ligne">
 
-      <aside class="panneau-signature" aria-label="Signature en ligne">
-
-        @if (c.statut !== 'EN_ATTENTE_DE_SIGNATURE') {
-          <div class="signature-ok">
-            <span class="signature-ok__icone" aria-hidden="true">✓</span>
-            <p class="signature-ok__texte">
-              {{ c.statut === 'ACTIF' ? 'Votre contrat est actif.' : 'Votre contrat est signé.' }}
-            </p>
+        <section class="carte-charte panneau-signature" aria-labelledby="titre-signer">
+          <div class="carte-entete">
+            <span class="pastille-icone" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"></path></svg>
+            </span>
+            <h2 id="titre-signer" class="carte-titre-charte serif panneau-signature__titre">Signer en ligne</h2>
           </div>
-        } @else {
-          <h2 class="panneau-signature__titre">Signer en ligne</h2>
 
-          @if (etatSignature() === 'avant-code' || etatSignature() === 'envoi-en-cours') {
-            <label class="checkbox-label">
-              <input
-                type="checkbox"
-                [checked]="mandatLu()"
-                (change)="mandatLu.set($any($event.target).checked)"
-              />
-              <span>J'ai lu et j'accepte les conditions particulières du contrat ci-dessus.</span>
-            </label>
-
-            @if (erreurSignature()) {
-              <p class="champ-code__erreur" role="alert">{{ erreurSignature() }}</p>
-            }
-
-            <button
-              type="button"
-              class="btn btn--large btn-pleine-largeur"
-              [disabled]="!mandatLu() || etatSignature() === 'envoi-en-cours'"
-              (click)="envoyerCode()"
-            >
-              {{ etatSignature() === 'envoi-en-cours' ? 'Envoi en cours…' : 'Recevoir mon code par e-mail' }}
-            </button>
-          }
-
-          @if (etatSignature() === 'attente-code' || etatSignature() === 'validation-en-cours' || etatSignature() === 'essais-epuises') {
-            @if (emailMasque()) {
-              <p class="panneau-signature__email">
-                Un code a été envoyé à <strong>{{ emailMasque() }}</strong>.
+          @if (c.statut !== 'EN_ATTENTE_DE_SIGNATURE') {
+            <div class="signature-ok">
+              <span class="signature-ok__icone" aria-hidden="true">✓</span>
+              <p class="signature-ok__texte">
+                {{ c.statut === 'ACTIF' ? 'Votre contrat est actif.' : 'Votre contrat est signé.' }}
               </p>
-            }
+            </div>
+          } @else {
+            @if (etatSignature() === 'avant-code' || etatSignature() === 'envoi-en-cours') {
+              <label class="checkbox-label">
+                <input
+                  type="checkbox"
+                  [checked]="mandatLu()"
+                  (change)="mandatLu.set($any($event.target).checked)"
+                />
+                <span>J'ai lu et j'accepte les conditions particulières du contrat ci-dessus.</span>
+              </label>
 
-            <div class="champ-code">
-              <label for="code-signature" class="champ-code__label">Code reçu par e-mail</label>
-              <input
-                id="code-signature"
-                type="text"
-                inputmode="numeric"
-                maxlength="6"
-                placeholder="000000"
-                class="champ-code__input"
-                [class.champ-code__input--erreur]="erreurSignature()"
-                [value]="codeSignature()"
-                [disabled]="etatSignature() === 'essais-epuises' || etatSignature() === 'validation-en-cours'"
-                (input)="saisirCode($any($event.target).value)"
-              />
               @if (erreurSignature()) {
                 <p class="champ-code__erreur" role="alert">{{ erreurSignature() }}</p>
               }
-            </div>
 
-            @if (etatSignature() !== 'essais-epuises') {
               <button
                 type="button"
-                class="btn btn--large btn-pleine-largeur"
-                [disabled]="!peutSigner()"
-                (click)="signerContrat()"
+                class="btn-charte-primaire btn-pleine-largeur"
+                [disabled]="!mandatLu() || etatSignature() === 'envoi-en-cours'"
+                (click)="envoyerCode()"
               >
-                {{ etatSignature() === 'validation-en-cours' ? 'Validation…' : 'Valider ma signature' }}
+                {{ etatSignature() === 'envoi-en-cours' ? 'Envoi en cours…' : 'Recevoir mon code par e-mail' }}
               </button>
             }
 
-            <button type="button" class="lien-renvoyer" (click)="renvoyerCode()">
-              Renvoyer le code
+            @if (etatSignature() === 'attente-code' || etatSignature() === 'validation-en-cours' || etatSignature() === 'essais-epuises') {
+              @if (emailMasque()) {
+                <p class="panneau-signature__email">
+                  Un code a été envoyé à <strong>{{ emailMasque() }}</strong>.
+                </p>
+              }
+
+              <div class="champ-code">
+                <label for="code-signature" class="champ-code__label">Code reçu par e-mail</label>
+                <input
+                  id="code-signature"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="6"
+                  placeholder="000000"
+                  class="champ-code__input"
+                  [class.champ-code__input--erreur]="erreurSignature()"
+                  [value]="codeSignature()"
+                  [disabled]="etatSignature() === 'essais-epuises' || etatSignature() === 'validation-en-cours'"
+                  (input)="saisirCode($any($event.target).value)"
+                />
+                @if (erreurSignature()) {
+                  <p class="champ-code__erreur" role="alert">{{ erreurSignature() }}</p>
+                }
+              </div>
+
+              @if (etatSignature() !== 'essais-epuises') {
+                <button
+                  type="button"
+                  class="btn-charte-primaire btn-pleine-largeur"
+                  [disabled]="!peutSigner()"
+                  (click)="signerContrat()"
+                >
+                  {{ etatSignature() === 'validation-en-cours' ? 'Validation…' : 'Valider ma signature' }}
+                </button>
+              }
+
+              <button type="button" class="lien-renvoyer" (click)="renvoyerCode()">
+                Renvoyer le code
+              </button>
+            }
+          }
+        </section>
+
+        <!-- Carte « Visualiser mon contrat » : aperçu PDF du projet de contrat (comme l'auto) -->
+        <section class="carte-charte carte-visualiser-contrat" aria-labelledby="titre-visualiser-contrat">
+          <div class="carte-entete">
+            <span class="pastille-icone" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </span>
+            <h2 id="titre-visualiser-contrat" class="carte-titre-charte serif">Visualiser mon contrat</h2>
+          </div>
+
+          <iard-apercu-pdf
+            #apercu="apercuPdf"
+            [urlPdf]="adresseContratPdf()"
+            [ajusterLargeur]="true"
+            titre="Votre contrat"
+            [messageVide]="chargementApercu() ? 'Chargement de votre contrat…' : 'L\'aperçu de votre contrat sera disponible dans quelques instants.'"
+            (telecharger)="telechargerContratPdf()"
+          ></iard-apercu-pdf>
+
+          @if (erreurApercu()) {
+            <button type="button" class="btn-charte-secondaire bouton-plein-ecran" (click)="reessayerApercu()">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 0 1 15.07-6.59L21 8"></path>
+                <path d="M21 3v5h-5"></path>
+                <path d="M21 12a9 9 0 0 1-15.07 6.59L3 16"></path>
+                <path d="M3 21v-5h5"></path>
+              </svg>
+              Réessayer
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="btn-charte-secondaire bouton-plein-ecran"
+              [disabled]="!adresseContratPdf()"
+              (click)="apercu.ouvrirModale()"
+            >
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+                <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+                <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+                <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+              </svg>
+              Lire en plein écran
             </button>
           }
-        }
+        </section>
 
+        <section class="carte-charte carte-info" aria-labelledby="titre-signature-electronique">
+          <span class="pastille-icone pastille-icone--petite" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+          </span>
+          <div>
+            <h2 id="titre-signature-electronique" class="carte-info__titre">Signature électronique</h2>
+            <p class="carte-info__texte">Le code à usage unique envoyé par e-mail vaut signature. Votre contrat signé vous est ensuite envoyé.</p>
+          </div>
+        </section>
+
+        <section class="carte-charte carte-info" aria-labelledby="titre-engagement">
+          <span class="pastille-icone pastille-icone--petite" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+          </span>
+          <div>
+            <h2 id="titre-engagement" class="carte-info__titre">Pas d'engagement définitif</h2>
+            <p class="carte-info__texte">Vous disposez de 14 jours après la signature pour renoncer, sans frais.</p>
+          </div>
+        </section>
       </aside>
-
     </div>
   }
 
 </main>
+
+<!-- PIED DE PAGE BORDEAUX (commun avec le parcours auto) -->
+<footer class="pied-de-page-bordeaux">
+  <div class="pied-de-page-bordeaux__carte">
+    <span class="pied-de-page-bordeaux__marque">
+      <span class="pied-de-page-bordeaux__logo" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>
+          <path d="m9 12 2 2 4-4"></path>
+        </svg>
+      </span>
+      <span class="pied-de-page-bordeaux__nom">Assur&#39;Easy</span>
+    </span>
+    <nav class="pied-de-page-bordeaux__liens" aria-label="Informations légales">
+      <a href="#" class="pied-de-page-bordeaux__lien">Mentions légales</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Données personnelles</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Cookies</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Accessibilité</a>
+    </nav>
+  </div>
+</footer>

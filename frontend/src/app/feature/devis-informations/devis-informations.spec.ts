@@ -1,9 +1,11 @@
-import { RECO_CONFORT } from '../../core/model/tarif.exemples';
+import { formaterPrix } from '../../core/model/recommandation';
+import { RECO_CONFORT, tarifDetaille } from '../../core/model/tarif.exemples';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { DevisService } from '../../core/service/devis.service';
+import { RenduPdf } from '../../shared/apercu-pdf/rendu-pdf';
 import { DevisInformations } from './devis-informations';
 
 const URL_API = '/api/assurance-iard-api/devis/informations';
@@ -88,7 +90,13 @@ describe('DevisInformations', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        // pdf.js est remplacé : ces tests vérifient seulement quel PDF la visionneuse reçoit.
+        { provide: RenduPdf, useValue: { ouvrir: () => new Promise<never>(() => undefined) } },
+      ],
     });
     devis = TestBed.inject(DevisService);
     devis.validerRecommandation('ref-1', RECO_CONFORT);
@@ -502,5 +510,174 @@ describe('DevisInformations', () => {
     expect(page.querySelector('[aria-current="step"]')?.textContent).toContain('Mes informations');
     const lien = Array.from(page.querySelectorAll('a')).find((a) => a.textContent?.includes('Retour'));
     expect(lien?.getAttribute('href')).toBe('/devis/formule');
+    expect(lien?.textContent).not.toContain('←');
+  });
+
+  it('présente la civilité en choix segmenté et les sous-titres des cartes', () => {
+    creerEcran();
+
+    expect(page.querySelectorAll('.civilite .pill')).toHaveLength(2);
+    bouton('Monsieur').click();
+    fixture.detectChanges();
+    expect(page.querySelector('.pill--active')?.textContent?.trim()).toBe('Monsieur');
+    expect(page.textContent).toContain('Telle qu’elle figure sur votre pièce d’identité.');
+    expect(page.textContent).toContain('Recto et verso dans le même fichier.');
+    expect(page.textContent).toContain('De moins de 3 mois, à l’adresse assurée.');
+    expect(page.textContent).toContain('Votre contrat sera établi à votre nom, sans envoi par courrier.');
+  });
+
+  it('n’affiche ni « Mon devis » ni la cotisation tant que le tarif n’est pas connu', () => {
+    creerEcran();
+
+    expect(page.querySelector('.encart-devis')).toBeNull();
+    expect(page.querySelector('.bandeau__cotisation')).toBeNull();
+  });
+
+  describe('colonne « Mon devis » et visionneuse', () => {
+    const URL_DEVIS = '/api/assurance-iard-api/devis';
+    const pdf = new Blob(['%PDF'], { type: 'application/pdf' });
+    let creerUrl: ReturnType<typeof vi.fn>;
+    let revoquerUrl: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+      creerUrl = vi.fn(() => 'blob:devis');
+      revoquerUrl = vi.fn();
+      Object.assign(URL, { createObjectURL: creerUrl, revokeObjectURL: revoquerUrl });
+      devis.logement.update((l) => ({
+        ...l,
+        typeLogement: 'appartement',
+        nombrePieces: '3',
+        surface: '65',
+        residence: 'principale',
+        statut: 'proprietaire-occupant',
+      }));
+      devis.formuleChoisie.set('serenite');
+      devis.optionsChoisies.set(['objets-valeur']);
+      devis.franchiseChoisie.set('300');
+      devis.tarif.set(tarifDetaille('serenite', ['objets-valeur'], '300'));
+    });
+
+    const creerAvecPdf = (reponse: Blob | null = pdf): void => {
+      creerEcran();
+      const requete = http.expectOne(`${URL_DEVIS}/pdf`);
+      if (reponse) requete.flush(reponse);
+      else requete.flush(null, { status: 500, statusText: 'Erreur' });
+      fixture.detectChanges();
+    };
+
+    const total = (): string => formaterPrix(devis.tarif()!.detail!.totalMensuel);
+
+    it('affiche le logement, la formule, les options, la franchise et le total', () => {
+      creerAvecPdf();
+      const encart = page.querySelector('.encart-devis__conteneur')!.textContent ?? '';
+
+      expect(encart).toContain('Appartement · 3 pièces · 65 m²');
+      expect(encart).toContain('Résidence principale, propriétaire occupant');
+      expect(encart).toContain('Formule Sérénité');
+      expect(encart).toContain('Objets de valeur');
+      expect(encart).toContain('Franchise');
+      expect(encart).toContain('300,00');
+      expect(page.querySelector('.encart-devis__prix strong')?.textContent).toContain(total());
+    });
+
+    it('décrit une maison de 5 pièces ou plus, sans statut connu', () => {
+      devis.logement.update((l) => ({ ...l, typeLogement: 'maison', nombrePieces: '7', residence: null, statut: null }));
+      creerAvecPdf();
+
+      expect(page.querySelector('.encart-devis__logement-nom')?.textContent).toBe('Maison · 5 pièces ou plus · 65 m²');
+      expect(page.querySelector('.encart-devis__logement-detail')).toBeNull();
+    });
+
+    it('affiche « Votre cotisation » dans le bandeau', () => {
+      creerAvecPdf();
+      const cotisation = page.querySelector('.bandeau__cotisation')!.textContent ?? '';
+
+      expect(cotisation).toContain('Votre cotisation');
+      expect(cotisation).toContain(total());
+      expect(cotisation).toContain('/ mois');
+      expect(cotisation).toContain('options comprises');
+    });
+
+    it('montre le PDF du devis dans la visionneuse partagée', () => {
+      creerAvecPdf();
+
+      expect(creerUrl).toHaveBeenCalledWith(pdf);
+      expect(page.querySelector('iard-apercu-pdf .apercu-pdf__pages')).not.toBeNull();
+    });
+
+    it('garde la visionneuse vide si le PDF n’a pas pu être généré', () => {
+      creerAvecPdf(null);
+
+      expect(page.querySelector('iard-apercu-pdf .apercu-pdf__pages')).toBeNull();
+      expect(page.textContent).toContain("L'aperçu sera disponible après l'enregistrement de votre devis.");
+    });
+
+    it('télécharge le PDF déjà chargé, sans le redemander', () => {
+      creerAvecPdf();
+      const clic = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+      bouton('Télécharger mon devis (PDF)').click();
+
+      expect(clic).toHaveBeenCalled();
+      clic.mockRestore();
+    });
+
+    it('redemande le PDF au téléchargement s’il manquait, et signale un échec', () => {
+      creerAvecPdf(null);
+      const clic = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+      bouton('Télécharger mon devis (PDF)').click();
+      http.expectOne(`${URL_DEVIS}/pdf`).flush(pdf);
+      expect(clic).toHaveBeenCalled();
+
+      bouton('Télécharger mon devis (PDF)').click();
+      http.expectOne(`${URL_DEVIS}/pdf`).flush(null, { status: 500, statusText: 'Erreur' });
+      fixture.detectChanges();
+      expect(page.querySelector('.carte-visualiser-devis .erreur')?.textContent).toContain("Le PDF n'a pas pu être généré");
+      clic.mockRestore();
+    });
+
+    it('enregistre le devis et indique sa validité', () => {
+      creerAvecPdf();
+
+      bouton('Enregistrer mon devis').click();
+      fixture.detectChanges();
+      expect(bouton('Enregistrement…')?.disabled).toBe(true);
+      bouton('Enregistrement…').click();
+      http.expectOne(`${URL_DEVIS}/enregistres`).flush({ dateFinValidite: '2027-01-20' });
+      fixture.detectChanges();
+
+      expect(page.querySelector('.carte-visualiser-devis [role="status"]')?.textContent).toContain(
+        "valable jusqu'au 20/01/2027",
+      );
+      expect(page.querySelector('a[href="/espace-client/devis"]')).not.toBeNull();
+    });
+
+    it('signale un enregistrement en échec', () => {
+      creerAvecPdf();
+
+      bouton('Enregistrer mon devis').click();
+      http.expectOne(`${URL_DEVIS}/enregistres`).flush(null, { status: 500, statusText: 'Erreur' });
+      fixture.detectChanges();
+
+      expect(page.querySelector('.carte-visualiser-devis .erreur')?.textContent).toContain('pas pu être enregistré');
+    });
+
+    it('renvoie à la connexion si la session a expiré pendant l’enregistrement', () => {
+      creerAvecPdf();
+
+      bouton('Enregistrer mon devis').click();
+      http.expectOne(`${URL_DEVIS}/enregistres`).flush(null, { status: 401, statusText: 'Non connecté' });
+
+      expect(router.navigate).toHaveBeenCalledWith(['/connexion'], { queryParams: { retour: '/devis/informations' } });
+    });
+
+    it('libère l’aperçu en quittant l’écran', () => {
+      creerAvecPdf();
+
+      fixture.destroy();
+
+      expect(revoquerUrl).toHaveBeenCalledWith('blob:devis');
+    });
   });
 });

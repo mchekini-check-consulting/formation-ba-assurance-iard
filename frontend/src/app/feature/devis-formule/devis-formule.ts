@@ -1,5 +1,5 @@
 import { Component, DestroyRef, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, Subject, debounceTime, of, switchMap } from 'rxjs';
 import { MENTION_CONSERVATION, formaterDate } from '../../core/model/devis-enregistre';
@@ -18,12 +18,26 @@ import { DevisEnregistreService } from '../../core/service/devis-enregistre.serv
 import { DevisService } from '../../core/service/devis.service';
 import { TarifService } from '../../core/service/tarif.service';
 import { DevisEntete } from '../devis-entete/devis-entete';
+import { ColonneCollante } from '../../shared/colonne-collante/colonne-collante';
+import { ApercuPdf } from '../../shared/apercu-pdf/apercu-pdf';
 
 const ORDRE: Formule[] = ['essentielle', 'confort', 'serenite'];
 
+// Toutes les garanties, dans l'ordre des formules : chaque carte montre aussi celles qu'elle n'inclut pas
+const TOUTES_GARANTIES = [...new Set(ORDRE.flatMap((code) => FORMULES[code].garanties))];
+
+// Description affichée sous chaque option
+const DESCRIPTIONS_OPTIONS: Record<OptionConseillee, string> = {
+  'objets-valeur': 'Bijoux, œuvres d’art et collections mieux couverts.',
+  'assistance-depannage': 'Serrurier, plombier ou électricien en cas d’urgence.',
+  'protection-juridique': 'Accompagnement en cas de litige.',
+};
+
 const RETOUR_ENREGISTREMENT = { retour: '/devis/formule?enregistrer=1' };
-const NOM_PDF = 'devis-assureasy.pdf';
+const NOM_PDF = 'devis-habitation-assureasy.pdf';
 const ATTENTE_RECALCUL_MS = 300;
+/** Délai avant de recharger l'aperçu PDF après un changement de formule, d'options ou de franchise. */
+const ATTENTE_APERCU_MS = 600;
 const ERREUR_TARIF = "Votre tarif n'a pas pu être calculé. Réessayez dans quelques instants.";
 
 interface LigneDevis {
@@ -33,7 +47,7 @@ interface LigneDevis {
 
 @Component({
   selector: 'iard-devis-formule',
-  imports: [DevisEntete, RouterLink],
+  imports: [DevisEntete, RouterLink, ColonneCollante, ApercuPdf],
   styleUrls: ['../devis-logement/devis-logement.scss', './devis-formule.scss'],
   templateUrl: './devis-formule.html',
 })
@@ -77,6 +91,10 @@ export class DevisFormule implements OnInit {
         ...FORMULES[code],
         prix: montant === undefined ? '' : formaterPrix(montant),
         conseillee: code === this.recommandation()?.formule,
+        listeGaranties: TOUTES_GARANTIES.map((libelle) => ({
+          libelle,
+          incluse: FORMULES[code].garanties.includes(libelle),
+        })),
       };
     });
   });
@@ -143,6 +161,8 @@ export class DevisFormule implements OnInit {
     (this.devis.tarif()?.prixOptions ?? []).map((o) => ({
       code: o.option,
       libelle: LIBELLES_OPTIONS[o.option],
+      description: DESCRIPTIONS_OPTIONS[o.option],
+      conseillee: (this.recommandation()?.options ?? []).includes(o.option),
       prix: o.prixMensuel,
     })),
   );
@@ -155,7 +175,25 @@ export class DevisFormule implements OnInit {
     })),
   );
 
+  // ─── Carte « Visualiser mon devis » : même PDF que le téléchargement, mis à jour à chaque choix ───
+  /** URL locale (blob:) du PDF affiché dans la visionneuse ; null tant qu'il n'est pas prêt. */
+  protected readonly adresseApercuDevis = signal<string | null>(null);
+
   constructor() {
+    // Formule, options ou franchise changées : on attend un court instant puis on recharge le PDF
+    // (une seule requête si l'utilisateur enchaîne plusieurs clics ; la précédente est abandonnée).
+    toObservable(this.devis.demandeDevis)
+      .pipe(
+        debounceTime(ATTENTE_APERCU_MS),
+        switchMap((demande) => (demande ? this.devisEnregistres.telechargerPdf(demande) : of(null))),
+        takeUntilDestroyed(this.destruction),
+      )
+      .subscribe((fichier) => {
+        this.libererApercuDevis();
+        if (fichier) this.adresseApercuDevis.set(URL.createObjectURL(fichier));
+      });
+    this.destruction.onDestroy(() => this.libererApercuDevis());
+
     this.choixModifies
       .pipe(
         debounceTime(ATTENTE_RECALCUL_MS),
@@ -262,6 +300,12 @@ export class DevisFormule implements OnInit {
     if (this.franchise()) return false;
     this.sectionFranchise()?.nativeElement.querySelector<HTMLInputElement>('input[type="radio"]')?.focus();
     return true;
+  }
+
+  private libererApercuDevis(): void {
+    const adresse = this.adresseApercuDevis();
+    if (adresse) URL.revokeObjectURL(adresse);
+    this.adresseApercuDevis.set(null);
   }
 
   private enregistrerFichier(fichier: Blob): void {

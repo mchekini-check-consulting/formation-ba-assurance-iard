@@ -1,17 +1,18 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import {
   Recommandation,
   ReponsesBesoins,
   depassePlafondSerenite,
-  formaterPrix,
   reponsesCompletes,
 } from '../../core/model/recommandation';
 import { DevisService } from '../../core/service/devis.service';
 import { RecommandationService } from '../../core/service/recommandation.service';
-import { recommandationDe } from '../../core/model/tarif';
+import { PrixFormule, recommandationDe } from '../../core/model/tarif';
 import { TarifService } from '../../core/service/tarif.service';
 import { DevisEntete } from '../devis-entete/devis-entete';
+import { EncartTarif } from '../encart-tarif/encart-tarif';
 
 type CleChoix = Exclude<keyof ReponsesBesoins, 'valeurContenu'>;
 
@@ -29,7 +30,7 @@ const OUI_NON = [
 
 @Component({
   selector: 'iard-devis-besoins',
-  imports: [DevisEntete, RouterLink],
+  imports: [DevisEntete, EncartTarif, NgTemplateOutlet, RouterLink],
   styleUrls: ['../devis-logement/devis-logement.scss', './devis-besoins.scss'],
   templateUrl: './devis-besoins.html',
 })
@@ -85,6 +86,12 @@ export class DevisBesoins {
     },
   ];
 
+  // Deux cartes : « Vos biens » (2 premières questions) et « Vos préférences » (les suivantes)
+  protected readonly questionsBiens = this.questions.slice(0, 2);
+  protected readonly questionsPreferences = this.questions.slice(2);
+  /** Montants repères proposés à côté du champ « valeur du contenu » : un clic remplit le champ. */
+  protected readonly reperes = [10_000, 20_000, 35_000];
+
   protected readonly reponses = this.devis.besoins;
   protected readonly envoi = signal(false);
   protected readonly erreur = signal(false);
@@ -92,11 +99,25 @@ export class DevisBesoins {
 
   protected readonly valeurContenu = computed(() => this.reponses().valeurContenu?.toString() ?? '');
   protected readonly complet = computed(() => reponsesCompletes(this.reponses()));
-  protected readonly prixDes = computed(() => {
-    const prix = this.devis.tarif()?.prix;
-    return prix?.length ? formaterPrix(Math.min(...prix.map((p) => p.mensuel))) : null;
-  });
   protected readonly depassePlafond = computed(() => depassePlafondSerenite(this.reponses()));
+
+  // Encart « Votre tarif » : même composant et même source que l'étape 1 (tarif calculé à l'étape 1)
+  protected readonly prixDes = computed<PrixFormule | null>(() => {
+    const tarif = this.devis.tarif();
+    return tarif?.tarifable && tarif.prix?.length ? tarif.prix[0] : null;
+  });
+
+  protected formaterMontant(montant: number): string {
+    return montant.toLocaleString('fr-FR').replace(/\s/g, ' ');
+  }
+
+  protected estChoisi(cle: CleChoix, valeur: boolean | string): boolean {
+    return this.reponses()[cle] === valeur;
+  }
+
+  protected choisirRepere(montant: number): void {
+    this.repondre({ valeurContenu: montant });
+  }
 
   protected saisirContenu(e: Event): void {
     const champ = e.target as HTMLInputElement;

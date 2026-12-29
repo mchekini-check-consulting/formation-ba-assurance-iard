@@ -81,6 +81,26 @@ describe('ContratService', () => {
     expect(resultats).toEqual([{ statut }]);
   });
 
+  describe('projet de contrat habitation (avant signature)', () => {
+    it('télécharge le PDF du projet par GET …/projet-pdf, en blob', () => {
+      const resultats: unknown[] = [];
+      service.telechargerProjet('7c9e6679-7425-40de-944b-e07fc1f90ae7').subscribe((r) => resultats.push(r));
+      const requete = http.expectOne((req) => req.url.endsWith('/devis/contrat/7c9e6679-7425-40de-944b-e07fc1f90ae7/projet-pdf'));
+      expect(requete.request.method).toBe('GET');
+      expect(requete.request.responseType).toBe('blob');
+      const pdf = new Blob(['%PDF'], { type: 'application/pdf' });
+      requete.flush(pdf);
+      expect(resultats).toEqual([{ statut: 'telecharge', contenu: pdf }]);
+    });
+
+    it('renvoie « erreur » si le serveur refuse ou échoue', () => {
+      const resultats: unknown[] = [];
+      service.telechargerProjet('ref').subscribe((r) => resultats.push(r));
+      http.expectOne((req) => req.url.endsWith('/ref/projet-pdf')).flush(new Blob(), { status: 403, statusText: 'Refus' });
+      expect(resultats).toEqual([{ statut: 'erreur' }]);
+    });
+  });
+
   it('obtient le contrat existant', () => {
     const resultats: ResultatObtention[] = [];
     service.obtenir('7c9e6679-7425-40de-944b-e07fc1f90ae7').subscribe((r) => resultats.push(r));

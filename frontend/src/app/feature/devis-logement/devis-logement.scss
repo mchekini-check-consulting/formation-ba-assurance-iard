@@ -1,3 +1,5 @@
+@use '../habitation';
+
 :host {
   display: flex;
   flex-direction: column;
@@ -366,5 +368,287 @@
 @media (max-width: 600px) {
   .choix--statut {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ─── Étape 1 « Mon logement » : refonte design (maquette Hab1Logement-v3) ───
+ * Ce fichier est aussi chargé par les étapes 2 à 5 : tout ce qui suit est limité à
+ * .etape-logement (classe posée seulement sur l'étape 1) pour ne pas les modifier.
+ * Cartes (.carte-charte), choix segmentés (.pills-groupe / .pill), lignes de question
+ * (.ligne-question) et pied de page : styles communs avec l'auto (styles.scss), réutilisés tels quels.
+ * Largeur habitation : 1600px, padding 28px, soit un contenu de 1544px aligné sur le bandeau.
+ */
+.etape-logement {
+  padding-top: 20px;
+
+  /* Le .conteneur de ce fichier est limité à 1100px pour les étapes 2 à 5 */
+  .conteneur {
+    max-width: 1600px;
+    padding: 0 28px;
+  }
+
+  /* Formulaire à gauche (toute la place restante), tarif collé au bord droit */
+  .mise-en-page {
+    gap: 20px;
+  }
+
+  .formulaire {
+    flex: 1;
+  }
+
+  /* Champs du logement : 2 colonnes au maximum, même sur grand écran */
+  .carte-charte .champ-grille {
+    grid-template-columns: repeat(auto-fit, minmax(max(280px, calc(50% - 12px)), 1fr));
+    gap: 22px 24px;
+  }
+
+  /* Choix segmentés qui remplissent leur rail, boutons de même largeur */
+  .pills-groupe--plein {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    box-sizing: border-box;
+
+    .pill {
+      flex: 1 1 0;
+      min-width: 0;
+      justify-content: center;
+      text-align: center;
+      padding: 6px 12px;
+      white-space: normal;
+      line-height: 1.25;
+    }
+  }
+
+  /* « Vous êtes » : 3 cartes de même largeur (pastille + rond radio, titre, explication) */
+  .cartes-statut {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+  }
+
+  .carte-statut {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 16px;
+    border: 1px solid #d2d2d7;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--texte);
+    font-family: var(--police-texte);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease;
+
+    &:hover {
+      border-color: var(--gris);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--rouge-action);
+      outline-offset: 2px;
+    }
+
+    &__haut {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      width: 100%;
+    }
+
+    &__pastille {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--rose-pastille);
+      color: var(--rouge);
+    }
+
+    &__radio {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid #d2d2d7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      &::after {
+        content: '';
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: transparent;
+      }
+    }
+
+    &__titre {
+      display: block;
+      margin-top: 12px;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--texte);
+    }
+
+    &__texte {
+      display: block;
+      margin-top: 2px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #6e6e73;
+    }
+
+    /* Carte choisie : fond rosé, contour 2px (marge réduite d'1px pour ne pas décaler le contenu) */
+    &--active {
+      padding: 15px;
+      border: 2px solid var(--selection-bordure);
+      background: var(--selection-fond);
+
+      &:hover {
+        border-color: var(--selection-bordure);
+      }
+
+      .carte-statut__radio {
+        border-color: var(--rouge);
+
+        &::after {
+          background: var(--rouge);
+        }
+      }
+    }
+  }
+
+  /* Aucune situation choisie à l'envoi : contour des cartes en rose erreur */
+  .cartes-statut--erreur .carte-statut {
+    border-color: #e08c82;
+  }
+
+  /* « Nombre de pièces » : les 10 réponses tiennent sur une ligne */
+  .pills-groupe--pieces {
+    gap: 4px;
+
+    .pill {
+      padding: 0 4px;
+      white-space: nowrap;
+    }
+  }
+
+  /* Titres de section : 17px, poids 600, Inter ; sous-titre 13px gris ; pastille de 42px (communs à l'étape 2) */
+  @include habitation.titres-section;
+
+  /* Séparateurs entre « Vous êtes », le bloc type/résidence/pièces/surface et l'adresse */
+  .bloc-separe {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-top: 6px; /* 18px d'écart de la carte + 6px = 24px au-dessus de la ligne */
+    padding-top: 24px;
+    border-top: 1px solid #ececef;
+  }
+
+  /* Adresse sur une ligne : numéro et rue / code postal / ville */
+  .grille-adresse {
+    display: grid;
+    grid-template-columns: 2fr 0.6fr 1fr;
+    gap: 12px;
+
+    .champ {
+      gap: 6px;
+      min-width: 0;
+    }
+  }
+
+  .petit-libelle {
+    font-size: 13px;
+    color: #6e6e73;
+  }
+
+  /* Libellés précédés d'une pastille ronde de 30px avec une icône de 15px */
+  .libelle-picto {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1d1d1f;
+  }
+
+  .pastille-libelle {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--rose-pastille);
+    color: var(--rouge);
+
+    &--verte {
+      color: #1e7d3a;
+    }
+  }
+
+  /* Surface : unité « m² » affichée à l'intérieur du champ, à droite */
+  .saisie-suffixe {
+    position: relative;
+
+    .saisie {
+      padding-right: 44px;
+    }
+
+    &__unite {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 14px;
+      color: #6e6e73;
+      pointer-events: none;
+    }
+  }
+
+  /* Réponse obligatoire manquante : bordure des boutons du groupe en rouge erreur */
+  .pills-groupe--erreur .pill {
+    border-color: var(--erreur);
+  }
+
+  /* Antécédents : question à gauche, rail à sa largeur naturelle aligné à droite */
+  .antecedents .ligne-question:first-child {
+    border-top: 1px solid var(--bordure-claire);
+  }
+
+  .ligne-question__erreur {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Pied de page habitation : 1600px avec 28px de chaque côté, soit une carte de 1544px */
+.pied-de-page-bordeaux {
+  background: var(--beige);
+
+  .pied-de-page-bordeaux__carte {
+    max-width: 1544px;
+  }
+}
+
+/* Mobile : l'adresse passe sur une colonne */
+@media (max-width: 640px) {
+  .etape-logement .grille-adresse {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .etape-logement {
+    .conteneur {
+      padding: 0 16px;
+    }
   }
 }

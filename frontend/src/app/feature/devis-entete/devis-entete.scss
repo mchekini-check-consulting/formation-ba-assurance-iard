@@ -1,4 +1,341 @@
+/* En-tête et bandeau du parcours habitation : même design que le bandeau du parcours auto
+ * (devis-auto-layout), sans dépendre de ses fichiers. Largeur habitation : 1600px, padding 28px. */
+
 /* L'en-tête reste collant : sa limite est la page, pas ce composant */
 :host {
   display: contents;
+}
+
+.evitement {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 20;
+  padding: 0.75rem 1rem;
+  background: var(--rouge);
+  color: #fff;
+  border-radius: 8px;
+
+  &:focus {
+    top: 1rem;
+  }
+}
+
+/* ─── EN-TÊTE ─────────────────────────────────────────────────── */
+.entete {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 64px;
+  background: #fff;
+  box-shadow: 0 1px 0 var(--bordure);
+
+  /* Parcours habitation : 1600px (le .conteneur commun de l'auto reste à 1320px) */
+  .conteneur {
+    max-width: 1600px;
+  }
+
+  &__ligne {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    height: 100%;
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--texte);
+
+  &__icone {
+    display: block;
+  }
+
+  &__nom {
+    font-size: 21px;
+    font-weight: 700;
+  }
+}
+
+.lien-quitter {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--texte-secondaire);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--beige);
+  }
+}
+
+/* ─── BANDEAU ─────────────────────────────────────────────────── */
+.bandeau {
+  position: sticky;
+  top: 64px;
+  z-index: 12;
+  padding: 20px 28px 0;
+  background: var(--beige);
+
+  /* 1600px moins 2 × 28px : mêmes bords gauche et droit que le contenu de la page */
+  &__conteneur {
+    position: relative;
+    overflow: hidden;
+    max-width: 1544px;
+    margin: 0 auto;
+    padding: 18px 26px 16px;
+    background: #fff;
+    color: var(--texte);
+    border-radius: var(--rayon-carte);
+    box-shadow: var(--ombre-carte);
+    transition:
+      padding 140ms cubic-bezier(0.23, 1, 0.32, 1),
+      max-width 180ms cubic-bezier(0.23, 1, 0.32, 1),
+      box-shadow 140ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  &__bouclier {
+    position: absolute;
+    right: -10px;
+    top: -26px;
+    opacity: 0.1;
+    transform: rotate(-12deg);
+    pointer-events: none;
+    color: var(--rouge);
+  }
+
+  &__ligne-tete {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px 24px;
+    padding-right: 110px;
+    margin-bottom: 14px;
+  }
+
+  &__tete {
+    position: relative;
+    flex: 1 1 520px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  /* Vide sur les étapes sans encadré « Votre cotisation » : ne prend aucune place */
+  &__cotisation-zone {
+    flex: none;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  &__ariane {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--rose-texte);
+  }
+
+  &__ariane-lien {
+    color: var(--rose-texte);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &__ariane-courant {
+    font-weight: 600;
+    color: var(--texte);
+  }
+
+  &__titre {
+    margin: 4px 0 0;
+    font-size: 28px;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--texte);
+    transition: font-size 140ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  &__mention {
+    font-size: 13px;
+    color: var(--texte-secondaire);
+
+    &:empty {
+      display: none;
+    }
+  }
+}
+
+/* ─── ÉTAPES : barre colorée au-dessus, cercle numéroté en dessous ─── */
+.progression {
+  position: relative;
+  overflow-x: auto;
+
+  &__liste {
+    display: flex;
+    gap: 8px;
+    min-width: 760px;
+    margin: 0;
+    padding: 0 0 2px;
+    list-style: none;
+  }
+
+  &__etape {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  &__barre {
+    display: block;
+    height: 5px;
+    border-radius: 5px;
+    background: #ece6e5;
+  }
+
+  &__ligne {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--texte-secondaire);
+    white-space: nowrap;
+  }
+
+  &__puce {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1.5px solid #d9cfcd;
+    background: #fff;
+    color: var(--texte-secondaire);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  /* « Étape N » : lu par les lecteurs d'écran, le numéro visible est dans la pastille */
+  &__libelle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  &__etape--active {
+    .progression__barre {
+      background: var(--rouge);
+    }
+
+    .progression__ligne {
+      color: var(--texte);
+      font-weight: 700;
+    }
+
+    .progression__puce {
+      background: var(--rouge);
+      border-color: var(--rouge);
+      color: #fff;
+      font-weight: 700;
+    }
+  }
+
+  &__etape--faite {
+    .progression__barre {
+      background: #d99891;
+    }
+
+    .progression__puce {
+      background: #d99891;
+      border-color: #d99891;
+      color: #fff;
+    }
+  }
+}
+
+/* ─── MODE COMPACT AU DÉFILEMENT ──────────────────────────────── */
+.bandeau--compact {
+  .bandeau__conteneur {
+    padding: 12px 24px 10px;
+    max-width: 1040px;
+    box-shadow: 0 12px 32px rgba(35, 24, 22, 0.14);
+  }
+
+  .bandeau__ligne-tete {
+    margin-bottom: 10px;
+  }
+
+  .bandeau__cotisation-zone {
+    display: none;
+  }
+
+  .bandeau__titre {
+    font-size: 22px;
+  }
+
+  .bandeau__ariane,
+  .bandeau__mention {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bandeau__conteneur,
+  .bandeau__titre {
+    transition: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .bandeau {
+    padding: 16px 16px 0;
+
+    &__conteneur {
+      padding: 16px;
+    }
+
+    &__ligne-tete {
+      padding-right: 0;
+    }
+
+    &__cotisation-zone {
+      width: 100%;
+    }
+
+    &__bouclier {
+      display: none;
+    }
+
+    &__titre {
+      font-size: 24px;
+    }
+  }
 }

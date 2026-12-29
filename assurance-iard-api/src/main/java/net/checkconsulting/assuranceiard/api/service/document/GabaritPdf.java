@@ -158,10 +158,10 @@ public class GabaritPdf {
             for (String texte : section.lignes()) {
                 morceaux.addAll(charte.decouper(charte.lisible(texte), largeur));
             }
-            // Une section insécable passe entière à la page suivante si elle ne tient pas sur celle-ci.
-            placePour(section.insecable()
-                    ? ChartePdf.INTERLIGNE + ChartePdf.ESPACE_SECTION / 2 + morceaux.size() * ChartePdf.INTERLIGNE
-                    : 2 * ChartePdf.INTERLIGNE);
+            // Une section insécable passe entière à la page suivante si elle ne tient pas sur celle-ci ; les autres
+            // gardent au moins leur titre et leur première ligne ensemble (jamais de titre seul en bas de page).
+            float titre = ChartePdf.INTERLIGNE + ChartePdf.ESPACE_SECTION / 2;
+            placePour(titre + (section.insecable() ? morceaux.size() : 1) * ChartePdf.INTERLIGNE);
             flux.setNonStrokingColor(ChartePdf.ROUGE);
             charte.ligne(flux, charte.grasse(), ChartePdf.TAILLE_SECTION, y, charte.lisible(section.titre()));
             y -= ChartePdf.INTERLIGNE + ChartePdf.ESPACE_SECTION / 2;

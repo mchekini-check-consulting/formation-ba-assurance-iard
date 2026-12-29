@@ -60,24 +60,24 @@ class DevisPdfNonRegressionTest {
         }
     }
 
-    /** Relevé sur le PDF du devis avant T-03 : « texte@x,y-taille » du début de chaque ligne. */
+    /** Relevé « texte@x,y-taille » du début de chaque ligne (marges de 18 mm, interligne 1,4). */
     private static final String POSITIONS_ATTENDUES = String.join(" | ",
-            "Assur'Easy@50.0,46.0-18.0",
-            "Mon devis d'assurance habitation@50.0,130.0-18.0",
-            "Logement@50.0,158.0-13.0",
-            "Appartement de 60 m²@50.0,180.0-11.0",
-            "12 rue des Lilas, 75001 Paris@50.0,196.0-11.0",
-            "Formule@50.0,224.0-13.0",
-            "Sérénité - franchise 300 €@50.0,246.0-11.0",
-            "Options@50.0,274.0-13.0",
-            "Objets de valeur@50.0,296.0-11.0",
-            "Protection juridique@50.0,312.0-11.0",
-            "Tarif TTC@50.0,340.0-13.0",
-            "18,50 € par mois@50.0,362.0-11.0",
-            "222,00 € par an@50.0,378.0-11.0",
-            "Validité@50.0,406.0-13.0",
-            "Devis valable jusqu'au 05/12/2026 : prix garanti jusqu'à cette date.@50.0,428.0-11.0",
-            "Ce document n'est pas un contrat d'assurance.@50.0,444.0-11.0");
+            "Assur'Easy@51.0,46.0-18.0",
+            "Mon devis d'assurance habitation@51.0,131.0-18.0",
+            "Logement@51.0,160.4-13.0",
+            "Appartement de 60 m²@51.0,182.8-11.0",
+            "12 rue des Lilas, 75001 Paris@51.0,198.2-11.0",
+            "Formule@51.0,227.6-13.0",
+            "Sérénité - franchise 300 €@51.0,250.0-11.0",
+            "Options@51.0,279.4-13.0",
+            "Objets de valeur@51.0,301.8-11.0",
+            "Protection juridique@51.0,317.2-11.0",
+            "Tarif TTC@51.0,346.6-13.0",
+            "18,50 € par mois@51.0,369.0-11.0",
+            "222,00 € par an@51.0,384.4-11.0",
+            "Validité@51.0,413.8-13.0",
+            "Devis valable jusqu'au 05/12/2026 : prix garanti jusqu'à cette date.@51.0,436.2-11.0",
+            "Ce document n'est pas un contrat d'assurance.@51.0,451.6-11.0");
 
     /** Position et taille du début de chaque ligne : la mise en page n'a pas bougé. */
     private static final class Positions extends PDFTextStripper {

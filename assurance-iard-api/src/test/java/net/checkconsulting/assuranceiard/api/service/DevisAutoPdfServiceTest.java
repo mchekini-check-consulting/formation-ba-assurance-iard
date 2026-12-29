@@ -63,6 +63,7 @@ class DevisAutoPdfServiceTest {
                 souscripteur()));
 
         assertThat(new String(pdf, 0, 5)).isEqualTo("%PDF-");
+        net.checkconsulting.assuranceiard.api.service.document.FormatA4.verifier(pdf); // page A4, fond blanc, bande pleine largeur
         String contenu = texte(pdf);
         assertThat(contenu).contains("Mon devis d'assurance auto", "DA-2026-000042", "27/11/2026", "27/12/2026",
                 "Madame Sophie Leroy", "14 rue des Tulipes", "Peugeot 208 PureTech", "AB-123-CD",

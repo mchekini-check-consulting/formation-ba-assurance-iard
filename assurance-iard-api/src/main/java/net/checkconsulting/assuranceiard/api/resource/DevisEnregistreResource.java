@@ -32,7 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class DevisEnregistreResource {
 
-    private static final String NOM_PDF = "devis-assureasy.pdf";
+    private static final String NOM_PDF = "devis-habitation-assureasy.pdf";
 
     private final DevisEnregistreService service;
 

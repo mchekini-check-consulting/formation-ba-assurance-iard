@@ -169,6 +169,13 @@
 
 /* .choix / .choix__option / .choix__option--actif : styles communs dans styles.scss (rail partagé). */
 
+/* Jour de prélèvement : le rail « Le 5 / Le 10 / Le 15 » garde sa largeur naturelle (comme l'habitation). */
+.choix--trois {
+  display: inline-flex;
+  width: auto;
+  align-self: flex-start;
+}
+
 /* ─── SEPA ────────────────────────────────────────────────────── */
 .sepa-grille {
   display: grid;

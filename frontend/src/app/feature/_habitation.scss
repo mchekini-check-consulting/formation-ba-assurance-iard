@@ -1,0 +1,94 @@
+// Styles communs aux étapes du parcours habitation (importés avec @use par chaque écran).
+
+/// Titres de section des cartes : pastille de 42px, titre 17px poids 600 (police du texte),
+/// sous-titre 13px gris. À inclure dans le bloc de l'écran (ex. .etape-logement).
+@mixin titres-section {
+  .carte-entete .pastille-icone {
+    width: 42px;
+    height: 42px;
+  }
+
+  .titre-section {
+    margin: 0;
+    font-family: var(--police-texte);
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--texte);
+  }
+
+  .sous-titre-section {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: #6e6e73;
+  }
+}
+
+/// Encadré « Votre cotisation » projeté dans le bandeau (<iard-devis-entete>, slot iardCotisation).
+/// À inclure à la racine du fichier de styles de l'écran (contenu projeté : styles de l'hôte).
+@mixin cotisation-bandeau {
+  .bandeau__cotisation {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 18px 12px 12px;
+    background: #fdf2f0;
+    border: 1px solid #f1d3cf;
+    border-radius: 14px;
+
+    &-pastille {
+      flex: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #a82b27;
+    }
+
+    &-corps {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    &-titre {
+      margin: 0;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #7e1f1b;
+    }
+
+    &-montant {
+      margin: 2px 0 0;
+      font-size: 24px;
+      line-height: 1.1;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #a82b27;
+      font-variant-numeric: tabular-nums;
+
+      span {
+        font-size: 13px;
+        font-weight: 500;
+        color: #7e1f1b;
+      }
+    }
+
+    &-mention {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: #7e1f1b;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .bandeau__cotisation {
+      width: 100%;
+      box-sizing: border-box;
+    }
+  }
+}

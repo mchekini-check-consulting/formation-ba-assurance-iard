@@ -141,7 +141,7 @@ class DevisEnregistreResourceTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_PDF))
                 .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, org.hamcrest.Matchers.containsString(
-                        "devis-assureasy.pdf")))
+                        "devis-habitation-assureasy.pdf")))
                 .andExpect(content().bytes(new byte[] {1, 2}));
     }
 }

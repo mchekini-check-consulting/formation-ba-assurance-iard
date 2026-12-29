@@ -1,65 +1,100 @@
-<iard-devis-entete [etape]="2" />
+<iard-devis-entete [etape]="2" titre="Mes besoins">
+  <span iardMention>Quelques questions pour vous conseiller la formule qui vous correspond.</span>
+</iard-devis-entete>
 
-<main id="contenu" class="fond-gris">
+<main id="contenu" class="fond-gris etape-besoins">
   <div class="conteneur">
-    <div class="en-tete-etape">
-      <h1 id="titre-etape" class="serif">Mes besoins</h1>
-      <p class="sous-titre">Quelques questions pour vous conseiller la formule qui vous correspond.</p>
-    </div>
-
     <div class="mise-en-page">
       <form class="formulaire" novalidate aria-labelledby="titre-etape" (submit)="voirRecommandation($event)">
-        <section class="carte">
-          <div class="champ">
-            <label class="libelle" for="valeur-contenu">Quelle est la valeur du contenu de votre logement ?</label>
-            <p id="aide-contenu" class="aide">Meubles, vêtements, électroménager et objets du quotidien.</p>
-            <div class="montant">
-              <input
-                id="valeur-contenu"
-                class="saisie"
-                type="text"
-                inputmode="numeric"
-                autocomplete="off"
-                aria-describedby="aide-contenu"
-                [value]="valeurContenu()"
-                (input)="saisirContenu($event)"
-              />
-              <span class="montant__unite">€</span>
+
+        <!-- ═══ CARTE : VOS BIENS ═══ -->
+        <section class="carte-charte" aria-labelledby="titre-biens">
+          <div class="carte-entete">
+            <span class="pastille-icone" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"></path><path d="M2 16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z"></path><path d="M4 18v2"></path><path d="M20 18v2"></path><path d="M12 4v9"></path></svg>
+            </span>
+            <div>
+              <h2 id="titre-biens" class="titre-section">Vos biens</h2>
+              <p class="sous-titre-section">Pour choisir le bon capital mobilier.</p>
             </div>
           </div>
 
-          @for (question of questions; track question.cle) {
-            <div class="champ">
-              <span class="libelle" [id]="'libelle-' + question.cle">{{ question.libelle }}</span>
-              <p class="aide" [id]="'aide-' + question.cle">{{ question.aide }}</p>
-              <div
-                class="choix"
-                role="group"
-                [attr.aria-labelledby]="'libelle-' + question.cle"
-                [attr.aria-describedby]="'aide-' + question.cle"
-              >
-                @for (choix of question.choix; track choix.valeur) {
+          <div class="lignes-questions">
+            <!-- Valeur du contenu : montant (« € » dans le champ) et repères -->
+            <div class="ligne-question ligne-question--montant">
+              <div class="ligne-question__intitule">
+                <span class="pastille-icone pastille-icone--petite" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12"></path><path d="M4 14h9"></path><path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2"></path></svg>
+                </span>
+                <div class="ligne-question__texte-bloc">
+                  <label class="ligne-question__texte" for="valeur-contenu">Quelle est la valeur du contenu de votre logement ?</label>
+                  <span id="aide-contenu" class="ligne-question__aide">Meubles, vêtements, électroménager et objets du quotidien.</span>
+                </div>
+              </div>
+              <div class="ligne-question__montant">
+                <div class="montant">
+                  <input
+                    id="valeur-contenu"
+                    class="saisie-charte montant__saisie"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    aria-describedby="aide-contenu"
+                    [value]="valeurContenu()"
+                    (input)="saisirContenu($event)"
+                  />
+                  <span class="montant__unite" aria-hidden="true">€</span>
+                </div>
+                <span class="reperes__libelle" id="libelle-reperes">Repères :</span>
+                @for (repere of reperes; track repere) {
                   <button
                     type="button"
-                    class="choix__option"
-                    [class.choix__option--actif]="reponses()[question.cle] === choix.valeur"
-                    [attr.aria-pressed]="reponses()[question.cle] === choix.valeur"
-                    (click)="choisir(question.cle, choix.valeur)"
-                  >
-                    {{ choix.libelle }}
-                  </button>
+                    class="repere"
+                    [attr.aria-pressed]="reponses().valeurContenu === repere"
+                    [attr.aria-describedby]="'libelle-reperes'"
+                    (click)="choisirRepere(repere)"
+                  >{{ formaterMontant(repere) }}&#160;€</button>
                 }
               </div>
             </div>
-          }
+
+            @for (question of questionsBiens; track question.cle) {
+              <ng-container [ngTemplateOutlet]="ligneChoix" [ngTemplateOutletContext]="{ $implicit: question }" />
+            }
+          </div>
         </section>
 
-        <section class="carte carte--pourquoi" aria-labelledby="titre-pourquoi">
-          <h2 id="titre-pourquoi" class="carte__titre">Pourquoi ces questions ?</h2>
-          <p>
-            Vos réponses figureront dans la fiche conseil qui vous sera remise avant la signature, au titre de notre
-            devoir de conseil (article L521-4 du Code des assurances).
-          </p>
+        <!-- ═══ CARTE : VOS PRÉFÉRENCES ═══ -->
+        <section class="carte-charte" aria-labelledby="titre-preferences">
+          <div class="carte-entete">
+            <span class="pastille-icone" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5H3"></path><path d="M12 19H3"></path><path d="M14 3v4"></path><path d="M16 17v4"></path><path d="M21 12h-9"></path><path d="M21 19h-5"></path><path d="M21 5h-7"></path><path d="M8 10v4"></path><path d="M8 12H3"></path></svg>
+            </span>
+            <div>
+              <h2 id="titre-preferences" class="titre-section">Vos préférences</h2>
+              <p class="sous-titre-section">Pour régler les garanties et les services.</p>
+            </div>
+          </div>
+
+          <div class="lignes-questions">
+            @for (question of questionsPreferences; track question.cle) {
+              <ng-container [ngTemplateOutlet]="ligneChoix" [ngTemplateOutletContext]="{ $implicit: question }" />
+            }
+          </div>
+        </section>
+
+        <!-- Devoir de conseil (L521-4) : même encadré que l'auto -->
+        <section class="carte-charte carte--devoir-conseil" aria-labelledby="titre-pourquoi">
+          <span class="pastille-icone pastille-icone--info" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+          </span>
+          <div>
+            <h2 id="titre-pourquoi" class="carte--devoir-conseil__titre">Pourquoi ces questions ?</h2>
+            <p>
+              Vos réponses figureront dans la fiche conseil qui vous sera remise avant la signature, au titre de notre
+              devoir de conseil (article L521-4 du Code des assurances).
+            </p>
+          </div>
         </section>
 
         @if (erreur()) {
@@ -73,26 +108,102 @@
             <p>{{ motif }}</p>
           </div>
         }
-        <div class="actions actions--deux">
-          <a class="btn btn--contour" routerLink="/devis/logement">← Retour à mon logement</a>
+
+        <div class="barre-actions">
+          <a class="btn-charte-secondaire" routerLink="/devis/logement">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>
+            Retour à mon logement
+          </a>
           <button type="submit" class="btn btn--large" [disabled]="!complet() || envoi()">
             Voir ma recommandation
           </button>
         </div>
       </form>
 
-      <aside class="encadre-tarif encadre-reco" aria-live="polite" aria-label="Votre tarif">
-        <p class="encadre-tarif__label">Votre tarif</p>
-        @if (prixDes(); as prix) {
-          <p class="encadre-tarif__prix serif">
-            d&#232;s {{ prix }}&#160;&#8364;<span class="encadre-tarif__unite">/mois</span>
-          </p>
-        }
-        <p class="encadre-tarif__guide">Validez vos r&#233;ponses pour d&#233;couvrir la formule conseill&#233;e.</p>
+      <!-- Encart « Votre tarif » : même composant que l'étape 1 habitation (tarif calculé à l'étape 1) -->
+      <iard-encart-tarif [prix]="prixDes()">
         @if (depassePlafond()) {
-          <p class="encadre-reco__plafond">Votre contenu d&#233;passe le plafond de 35 000 &#8364; de nos formules.</p>
+          <p class="encart-tarif__plafond">Votre contenu d&#233;passe le plafond de 35 000 &#8364; de nos formules.</p>
         }
-      </aside>
+      </iard-encart-tarif>
     </div>
   </div>
 </main>
+
+<!-- Ligne d'une question à choix : pastille, question et aide à gauche, rail de réponses à droite -->
+<ng-template #ligneChoix let-question>
+  <div class="ligne-question">
+    <div class="ligne-question__intitule">
+      <span class="pastille-icone pastille-icone--petite" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          @switch (question.cle) {
+            @case ('objetsValeur') {
+              <path d="M10.5 3 8 9l4 13 4-13-2.5-6"></path><path d="M17 3a2 2 0 0 1 1.6.8l3 4a2 2 0 0 1 .013 2.382l-7.99 10.986a2 2 0 0 1-3.247 0l-7.99-10.986A2 2 0 0 1 2.4 7.8l2.998-3.997A2 2 0 0 1 7 3z"></path><path d="M2 9h20"></path>
+            }
+            @case ('appareilsCouteux') {
+              <path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"></path><path d="M20.054 15.987H3.946"></path>
+            }
+            @case ('remboursement') {
+              <path d="M4 3a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v18l-3-2-2 2-2-2-2 2-2-2-3 2z"></path><path d="M8 8h8"></path><path d="M8 12h8"></path><path d="M8 16h5"></path>
+            }
+            @case ('assistance') {
+              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"></path>
+            }
+            @case ('litiges') {
+              <path d="M12 3v18"></path><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"></path><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"></path><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"></path><path d="M7 21h10"></path>
+            }
+            @default {
+              <circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle>
+            }
+          }
+        </svg>
+      </span>
+      <div class="ligne-question__texte-bloc">
+        <span class="ligne-question__texte" [id]="'libelle-' + question.cle">{{ question.libelle }}</span>
+        <span class="ligne-question__aide" [id]="'aide-' + question.cle">{{ question.aide }}</span>
+      </div>
+    </div>
+    <!-- Même choix segmentés que l'étape 1 habitation (.pills-groupe / .pill, styles communs de styles.scss) -->
+    <div class="ligne-question__choix">
+      <div
+        class="pills-groupe"
+        role="group"
+        [attr.aria-labelledby]="'libelle-' + question.cle"
+        [attr.aria-describedby]="'aide-' + question.cle"
+      >
+        @for (choix of question.choix; track choix.valeur) {
+          <button
+            type="button"
+            class="pill"
+            [class.pill--active]="estChoisi(question.cle, choix.valeur)"
+            [attr.aria-pressed]="estChoisi(question.cle, choix.valeur)"
+            (click)="choisir(question.cle, choix.valeur)"
+          >
+            {{ choix.libelle }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+</ng-template>
+
+<!-- PIED DE PAGE BORDEAUX (commun avec le parcours auto) -->
+<footer class="pied-de-page-bordeaux">
+  <div class="pied-de-page-bordeaux__carte">
+    <span class="pied-de-page-bordeaux__marque">
+      <span class="pied-de-page-bordeaux__logo" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>
+          <path d="m9 12 2 2 4-4"></path>
+        </svg>
+      </span>
+      <span class="pied-de-page-bordeaux__nom">Assur&#39;Easy</span>
+    </span>
+    <nav class="pied-de-page-bordeaux__liens" aria-label="Informations légales">
+      <a href="#" class="pied-de-page-bordeaux__lien">Mentions légales</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Données personnelles</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Cookies</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Accessibilité</a>
+    </nav>
+  </div>
+</footer>

@@ -1,198 +1,301 @@
-<iard-devis-entete [etape]="5" />
+<iard-devis-entete [etape]="5" titre="Paiement">
+  <span iardMention>Choisissez la date de début de votre contrat et mettez en place votre prélèvement mensuel.</span>
 
-<main id="contenu" class="fond-gris">
-  <div class="conteneur">
-    <div class="en-tete-etape">
-      <h1 id="titre-etape" class="serif">Paiement</h1>
-      <p class="sous-titre">Choisissez la date de début de votre contrat et mettez en place votre prélèvement mensuel.</p>
+  <!-- Encadré « Votre cotisation » : même bloc que l'étape 4 habitation, caché quand le bandeau est compact -->
+  @if (cotisation(); as montant) {
+    <div iardCotisation class="bandeau__cotisation">
+      <span class="bandeau__cotisation-pastille" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>
+          <path d="m9 12 2 2 4-4"></path>
+        </svg>
+      </span>
+      <div class="bandeau__cotisation-corps">
+        <p class="bandeau__cotisation-titre">Votre cotisation</p>
+        <p class="bandeau__cotisation-montant">{{ montant }}&nbsp;€<span>&nbsp;/ mois</span></p>
+        <p class="bandeau__cotisation-mention">options comprises</p>
+      </div>
     </div>
+  }
+</iard-devis-entete>
 
-    <form class="formulaire formulaire--centre" novalidate aria-labelledby="titre-etape" (submit)="generer($event)">
-      <section class="carte" aria-labelledby="titre-prelevement">
-        <h2 id="titre-prelevement" class="carte__titre">Mon prélèvement</h2>
+<main id="contenu" class="fond-gris etape-paiement">
+  <div class="conteneur">
+    <form class="formulaire-paiement" novalidate aria-labelledby="titre-etape" (submit)="generer($event)">
 
-        <div class="champ">
-          <label class="libelle" for="date-debut">Date de début du contrat</label>
-          <iard-date-field
-            id="date-debut"
-            [value]="saisie().dateDebut"
-            (valueChange)="mettreAJour({ dateDebut: $event }, 'date-debut')"
-            (touched)="quitterChamp('date-debut')"
-            [min]="demainJjmmaaaa"
-            [max]="dansQuatreVingtDixJoursJjmmaaaa"
-            [erreur]="!!erreur('date-debut')"
-            [ariaInvalid]="erreur('date-debut') ? true : null"
-            [ariaDescribedBy]="erreur('date-debut') ? 'aide-date-debut erreur-date-debut' : 'aide-date-debut'"
-          ></iard-date-field>
-          <p id="aide-date-debut" class="aide">Au format JJ/MM/AAAA, entre demain et dans 90 jours</p>
-          @if (erreur('date-debut'); as message) {
-            <p id="erreur-date-debut" class="erreur" role="alert">{{ message }}</p>
-          }
-        </div>
+      <!-- En haut : « Mon prélèvement » et « Mandat SEPA » côte à côte, de même largeur -->
+      <div class="grille-haut">
 
-        <div class="champ">
-          <label class="libelle" for="titulaire">Titulaire du compte</label>
-          <input
-            id="titulaire"
-            class="saisie"
-            type="text"
-            autocomplete="off"
-            maxlength="140"
-            [class.saisie--erreur]="erreur('titulaire')"
-            [attr.aria-invalid]="erreur('titulaire') ? true : null"
-            [attr.aria-describedby]="erreur('titulaire') ? 'erreur-titulaire' : null"
-            [value]="saisie().titulaire"
-            (input)="saisirTitulaire($event)"
-            (blur)="quitterChamp('titulaire')"
-          />
-          @if (erreur('titulaire'); as message) {
-            <p id="erreur-titulaire" class="erreur" role="alert">{{ message }}</p>
-          }
-        </div>
+        <!-- ═══ MON PRÉLÈVEMENT ═══ -->
+        <section class="carte-charte" aria-labelledby="titre-prelevement">
+          <div class="carte-entete">
+            <span class="pastille-icone" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 18v-7"></path><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"></path><path d="M14 18v-7"></path><path d="M18 18v-7"></path><path d="M3 22h18"></path><path d="M6 18v-7"></path></svg>
+            </span>
+            <h2 id="titre-prelevement" class="titre-section">Mon prélèvement</h2>
+          </div>
 
-        <div class="champ">
-          <label class="libelle" for="iban">IBAN</label>
-          <input
-            id="iban"
-            class="saisie"
-            type="text"
-            autocomplete="off"
-            autocapitalize="characters"
-            spellcheck="false"
-            maxlength="50"
-            [class.saisie--erreur]="erreur('iban')"
-            [attr.aria-invalid]="erreur('iban') ? true : null"
-            [attr.aria-describedby]="erreur('iban') ? 'erreur-iban' : null"
-            [value]="saisie().iban"
-            (input)="saisirIban($event)"
-            (blur)="quitterChamp('iban')"
-          />
-          @if (erreur('iban'); as message) {
-            <p id="erreur-iban" class="erreur" role="alert">{{ message }}</p>
-          }
-        </div>
+          <div class="champ-grille">
+            <div class="champ">
+              <label class="libelle" for="date-debut">Date de début du contrat</label>
+              <iard-date-field
+                id="date-debut"
+                [value]="saisie().dateDebut"
+                (valueChange)="mettreAJour({ dateDebut: $event }, 'date-debut')"
+                (touched)="quitterChamp('date-debut')"
+                [min]="demainJjmmaaaa"
+                [max]="dansQuatreVingtDixJoursJjmmaaaa"
+                [erreur]="!!erreur('date-debut')"
+                [ariaInvalid]="erreur('date-debut') ? true : null"
+                [ariaDescribedBy]="erreur('date-debut') ? 'aide-date-debut erreur-date-debut' : 'aide-date-debut'"
+              ></iard-date-field>
+              <p id="aide-date-debut" class="aide">Au format JJ/MM/AAAA, entre demain et dans 90 jours</p>
+              @if (erreur('date-debut'); as message) {
+                <p id="erreur-date-debut" class="erreur" role="alert">{{ message }}</p>
+              }
+            </div>
 
-        <div class="champ">
-          <span id="libelle-jour" class="libelle">Jour de prélèvement</span>
-          <p id="aide-jour" class="aide">Votre cotisation sera prélevée chaque mois à cette date.</p>
-          <div class="choix" role="group" aria-labelledby="libelle-jour" aria-describedby="aide-jour">
-            @for (jour of jours; track jour; let premier = $first) {
-              <button
-                type="button"
-                class="choix__option"
-                [id]="premier ? 'jour-prelevement' : null"
-                [class.choix__option--actif]="saisie().jour === jour"
-                [attr.aria-pressed]="saisie().jour === jour"
-                (click)="choisirJour(jour)"
-              >
-                Le {{ jour }}
-              </button>
+            <div class="champ">
+              <label class="libelle" for="titulaire">Titulaire du compte</label>
+              <input
+                id="titulaire"
+                class="saisie"
+                type="text"
+                autocomplete="off"
+                maxlength="140"
+                [class.saisie--erreur]="erreur('titulaire')"
+                [attr.aria-invalid]="erreur('titulaire') ? true : null"
+                [attr.aria-describedby]="erreur('titulaire') ? 'erreur-titulaire' : null"
+                [value]="saisie().titulaire"
+                (input)="saisirTitulaire($event)"
+                (blur)="quitterChamp('titulaire')"
+              />
+              @if (erreur('titulaire'); as message) {
+                <p id="erreur-titulaire" class="erreur" role="alert">{{ message }}</p>
+              }
+            </div>
+          </div>
+
+          <div class="champ">
+            <label class="libelle" for="iban">IBAN</label>
+            <!-- IBAN + « Vérifier » sur la même ligne, comme l'étape 5 auto -->
+            <div class="ligne-iban">
+              <input
+                id="iban"
+                class="saisie saisie--iban"
+                type="text"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                maxlength="50"
+                [readonly]="verifOk()"
+                [class.saisie--erreur]="erreurIbanAffichee() || !!verifErreur()"
+                [attr.aria-invalid]="erreurIbanAffichee() || verifErreur() ? true : null"
+                [attr.aria-describedby]="verifOk() ? null : erreurIbanAffichee() ? 'aide-iban erreur-iban' : 'aide-iban'"
+                [value]="verifOk() ? ibanMasqueLocal() : saisie().iban"
+                (input)="saisirIban($event)"
+                (blur)="quitterIban()"
+              />
+              @if (!verifOk()) {
+                <button type="button" class="btn-charte-secondaire btn-verifier" [disabled]="verifEnCours()" (click)="verifierIban()">Vérifier</button>
+              }
+            </div>
+            @if (verifEnCours()) {
+              <p class="verif-statut" role="status">Vérification…</p>
+            }
+            @if (verifOk()) {
+              <div class="verif-ok-ligne">
+                <p class="verif-ok" role="status">
+                  <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
+                  {{ bic() }} · {{ banque() }}
+                </p>
+                <button type="button" class="lien-modifier" (click)="modifierIban()">Modifier</button>
+              </div>
+            } @else {
+              <p id="aide-iban" class="aide">27 caractères pour un compte en France, commençant par FR76</p>
+            }
+            @if (verifErreur(); as msgVerif) {
+              <p class="erreur" role="alert">{{ msgVerif }}</p>
+            }
+            @if (erreurIbanAffichee(); as message) {
+              <p id="erreur-iban" class="erreur" role="alert">{{ message }}</p>
             }
           </div>
-          @if (erreur('jour-prelevement'); as message) {
-            <p class="erreur" role="alert">{{ message }}</p>
+
+          <div class="champ">
+            <span id="libelle-jour" class="libelle">Jour de prélèvement</span>
+            <p id="aide-jour" class="aide">Votre cotisation sera prélevée chaque mois à cette date.</p>
+            <div class="pills-groupe jours" role="group" aria-labelledby="libelle-jour" aria-describedby="aide-jour">
+              @for (jour of jours; track jour; let premier = $first) {
+                <button
+                  type="button"
+                  class="pill"
+                  [id]="premier ? 'jour-prelevement' : null"
+                  [class.pill--active]="saisie().jour === jour"
+                  [attr.aria-pressed]="saisie().jour === jour"
+                  (click)="choisirJour(jour)"
+                >
+                  Le {{ jour }}
+                </button>
+              }
+            </div>
+            @if (erreur('jour-prelevement'); as message) {
+              <p class="erreur" role="alert">{{ message }}</p>
+            }
+          </div>
+
+          <p class="info-ligne info-ligne--encadree">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg>
+            <span>Votre échéancier vous sera envoyé au moins 14 jours avant le premier prélèvement.</span>
+          </p>
+        </section>
+
+        <!-- ═══ MANDAT DE PRÉLÈVEMENT SEPA ═══ -->
+        <section class="carte-charte encadre-mandat" aria-labelledby="titre-mandat">
+          <div class="carte-entete">
+            <span class="pastille-icone" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.364 13.634a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506l4.013-4.009a1 1 0 0 0-3.004-3.004z"></path><path d="M14.487 7.858A1 1 0 0 1 14 7V2"></path><path d="M20 19.645V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l2.516 2.516"></path><path d="M8 18h1"></path></svg>
+            </span>
+            <div>
+              <h2 id="titre-mandat" class="titre-section">Mandat de prélèvement SEPA</h2>
+              <p class="sous-titre-section">À accepter pour générer votre contrat.</p>
+            </div>
+          </div>
+
+          @if (mandat(); as m) {
+            <dl class="mandat-grille">
+              <div>
+                <dt>Créancier</dt>
+                <dd>{{ m.creancier }}</dd>
+              </div>
+              <div>
+                <dt>Identifiant créancier SEPA (ICS)</dt>
+                <dd>{{ m.ics }}</dd>
+              </div>
+              <div>
+                <dt>Référence unique du mandat (RUM)</dt>
+                <dd>{{ m.rum }}</dd>
+              </div>
+              <div>
+                <dt>Type de paiement</dt>
+                <dd>Récurrent</dd>
+              </div>
+            </dl>
+          }
+          @if (erreurPreparation()) {
+            <div class="alerte alerte--bloquant" role="alert">
+              <p>Votre mandat n'a pas pu être préparé. Veuillez recharger votre devis ou réessayer plus tard.</p>
+            </div>
+          }
+          <p class="encadre-mandat__texte">
+            Vous disposez d'un droit de remboursement auprès de votre banque : sous 8 semaines à compter du débit pour un
+            prélèvement autorisé, sous 13 mois pour un prélèvement non autorisé.
+          </p>
+          <label class="autorisation" for="autorisation">
+            <input
+              id="autorisation"
+              type="checkbox"
+              [checked]="autorisation()"
+              (change)="basculerAutorisation($event)"
+            />
+            <span>J'autorise Assur'Easy à envoyer des instructions à ma banque pour débiter mon compte.</span>
+          </label>
+
+          <div class="info-ligne renonciation">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
+            <p>
+              <strong id="titre-renonciation">Droit de renonciation</strong><br />
+              Vous disposez de 14 jours après la signature pour renoncer à votre contrat, sans frais.
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <!-- ═══ MON RÉCAPITULATIF (toute la largeur) ═══ -->
+      <section class="carte-charte recapitulatif" aria-labelledby="titre-recapitulatif">
+        <div class="recapitulatif__entete">
+          <div class="carte-entete">
+            <span class="pastille-icone" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="M12 11h4"></path><path d="M12 16h4"></path><path d="M8 11h.01"></path><path d="M8 16h.01"></path></svg>
+            </span>
+            <div>
+              <h2 id="titre-recapitulatif" class="titre-section">Mon récapitulatif</h2>
+              <p class="sous-titre-section">Vérifiez vos réponses avant de générer le contrat.</p>
+            </div>
+          </div>
+          @if (cotisation(); as montant) {
+            <p class="recapitulatif__total">{{ montant }}&nbsp;€<span>/mois</span></p>
           }
         </div>
-      </section>
 
-      <section class="carte" aria-labelledby="titre-recapitulatif">
-        <h2 id="titre-recapitulatif" class="carte__titre">Mon récapitulatif</h2>
+        <div class="recapitulatif__grille">
+          @for (bloc of blocs(); track bloc.titre; let i = $index) {
+            <div class="bloc">
+              <div class="bloc__entete">
+                <span class="bloc__pastille" aria-hidden="true">
+                  @switch (i) {
+                    @case (0) {
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+                    }
+                    @case (1) {
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                    }
+                    @case (2) {
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path></svg>
+                    }
+                    @default {
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 0 0-16 0"></path></svg>
+                    }
+                  }
+                </span>
+                <h3 class="bloc__titre">{{ bloc.titre }}</h3>
+                <a class="bloc__modifier" [routerLink]="bloc.etape" [attr.aria-label]="'Modifier : ' + bloc.titre" title="Modifier">
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                  <span class="sr-only">Modifier</span>
+                </a>
+              </div>
+              <dl class="bloc__lignes">
+                @for (ligne of bloc.lignes; track ligne.libelle) {
+                  <div class="bloc__ligne">
+                    <dt>{{ ligne.libelle }}</dt>
+                    <dd>
+                      @if (ligne.picto) {
+                        <span class="avec-picto">
+                          <img class="picto-formule picto-formule--petit" [src]="ligne.picto" alt="" width="22" height="22" />
+                          {{ ligne.valeur }}
+                        </span>
+                      } @else {
+                        {{ ligne.valeur }}
+                      }
+                    </dd>
+                  </div>
+                }
+              </dl>
+            </div>
+          }
 
-        @for (bloc of blocs(); track bloc.titre) {
           <div class="bloc">
             <div class="bloc__entete">
-              <h3 class="bloc__titre">{{ bloc.titre }}</h3>
-              <a class="bloc__modifier" [routerLink]="bloc.etape" [attr.aria-label]="'Modifier : ' + bloc.titre">Modifier</a>
+              <span class="bloc__pastille" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"></rect><path d="M2 10h20"></path></svg>
+              </span>
+              <h3 class="bloc__titre">Mon paiement</h3>
+              <button type="button" class="bloc__modifier" aria-label="Modifier : Mon paiement" title="Modifier" (click)="modifierPaiement()">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>
+                <span class="sr-only">Modifier</span>
+              </button>
             </div>
             <dl class="bloc__lignes">
-              @for (ligne of bloc.lignes; track ligne.libelle) {
+              @for (ligne of lignesPaiement(); track ligne.libelle) {
                 <div class="bloc__ligne">
                   <dt>{{ ligne.libelle }}</dt>
-                  <dd>
-                    @if (ligne.picto) {
-                      <span class="avec-picto">
-                        <img class="picto-formule picto-formule--petit" [src]="ligne.picto" alt="" width="22" height="22" />
-                        {{ ligne.valeur }}
-                      </span>
-                    } @else {
-                      {{ ligne.valeur }}
-                    }
-                  </dd>
+                  <dd>{{ ligne.valeur }}</dd>
                 </div>
               }
             </dl>
           </div>
-        }
-
-        <div class="bloc">
-          <div class="bloc__entete">
-            <h3 class="bloc__titre">Mon paiement</h3>
-            <button type="button" class="bloc__modifier" aria-label="Modifier : Mon paiement" (click)="modifierPaiement()">
-              Modifier
-            </button>
-          </div>
-          <dl class="bloc__lignes">
-            @for (ligne of lignesPaiement(); track ligne.libelle) {
-              <div class="bloc__ligne">
-                <dt>{{ ligne.libelle }}</dt>
-                <dd>{{ ligne.valeur }}</dd>
-              </div>
-            }
-          </dl>
-          <p class="aide">Votre échéancier vous sera envoyé au moins 14 jours avant le premier prélèvement.</p>
         </div>
       </section>
-
-      <section class="carte encadre-mandat" aria-labelledby="titre-mandat">
-        <h2 id="titre-mandat" class="carte__titre">Mandat de prélèvement SEPA</h2>
-        @if (mandat(); as m) {
-          <dl class="bloc__lignes">
-            <div class="bloc__ligne">
-              <dt>Créancier</dt>
-              <dd>{{ m.creancier }}</dd>
-            </div>
-            <div class="bloc__ligne">
-              <dt>Identifiant créancier SEPA (ICS)</dt>
-              <dd>{{ m.ics }}</dd>
-            </div>
-            <div class="bloc__ligne">
-              <dt>Référence unique du mandat (RUM)</dt>
-              <dd>{{ m.rum }}</dd>
-            </div>
-            <div class="bloc__ligne">
-              <dt>Type de paiement</dt>
-              <dd>Récurrent</dd>
-            </div>
-          </dl>
-        }
-        @if (erreurPreparation()) {
-          <div class="alerte alerte--bloquant" role="alert">
-            <p>Votre mandat n'a pas pu être préparé. Veuillez recharger votre devis ou réessayer plus tard.</p>
-          </div>
-        }
-        <p class="encadre-mandat__texte">
-          Vous disposez d'un droit de remboursement auprès de votre banque : sous 8 semaines à compter du débit pour un
-          prélèvement autorisé, sous 13 mois pour un prélèvement non autorisé.
-        </p>
-        <label class="autorisation" for="autorisation">
-          <input
-            id="autorisation"
-            type="checkbox"
-            [checked]="autorisation()"
-            (change)="basculerAutorisation($event)"
-          />
-          <span>J'autorise Assur'Easy à envoyer des instructions à ma banque pour débiter mon compte.</span>
-        </label>
-      </section>
-
-      <section class="carte carte--pourquoi" aria-labelledby="titre-renonciation">
-        <h2 id="titre-renonciation" class="carte__titre">Droit de renonciation</h2>
-        <p>Vous disposez de 14 jours après la signature pour renoncer à votre contrat, sans frais.</p>
-      </section>
-
-      @if (!autorisation()) {
-        <p class="invitation" role="status">Cochez l'autorisation de prélèvement pour générer votre contrat.</p>
-      }
 
       @if (erreurEnvoi()) {
         <div class="alerte alerte--bloquant" role="alert">
@@ -200,12 +303,41 @@
         </div>
       }
 
-      <div class="actions actions--deux">
-        <a class="btn btn--contour" routerLink="/devis/informations">← Retour à mes informations</a>
-        <button type="submit" class="btn btn--large" [disabled]="!autorisation() || !mandat() || envoi()">
-          Générer mon contrat
-        </button>
+      <div class="barre-actions">
+        <a class="btn-charte-secondaire" routerLink="/devis/informations">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>
+          Retour à mes informations
+        </a>
+        <div class="barre-actions__droite">
+          @if (!autorisation()) {
+            <p class="invitation" role="status">Cochez l'autorisation de prélèvement pour générer votre contrat.</p>
+          }
+          <button type="submit" class="btn-charte-primaire btn-generer" [disabled]="!autorisation() || !mandat() || envoi()">
+            Générer mon contrat
+          </button>
+        </div>
       </div>
     </form>
   </div>
 </main>
+
+<!-- PIED DE PAGE BORDEAUX (commun avec le parcours auto) -->
+<footer class="pied-de-page-bordeaux">
+  <div class="pied-de-page-bordeaux__carte">
+    <span class="pied-de-page-bordeaux__marque">
+      <span class="pied-de-page-bordeaux__logo" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>
+          <path d="m9 12 2 2 4-4"></path>
+        </svg>
+      </span>
+      <span class="pied-de-page-bordeaux__nom">Assur&#39;Easy</span>
+    </span>
+    <nav class="pied-de-page-bordeaux__liens" aria-label="Informations légales">
+      <a href="#" class="pied-de-page-bordeaux__lien">Mentions légales</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Données personnelles</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Cookies</a>
+      <a href="#" class="pied-de-page-bordeaux__lien">Accessibilité</a>
+    </nav>
+  </div>
+</footer>

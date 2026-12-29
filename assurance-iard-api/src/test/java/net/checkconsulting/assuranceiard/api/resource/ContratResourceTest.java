@@ -6,6 +6,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -34,7 +36,9 @@ import net.checkconsulting.assuranceiard.api.exception.MandatNonSigneException;
 import net.checkconsulting.assuranceiard.api.exception.SessionInvalideException;
 import net.checkconsulting.assuranceiard.api.service.ContratService;
 import net.checkconsulting.assuranceiard.api.service.EspaceClientService;
+import net.checkconsulting.assuranceiard.api.service.ProjetContratHabitationService;
 import net.checkconsulting.assuranceiard.api.service.PropositionCgService;
+import net.checkconsulting.assuranceiard.api.exception.AccesNonAutoriseException;
 import net.checkconsulting.assuranceiard.api.service.document.RegenerationContratService;
 import net.checkconsulting.assuranceiard.api.dto.RegenerationResponse;
 import net.checkconsulting.assuranceiard.api.exception.RegenerationImpossibleException;
@@ -80,6 +84,9 @@ class ContratResourceTest {
 
     @MockitoBean
     private FactureService factureService;
+
+    @MockitoBean
+    private ProjetContratHabitationService projetContratHabitationService;
 
     private ResultActions genererFacture(String corps) throws Exception {
         return mockMvc.perform(post("/contrats/AE-2026-000001/factures")
@@ -202,6 +209,39 @@ class ContratResourceTest {
         obtenir(REFERENCE)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.numero").value("AE-2026-000001"));
+    }
+
+    @Test
+    void projetPdfRenvoieLePdfAAfficherDansLaPage() throws Exception {
+        byte[] pdf = {37, 80, 68, 70};
+        when(projetContratHabitationService.genererProjet(REFERENCE, JETON)).thenReturn(pdf);
+
+        projetPdf(REFERENCE)
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION,
+                        org.hamcrest.Matchers.startsWith("inline")))
+                .andExpect(content().bytes(pdf));
+    }
+
+    @Test
+    void projetPdfRetourne404SiLeDevisNEstPasACeCompte() throws Exception {
+        when(projetContratHabitationService.genererProjet(REFERENCE, JETON)).thenThrow(new DevisInconnuException());
+
+        projetPdf(REFERENCE).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void projetPdfEstRefuseSiLeContratEstDejaSigne() throws Exception {
+        when(projetContratHabitationService.genererProjet(REFERENCE, JETON))
+                .thenThrow(new AccesNonAutoriseException());
+
+        projetPdf(REFERENCE).andExpect(status().isForbidden());
+    }
+
+    private ResultActions projetPdf(UUID reference) throws Exception {
+        return mockMvc.perform(get("/devis/contrat/" + reference + "/projet-pdf")
+                .header(HttpHeaders.AUTHORIZATION, JETON));
     }
 
     @Test

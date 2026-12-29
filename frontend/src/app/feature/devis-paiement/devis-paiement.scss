@@ -1,106 +1,431 @@
-.bloc {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--bordure-claire);
+@use '../habitation';
 
-  &:last-child {
-    padding-bottom: 0;
-    border-bottom: 0;
+/*
+ * Étape 5 « Paiement » habitation (maquette Hab5Paiement-v2) : toute la largeur (1600px),
+ * « Mon prélèvement » et « Mandat SEPA » côte à côte, puis « Mon récapitulatif » en dessous.
+ * Choix segmentés : .pills-groupe / .pill de styles.scss.
+ * Tout est limité à .etape-paiement : devis-logement.scss (partagé) n'est pas modifié.
+ */
+
+/* Encadré « Votre cotisation » projeté dans le bandeau (même style qu'à l'étape 4) */
+@include habitation.cotisation-bandeau;
+
+.etape-paiement {
+  padding-top: 20px;
+
+  .conteneur {
+    max-width: 1600px;
+    padding: 0 28px;
   }
 
-  &__entete {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-  }
+  @include habitation.titres-section;
 
-  &__titre {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 600;
-  }
-
-  &__modifier {
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
     padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
     border: 0;
-    background: none;
-    color: var(--rouge);
-    font: inherit;
-    font-size: 14px;
-    text-decoration: underline;
-    cursor: pointer;
   }
 
-  &__lignes {
-    margin: 0;
+  /* Le curseur ne doit pas se retrouver caché sous l'en-tête fixe (AC4) */
+  .saisie,
+  .pill {
+    scroll-margin-top: 220px;
+  }
+
+  .formulaire-paiement {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 20px;
   }
 
-  &__ligne {
+  /* ─── En haut : deux cartes de même largeur ─── */
+  .grille-haut {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: stretch;
+  }
+
+  /* Date de début et Titulaire alignés en haut, même si seule la date a une aide en dessous */
+  .carte-charte .champ-grille {
+    grid-template-columns: repeat(auto-fit, minmax(max(220px, calc(50% - 12px)), 1fr));
+    gap: 22px 24px;
+    align-items: start;
+  }
+
+  /* Aides des champs : 13px, gris, sous le champ (celle du jour : sous le libellé, juste au-dessus des boutons) */
+  .champ > .aide {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: #6e6e73;
+  }
+
+  #aide-jour {
+    margin-top: -2px;
+  }
+
+  .jours {
+    align-self: flex-start;
+  }
+
+  /* ─── IBAN vérifié comme l'étape 5 auto ─── */
+  .ligne-iban {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+
+    .saisie--iban {
+      flex: 1;
+      min-width: 0;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+
+      &[readonly] {
+        background: var(--beige);
+        cursor: default;
+      }
+    }
+
+    .btn-verifier {
+      flex: none;
+    }
+  }
+
+  .verif-statut {
+    margin: 0;
+    font-size: 13px;
+    color: #6e6e73;
+  }
+
+  .verif-ok-ligne {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
     gap: 12px;
+  }
+
+  .verif-ok {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     font-size: 14px;
-    line-height: 1.45;
+    color: var(--texte);
+
+    svg {
+      color: var(--rouge);
+      flex: none;
+    }
+  }
+
+  .lien-modifier {
+    background: none;
+    border: 0;
+    padding: 0;
+    font-family: var(--police-texte);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--rouge);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* Ligne d'information avec icône (échéancier, renonciation) */
+  .info-ligne {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--texte-secondaire);
+
+    svg {
+      flex: none;
+      margin-top: 2px;
+      color: var(--rouge);
+    }
+
+    p {
+      margin: 0;
+    }
+
+    strong {
+      color: var(--texte);
+      font-weight: 600;
+    }
+
+    &--encadree {
+      padding: 12px 14px;
+      background: #f8f6f4;
+      border: 1px solid #ece6e5;
+      border-radius: 12px;
+    }
+  }
+
+  /* ─── Mandat SEPA ─── */
+  .encadre-mandat {
+    &__texte {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--texte-secondaire);
+    }
+  }
+
+  .mandat-grille {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 24px;
 
     dt {
-      color: var(--texte-doux);
+      font-size: 12.5px;
+      color: var(--texte-secondaire);
     }
 
     dd {
-      margin: 0;
-      min-width: 0;
+      margin: 2px 0 0;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--texte);
       overflow-wrap: anywhere;
+    }
+  }
+
+  /* Case d'autorisation dans un encadré clair, case en --rouge-action */
+  .autorisation {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    background: #fbf7f6;
+    border: 1px solid #ece6e5;
+    border-radius: 14px;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--texte);
+    cursor: pointer;
+
+    input {
+      flex: none;
+      width: 20px;
+      height: 20px;
+      margin: 1px 0 0;
+      accent-color: var(--rouge-action);
+      cursor: pointer;
+    }
+  }
+
+  /* ─── Mon récapitulatif ─── */
+  .recapitulatif {
+    &__entete {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px 24px;
+    }
+
+    &__total {
+      margin: 0;
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #1a1a1a;
+      font-variant-numeric: tabular-nums;
+
+      span {
+        margin-left: 2px;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--texte-secondaire);
+        letter-spacing: 0;
+      }
+    }
+
+    &__grille {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+  }
+
+  .bloc {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 18px;
+    background: #fbf8f7;
+    border: 1px solid #efe7e5;
+    border-radius: 16px;
+
+    &__entete {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    &__pastille {
+      flex: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--rose-pastille);
+      color: var(--rouge);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    &__titre {
+      flex: 1;
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--texte);
+    }
+
+    /* Crayon de modification en --rouge-action */
+    &__modifier {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: none;
+      color: var(--rouge-action);
+      cursor: pointer;
+
+      &:hover {
+        background: var(--selection-fond);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--rouge-action);
+        outline-offset: 2px;
+      }
+    }
+
+    &__lignes {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    &__ligne {
+      font-size: 14px;
+      line-height: 1.4;
+
+      dt {
+        font-size: 12.5px;
+        color: var(--texte-secondaire);
+      }
+
+      dd {
+        margin: 1px 0 0;
+        min-width: 0;
+        color: var(--texte);
+        font-weight: 500;
+        overflow-wrap: anywhere;
+      }
+    }
+  }
+
+  .avec-picto {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* ─── Boutons du bas ─── */
+  .barre-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+
+    &__droite {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px 16px;
+    }
+  }
+
+  .invitation {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--texte-secondaire);
+  }
+
+  .btn-generer {
+    border: 0;
+
+    &:disabled {
+      background: #d9a6a3;
+      cursor: not-allowed;
     }
   }
 }
 
-.encadre-mandat {
-  gap: 12px;
-  border-left: 4px solid var(--rouge);
+/* Pied de page aligné sur le contenu (comme les étapes 1 à 4 habitation) */
+.pied-de-page-bordeaux {
+  background: var(--beige);
 
-  &__texte {
-    margin: 0;
-    font-size: 14px;
-    line-height: 1.55;
-    color: var(--texte-doux);
+  .pied-de-page-bordeaux__carte {
+    max-width: 1544px;
   }
 }
 
-.autorisation {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-size: 15px;
-  line-height: 1.45;
-  cursor: pointer;
-
-  input {
-    flex: none;
-    width: 20px;
-    height: 20px;
-    margin: 1px 0 0;
-    accent-color: var(--rouge);
-  }
-}
-
-.invitation {
-  margin: 0;
-  padding: 12px 16px;
-  border-radius: 10px;
-  background: var(--rose);
-  color: var(--rouge-fonce);
-  font-size: 14px;
-}
-
-@media (max-width: 600px) {
-  .bloc__ligne {
+/* Mobile : les cartes passent l'une sous l'autre */
+@media (max-width: 900px) {
+  .etape-paiement .grille-haut {
     grid-template-columns: 1fr;
-    gap: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .etape-paiement {
+    .conteneur {
+      padding: 0 16px;
+    }
+
+    .mandat-grille {
+      grid-template-columns: 1fr;
+    }
+
+    .barre-actions {
+      flex-direction: column-reverse;
+      align-items: stretch;
+
+      &__droite {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .btn-charte-primaire,
+      .btn-charte-secondaire {
+        width: 100%;
+      }
+    }
   }
 }

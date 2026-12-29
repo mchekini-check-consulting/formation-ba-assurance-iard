@@ -75,6 +75,7 @@ class ModeleAvenantTest {
         contrat();
 
         ContenuDocument contenu = modele.rediger(document);
+        FormatA4.verifier(contenu); // page A4, fond blanc, bande pleine largeur
 
         assertThat(modele.type()).isEqualTo(TypeDocument.AVENANT);
         assertThat(contenu.titre()).isEqualTo("Avenant");
