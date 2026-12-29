@@ -1,0 +1,105 @@
+/* L'élément <iard-encart-tarif> s'efface : l'aside est directement une colonne de la mise en page */
+:host {
+  display: contents;
+}
+
+/* ─── Encart « Votre tarif » : même bloc que le parcours auto (étape 1.4), colonne ~380px sticky ─── */
+.encart-tarif {
+  flex: 0 0 380px;
+  max-width: 100%;
+  position: sticky;
+  top: 200px;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  /* Trop haute pour l'écran : elle défile avec la page (directive iardColonneCollante) */
+  &.colonne-libre {
+    position: static;
+  }
+
+  &__conteneur {
+    padding: 26px 28px;
+    gap: 0;
+  }
+
+  &__titre {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--texte);
+
+    svg {
+      color: var(--rouge);
+    }
+  }
+
+  &__formule {
+    margin: 6px 0 0;
+    font-size: 14px;
+    color: var(--texte-secondaire);
+  }
+
+  &__des {
+    margin: 16px 0 0;
+    font-size: 14px;
+    color: var(--texte-secondaire);
+  }
+
+  &__prix {
+    margin: 0;
+    font-size: 40px;
+    line-height: 1.05;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--rouge);
+    font-variant-numeric: tabular-nums;
+
+    strong {
+      font-weight: 700;
+    }
+  }
+
+  &__suffixe {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--texte-secondaire);
+  }
+
+  &__aide {
+    margin: 12px 0 0;
+    font-size: 13px;
+    color: var(--texte-secondaire);
+  }
+
+  &__prix-attente {
+    margin: 16px 0 0;
+    font-size: 40px;
+    font-weight: 700;
+    color: var(--texte-secondaire);
+    line-height: 1;
+  }
+
+  &__attente {
+    margin: 16px 0 0;
+    font-size: 13px;
+    color: var(--texte-secondaire);
+    line-height: 1.5;
+  }
+}
+
+/* Sur mobile, l'encart passe au-dessus du formulaire et ne colle plus (comme l'auto) */
+@media (max-width: 768px) {
+  .encart-tarif {
+    position: static;
+    flex: none;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+    order: -1;
+  }
+}

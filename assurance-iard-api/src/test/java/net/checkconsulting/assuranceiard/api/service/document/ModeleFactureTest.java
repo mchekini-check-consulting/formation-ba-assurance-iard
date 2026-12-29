@@ -84,6 +84,7 @@ class ModeleFactureTest {
         when(contrats.lire(5L)).thenReturn(Optional.of(contrat()));
 
         ContenuDocument contenu = modele.rediger(document("FAC-2026-000042"));
+        FormatA4.verifier(contenu); // page A4, fond blanc, bande pleine largeur
 
         assertThat(modele.type()).isEqualTo(TypeDocument.FACTURE);
         assertThat(contenu.titre()).isEqualTo("Facture");

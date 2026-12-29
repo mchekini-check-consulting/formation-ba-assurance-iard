@@ -4,13 +4,17 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { DevisService } from '../../core/service/devis.service';
+import { RenduPdf } from '../../shared/apercu-pdf/rendu-pdf';
 import { DevisFormule } from './devis-formule';
+
+const PDF = '/api/assurance-iard-api/devis/pdf';
 
 describe('DevisFormule', () => {
   let fixture: ComponentFixture<DevisFormule>;
   let page: HTMLElement;
   let devis: DevisService;
   let router: Router;
+  let ouvrirPdf: ReturnType<typeof vi.fn>;
 
   const creerEcran = (): void => {
     fixture = TestBed.createComponent(DevisFormule);
@@ -28,7 +32,7 @@ describe('DevisFormule', () => {
     fixture.detectChanges();
   };
 
-  const carteChoisie = (): string => page.querySelector('.formule--choisie .formule__nom')?.textContent?.trim() ?? '';
+  const carteChoisie = (): string => page.querySelector('.carte-formule--active .carte-formule__nom')?.textContent?.trim() ?? '';
 
   const cliquer = (texte: string): void => {
     const bouton = Array.from(page.querySelectorAll('button')).find((b) => b.textContent?.trim() === texte);
@@ -43,7 +47,7 @@ describe('DevisFormule', () => {
   };
 
   const cocherOption = (libelle: string): void => {
-    const labels = Array.from(page.querySelectorAll('label.option'));
+    const labels = Array.from(page.querySelectorAll('label.option-ligne__label'));
     const label = labels.find((l) => l.textContent?.includes(libelle));
     const checkbox = label?.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
     checkbox.click();
@@ -55,7 +59,7 @@ describe('DevisFormule', () => {
     fixture.detectChanges();
   };
 
-  const recapitulatif = (): string => page.querySelector('.recapitulatif')?.textContent ?? '';
+  const recapitulatif = (): string => page.querySelector('.encart-devis')?.textContent ?? '';
 
   afterEach(() => {
     vi.useRealTimers();
@@ -64,8 +68,15 @@ describe('DevisFormule', () => {
   beforeEach(() => {
     sessionStorage.clear();
     vi.useFakeTimers();
+    // pdf.js est remplacé : ces tests vérifient seulement quel PDF la visionneuse reçoit.
+    ouvrirPdf = vi.fn(() => new Promise<never>(() => undefined));
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: RenduPdf, useValue: { ouvrir: ouvrirPdf } },
+      ],
     });
     devis = TestBed.inject(DevisService);
     router = TestBed.inject(Router);
@@ -86,7 +97,7 @@ describe('DevisFormule', () => {
   });
 
   it('présente les trois formules avec leur prix', () => {
-    const formules = Array.from(page.querySelectorAll('.formule')).map((f) => f.textContent);
+    const formules = Array.from(page.querySelectorAll('.carte-formule')).map((f) => f.textContent);
     expect(formules).toHaveLength(3);
     expect(formules[0]).toContain('Essentielle');
     expect(formules[0]).toContain('9,40');
@@ -96,26 +107,57 @@ describe('DevisFormule', () => {
     expect(formules[2]).toContain('15,04');
   });
 
-  it('affiche le picto de chaque formule à côté de son nom', () => {
-    expect(Array.from(page.querySelectorAll('.formule__nom img.picto-formule')).map((i) => i.getAttribute('src'))).toEqual([
-      'picto-essentielle.png',
-      'picto-confort.png',
-      'picto-serenite.png',
+  it('affiche une pastille bouclier à côté du nom de chaque formule (comme l’auto)', () => {
+    const entetes = Array.from(page.querySelectorAll('.carte-formule__entete'));
+    expect(entetes).toHaveLength(3);
+    expect(entetes.every((e) => e.querySelector('.pastille-icone svg'))).toBe(true);
+    expect(entetes.map((e) => e.querySelector('.carte-formule__nom')?.textContent?.trim())).toEqual([
+      'Essentielle',
+      'Confort',
+      'Sérénité',
     ]);
   });
 
   it('affiche la liste des garanties dans chaque carte', () => {
-    const cartes = page.querySelectorAll('.formule');
+    const cartes = page.querySelectorAll('.carte-formule');
     expect(cartes[0].textContent).toContain('Responsabilité civile');
     expect(cartes[1].textContent).toContain('Bris de glace');
     expect(cartes[2].textContent).toContain('Remboursement à neuf');
   });
 
+  it('montre en gris les garanties non incluses (tiret) et coche les garanties incluses', () => {
+    const cartes = Array.from(page.querySelectorAll('.carte-formule'));
+    const absentes = (i: number): string[] =>
+      Array.from(cartes[i].querySelectorAll('.garantie--absente')).map((li) => li.textContent?.replace(/\s+/g, ' ').trim() ?? '');
+    expect(cartes.map((c) => c.querySelectorAll('.carte-formule__garanties li').length)).toEqual([9, 9, 9]);
+    expect(absentes(0)).toHaveLength(5);
+    expect(absentes(0)[0]).toBe('Bris de glace non incluse');
+    expect(absentes(1)).toEqual(['Remboursement à neuf non incluse', 'Dommages électriques non incluse']);
+    expect(absentes(2)).toEqual([]);
+  });
+
+  it('affiche le titre de comparaison et le capital mobilier sous le prix', () => {
+    expect(page.querySelector('.titre-comparaison')?.textContent).toBe('Comparez les 3 formules');
+    expect(page.querySelector('.carte-formule__prix + .carte-formule__plafond')?.textContent).toContain('Capital mobilier');
+  });
+
+  it('décrit chaque option et signale les options conseillées', () => {
+    const lignes = Array.from(page.querySelectorAll('.option-ligne'));
+    expect(lignes.map((l) => l.querySelector('.option-ligne__description')?.textContent)).toEqual([
+      'Bijoux, œuvres d’art et collections mieux couverts.',
+      'Serrurier, plombier ou électricien en cas d’urgence.',
+      'Accompagnement en cas de litige.',
+    ]);
+    expect(lignes.map((l) => !!l.querySelector('.badge-besoin'))).toEqual([true, true, false]);
+    expect(page.textContent).toContain('À ajouter à votre formule, modifiables à tout moment avant la signature.');
+    expect(page.textContent).toContain('Le montant qui reste à votre charge en cas de sinistre.');
+  });
+
   it('AC3 : la formule conseillée est sélectionnée', () => {
     expect(carteChoisie()).toBe('Confort');
-    expect(page.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1);
-    expect(page.querySelectorAll('.formule__badge')).toHaveLength(1);
-    expect(page.querySelector('.formule--choisie .formule__badge')?.textContent).toBe('Conseillée');
+    expect(page.querySelectorAll('.grille-formules [aria-pressed="true"]')).toHaveLength(1);
+    expect(page.querySelectorAll('.badge-conseillee')).toHaveLength(1);
+    expect(page.querySelector('.carte-formule--active .badge-conseillee')?.textContent).toBe('Conseillée');
   });
 
   it('AC3 : rappelle les raisons', () => {
@@ -142,7 +184,7 @@ describe('DevisFormule', () => {
 
     expect(carteChoisie()).toBe('Sérénité');
     expect(devis.formuleChoisie()).toBe('serenite');
-    expect(page.querySelector('.sous-titre')?.textContent).toContain('Confort');
+    expect(page.querySelector('.sous-titre-conseil')?.textContent).toContain('Confort');
   });
 
   it('propose le retour aux besoins', () => {
@@ -221,13 +263,13 @@ describe('DevisFormule', () => {
   describe('Sélecteur mensuel / annuel', () => {
     it('affiche les prix mensuels par défaut', () => {
       expect(page.textContent).toContain('/mois');
-      expect(page.querySelector('.toggle-periodicite__bouton--actif')?.textContent?.trim()).toBe('Par mois');
+      expect(page.querySelector('.toggle-periodicite .pill--active')?.textContent?.trim()).toBe('Par mois');
     });
 
     it('multiplie tous les prix par 12 en mode annuel', () => {
       cliquer('Par an');
       // Confort mensuel = 12.22 → annuel = 12.22 * 12 = 146.64
-      const formules = Array.from(page.querySelectorAll('.formule')).map((f) => f.textContent);
+      const formules = Array.from(page.querySelectorAll('.carte-formule')).map((f) => f.textContent);
       expect(formules[1]).toContain('146,64');
       expect(recapitulatif()).toContain('146,64');
     });
@@ -235,14 +277,14 @@ describe('DevisFormule', () => {
     it("affiche l'équivalent mensuel sous le total en mode annuel", () => {
       choisirFranchise('300');
       cliquer('Par an');
-      expect(page.querySelector('.recapitulatif__mensuel')?.textContent).toContain('/mois');
+      expect(page.querySelector('.encart-devis__mensuel')?.textContent).toContain('/mois');
     });
 
     it('repasse en mode mensuel', () => {
       cliquer('Par an');
       cliquer('Par mois');
       expect(page.textContent).toContain('12,22');
-      expect(page.querySelector('.recapitulatif__mensuel')).toBeNull();
+      expect(page.querySelector('.encart-devis__mensuel')).toBeNull();
     });
   });
 
@@ -285,14 +327,14 @@ describe('DevisFormule', () => {
 
   describe('Boutons du récapitulatif', () => {
     it('affiche le bouton Enregistrer mon devis dans le bloc Mon devis', () => {
-      const btn = Array.from(page.querySelectorAll('.recapitulatif button')).find((b) =>
+      const btn = Array.from(page.querySelectorAll('.encart-devis button')).find((b) =>
         b.textContent?.includes('Enregistrer'),
       );
       expect(btn).not.toBeNull();
     });
 
     it("Enregistrer mon devis : affiche l'erreur franchise si aucune franchise n'est choisie", () => {
-      const btn = Array.from(page.querySelectorAll<HTMLButtonElement>('.recapitulatif button')).find((b) =>
+      const btn = Array.from(page.querySelectorAll<HTMLButtonElement>('.encart-devis button')).find((b) =>
         b.textContent?.includes('Enregistrer'),
       )!;
       btn.click();
@@ -311,8 +353,13 @@ describe('DevisFormule', () => {
         http.expectOne('/api/assurance-iard-api/session').flush({ email: 'marie@exemple.fr' });
       };
 
+      /** Le premier POST /devis/pdf est celui du clic ; les suivants rechargent l'aperçu après un choix. */
+      const pdfDuClic = (http: HttpTestingController) => http.match(PDF)[0];
+
       afterEach(() => {
-        TestBed.inject(HttpTestingController).verify();
+        const http = TestBed.inject(HttpTestingController);
+        http.match(PDF);
+        http.verify();
         sessionStorage.clear();
       });
 
@@ -378,7 +425,7 @@ describe('DevisFormule', () => {
         flushSession(http);
         http.expectOne('/api/assurance-iard-api/devis/enregistres').flush(null, { status: 500, statusText: 'Erreur' });
         fixture.detectChanges();
-        expect(page.querySelector('.recapitulatif [role="alert"]')?.textContent).toContain('pas pu être enregistré');
+        expect(page.querySelector('.encart-devis [role="alert"]')?.textContent).toContain('pas pu être enregistré');
       });
 
       it('retire la confirmation dès qu’un choix change', () => {
@@ -400,7 +447,7 @@ describe('DevisFormule', () => {
       });
 
       it('informe de la durée de conservation', () => {
-        expect(page.querySelector('.recapitulatif__mention')?.textContent).toContain('conservé 3 ans');
+        expect(page.querySelector('.encart-devis .note-devis')?.textContent).toContain('conservé 3 ans');
       });
 
       it('AC4 : sans compte, télécharge un PDF', () => {
@@ -411,8 +458,8 @@ describe('DevisFormule', () => {
         URL.revokeObjectURL = vi.fn();
         cliquer('Télécharger mon devis (PDF)');
         vi.spyOn(document, 'createElement').mockReturnValueOnce(fakeA);
-        http.expectOne('/api/assurance-iard-api/devis/pdf').flush(new Blob(['%PDF']));
-        expect(fakeA.download).toBe('devis-assureasy.pdf');
+        pdfDuClic(http).flush(new Blob(['%PDF']));
+        expect(fakeA.download).toBe('devis-habitation-assureasy.pdf');
         expect(fakeA.click).toHaveBeenCalled();
         expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:devis');
       });
@@ -420,26 +467,141 @@ describe('DevisFormule', () => {
       it('AC4 : demande la franchise avant de télécharger', () => {
         cliquer('Télécharger mon devis (PDF)');
         expect(page.querySelector('#erreur-franchise')).not.toBeNull();
-        TestBed.inject(HttpTestingController).expectNone('/api/assurance-iard-api/devis/pdf');
+        TestBed.inject(HttpTestingController).expectNone(PDF);
       });
 
       it('signale un PDF impossible à générer', () => {
         const http = TestBed.inject(HttpTestingController);
         remplir();
         cliquer('Télécharger mon devis (PDF)');
-        http.expectOne('/api/assurance-iard-api/devis/pdf').flush(new Blob(), { status: 500, statusText: 'Erreur' });
+        pdfDuClic(http).flush(new Blob(), { status: 500, statusText: 'Erreur' });
         fixture.detectChanges();
-        expect(page.querySelector('.recapitulatif [role="alert"]')?.textContent).toContain('pas pu être généré');
+        expect(page.querySelector('.encart-devis [role="alert"]')?.textContent).toContain('pas pu être généré');
       });
     });
 
     it('affiche le bouton Télécharger mon devis (PDF) dans le bloc Mon devis', () => {
-      const btn = Array.from(page.querySelectorAll('.recapitulatif button')).find((b) =>
+      const btn = Array.from(page.querySelectorAll('.encart-devis button')).find((b) =>
         b.textContent?.includes('Télécharger'),
       );
       expect(btn).not.toBeNull();
     });
 
+  });
+
+  describe('Visualiser mon devis (même visionneuse que l’étape 4)', () => {
+    const http = (): HttpTestingController => TestBed.inject(HttpTestingController);
+    let creerUrl: ReturnType<typeof vi.fn>;
+    let revoquerUrl: ReturnType<typeof vi.fn>;
+    let numero: number;
+
+    beforeEach(() => {
+      numero = 0;
+      creerUrl = vi.fn(() => `blob:devis-${++numero}`);
+      revoquerUrl = vi.fn();
+      vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: creerUrl, revokeObjectURL: revoquerUrl }));
+    });
+
+    afterEach(() => {
+      http().match('/api/assurance-iard-api/devis/ref-1/tarif');
+      http().verify();
+      vi.unstubAllGlobals();
+    });
+
+    const carte = (): HTMLElement => page.querySelector<HTMLElement>('.carte-visualiser-devis')!;
+
+    it('place la carte sous « Mon devis », avec la visionneuse et sans boutons en plus', () => {
+      const aside = page.querySelector('aside.encart-devis')!;
+      const sections = Array.from(aside.children);
+
+      expect(sections.indexOf(carte())).toBe(sections.indexOf(aside.querySelector('.encart-devis__conteneur')!) + 1);
+      expect(carte().querySelector('h2')?.textContent?.trim()).toBe('Visualiser mon devis');
+      expect(carte().querySelector('.pastille-icone svg')).not.toBeNull();
+      expect(carte().querySelector('iard-apercu-pdf')).not.toBeNull();
+      expect(carte().querySelectorAll('button:not(.apercu-pdf__toolbar-bouton)').length).toBe(0);
+    });
+
+    it('charge le PDF du devis après un court délai, puis l’affiche dans la visionneuse', () => {
+      choisirFranchise('300');
+      http().expectNone(PDF);
+
+      vi.advanceTimersByTime(600);
+      const requete = http().expectOne(PDF);
+      expect(requete.request.body).toMatchObject({ reference: 'ref-1', formule: 'confort', franchise: '300' });
+      requete.flush(new Blob(['%PDF']));
+      fixture.detectChanges();
+
+      expect(carte().querySelector('.apercu-pdf__pages')).not.toBeNull();
+      expect(carte().querySelectorAll('.apercu-pdf__toolbar-bouton').length).toBe(2);
+      expect(ouvrirPdf).toHaveBeenCalledWith('blob:devis-1');
+    });
+
+    it('recharge le PDF quand la formule change, une seule fois pour plusieurs clics rapides', () => {
+      choisirFranchise('300');
+      vi.advanceTimersByTime(600);
+      http().expectOne(PDF).flush(new Blob(['%PDF']));
+      fixture.detectChanges();
+
+      page.querySelector<HTMLButtonElement>('[aria-label="Choisir la formule Sérénité"]')!.click();
+      synchroniser();
+      page.querySelector<HTMLButtonElement>('[aria-label="Choisir la formule Essentielle"]')!.click();
+      synchroniser();
+      vi.advanceTimersByTime(600);
+      const requete = http().expectOne(PDF);
+      expect(requete.request.body.formule).toBe('essentielle');
+      requete.flush(new Blob(['%PDF']));
+      fixture.detectChanges();
+
+      expect(revoquerUrl).toHaveBeenCalledWith('blob:devis-1');
+      expect(ouvrirPdf).toHaveBeenLastCalledWith('blob:devis-2');
+    });
+
+    it('n’envoie rien tant que la franchise n’est pas choisie', () => {
+      vi.advanceTimersByTime(2000);
+      http().expectNone(PDF);
+      expect(carte().querySelector('.apercu-pdf__toolbar')).toBeNull();
+    });
+
+    it('vide la visionneuse si le PDF ne peut pas être généré', () => {
+      choisirFranchise('300');
+      vi.advanceTimersByTime(600);
+      http().expectOne(PDF).flush(new Blob(['%PDF']));
+      fixture.detectChanges();
+
+      choisirFranchise('500');
+      vi.advanceTimersByTime(600);
+      http().expectOne(PDF).flush(new Blob(), { status: 500, statusText: 'Erreur' });
+      fixture.detectChanges();
+
+      expect(carte().querySelector('.apercu-pdf__toolbar')).toBeNull();
+      expect(revoquerUrl).toHaveBeenCalledWith('blob:devis-1');
+    });
+
+    it('le téléchargement depuis la visionneuse reprend celui du bloc « Mon devis »', () => {
+      choisirFranchise('300');
+      vi.advanceTimersByTime(600);
+      http().expectOne(PDF).flush(new Blob(['%PDF']));
+      fixture.detectChanges();
+      const lien = { href: '', download: '', click: vi.fn() } as unknown as HTMLAnchorElement;
+
+      carte().querySelectorAll<HTMLButtonElement>('.apercu-pdf__toolbar-bouton')[1].click();
+      vi.spyOn(document, 'createElement').mockReturnValueOnce(lien);
+      http().expectOne(PDF).flush(new Blob(['%PDF']));
+
+      expect(lien.download).toBe('devis-habitation-assureasy.pdf');
+      expect(lien.click).toHaveBeenCalled();
+    });
+
+    it('libère le PDF en quittant l’écran', () => {
+      choisirFranchise('300');
+      vi.advanceTimersByTime(600);
+      http().expectOne(PDF).flush(new Blob(['%PDF']));
+      fixture.detectChanges();
+
+      fixture.destroy();
+
+      expect(revoquerUrl).toHaveBeenCalledWith('blob:devis-1');
+    });
   });
 
   describe('Bouton Souscrire cette formule', () => {

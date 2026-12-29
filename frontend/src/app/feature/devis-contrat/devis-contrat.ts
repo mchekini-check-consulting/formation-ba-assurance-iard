@@ -1,5 +1,5 @@
 import { TitleCasePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Contrat, DemandeContrat } from '../../core/model/contrat';
 import { ibanMasqueDepuisFin } from '../../core/model/iban';
@@ -8,13 +8,33 @@ import { FORMULES, LIBELLES_OPTIONS, Formule, OptionConseillee, formaterPrix } f
 import { DevisService } from '../../core/service/devis.service';
 import { ContratService } from '../../core/service/contrat.service';
 import { ConnexionService } from '../../core/service/connexion.service';
+import {
+  DocumentsContratService,
+  MESSAGE_EN_PREPARATION,
+  MESSAGE_ERREUR_TELECHARGEMENT,
+  enregistrerFichier,
+} from '../../core/service/documents-contrat.service';
+import { DevisEntete } from '../devis-entete/devis-entete';
+import { ColonneCollante } from '../../shared/colonne-collante/colonne-collante';
+import { ApercuPdf } from '../../shared/apercu-pdf/apercu-pdf';
+
+/** Un document de la confirmation : id null tant que le serveur ne l'a pas (encore) produit. */
+interface DocumentConfirmation {
+  readonly libelle: string;
+  readonly id: number | null;
+  /** Nom du fichier proposé au téléchargement. */
+  readonly fichier: string;
+}
+
+/** Nom du projet de contrat téléchargé (même nom que celui donné par le serveur). */
+const NOM_PROJET_PDF = 'projet-contrat-habitation.pdf';
 
 type EtatPage = 'chargement' | 'affiche' | 'erreur-technique' | 'mandat-non-signe';
 type EtatSignature = 'avant-code' | 'envoi-en-cours' | 'attente-code' | 'validation-en-cours' | 'essais-epuises';
 
 @Component({
   selector: 'iard-devis-contrat',
-  imports: [RouterLink, TitleCasePipe],
+  imports: [RouterLink, TitleCasePipe, DevisEntete, ColonneCollante, ApercuPdf],
   templateUrl: './devis-contrat.html',
   styleUrl: './devis-contrat.scss',
 })
@@ -39,16 +59,40 @@ export class DevisContrat {
   protected readonly confirme = signal(false);
 
   /** US-17, AC2 : documents de la confirmation, dans l'ordre du ticket. */
-  protected readonly documentsConfirmation = computed(() => {
-    const d = this.contrat()?.documents;
+  protected readonly documentsConfirmation = computed((): DocumentConfirmation[] => {
+    const c = this.contrat();
+    const d = c?.documents;
+    const numero = c?.numero ?? '';
     return [
-      { libelle: 'Contrat signé (conditions particulières)', id: d?.conditionsParticulieres ?? null },
-      { libelle: 'Attestation d’assurance', id: d?.attestation ?? null },
-      { libelle: 'Conditions générales', id: d?.conditionsGenerales ?? null },
-      { libelle: 'Mandat de prélèvement SEPA', id: d?.mandatSepa ?? null },
-      { libelle: 'Fiche conseil', id: d?.ficheConseil ?? null },
+      { libelle: 'Contrat signé (conditions particulières)', id: d?.conditionsParticulieres ?? null, fichier: `contrat-signe-${numero}.pdf` },
+      { libelle: 'Attestation d’assurance', id: d?.attestation ?? null, fichier: `attestation-${numero}.pdf` },
+      { libelle: 'Conditions générales', id: d?.conditionsGenerales ?? null, fichier: 'conditions-generales-habitation.pdf' },
+      { libelle: 'Mandat de prélèvement SEPA', id: d?.mandatSepa ?? null, fichier: `mandat-sepa-${numero}.pdf` },
+      { libelle: 'Fiche conseil', id: d?.ficheConseil ?? null, fichier: `fiche-conseil-${numero}.pdf` },
     ];
   });
+
+  // ─── Téléchargement des documents de la confirmation (même mécanisme que l'auto et l'espace client) ───
+  private readonly documentsContrat = inject(DocumentsContratService);
+  /** Message affiché sous un document dont le téléchargement n'a pas abouti, par libellé. */
+  protected readonly messagesDocuments = signal<Readonly<Record<string, string>>>({});
+  protected readonly attestation = computed(() => this.documentsConfirmation()[1]);
+
+  protected telechargerDocument(document: DocumentConfirmation): void {
+    if (document.id === null) return;
+    this.messagesDocuments.update((messages) => ({ ...messages, [document.libelle]: '' }));
+    this.documentsContrat.telecharger(document.id).subscribe((resultat) => {
+      if (resultat.statut === 'telecharge') {
+        enregistrerFichier(resultat.contenu, document.fichier);
+        return;
+      }
+      const message = resultat.statut === 'en-preparation' ? MESSAGE_EN_PREPARATION : MESSAGE_ERREUR_TELECHARGEMENT;
+      this.messagesDocuments.update((messages) => ({ ...messages, [document.libelle]: message }));
+    });
+  }
+
+  /** Relecture avant signature : seul cet état affiche le titre « Relisez votre contrat » dans le bandeau. */
+  protected readonly relecture = computed(() => this.etat() === 'affiche' && !this.confirme() && !!this.contrat());
 
   protected readonly peutSigner = computed(
     () => this.etatSignature() === 'attente-code' && this.codeSignature().length === 6,
@@ -64,12 +108,6 @@ export class DevisContrat {
     const c = this.contrat();
     if (!c) return '';
     return FORMULES[c.formule as Formule]?.plafond ?? '';
-  });
-
-  protected readonly pictoFormule = computed(() => {
-    const c = this.contrat();
-    if (!c) return '';
-    return FORMULES[c.formule as Formule]?.picto ?? '';
   });
 
   protected readonly libellesOptions = computed(() => {
@@ -98,7 +136,9 @@ export class DevisContrat {
   protected readonly descriptionLogement = computed(() => {
     const l = this.devis.logement();
     const parties: string[] = [];
-    if (l.nombrePieces) parties.push(`${l.nombrePieces} pièce${Number(l.nombrePieces) > 1 ? 's' : ''}`);
+    // À partir de 5 pièces, l'écran de saisie propose « 5+ » (un ancien devis peut contenir 6 à 10)
+    if (Number(l.nombrePieces) >= 5) parties.push('5 pièces ou plus');
+    else if (l.nombrePieces) parties.push(`${l.nombrePieces} pièce${Number(l.nombrePieces) > 1 ? 's' : ''}`);
     if (l.etage) parties.push(`${l.etage}e étage`);
     return parties.join(' · ');
   });
@@ -107,8 +147,65 @@ export class DevisContrat {
   /** US-18 : libellé exact des 10 statuts (RG3) ; la valeur SIGNE n'existe pas en base. */
   protected readonly libelleStatut = (statut: string): string => decrireStatut(statut).libelle;
 
+  /** Adresse locale (blob:) du PDF du projet de contrat ; null tant qu'il n'est pas chargé. */
+  protected readonly adresseContratPdf = signal<string | null>(null);
+  /** true pendant le téléchargement du projet de contrat. */
+  protected readonly chargementApercu = signal(false);
+  /** true si le projet de contrat n'a pas pu être chargé (bouton « Réessayer »). */
+  protected readonly erreurApercu = signal(false);
+  /** Incrémenté par « Réessayer » pour relancer le chargement. */
+  private readonly tentativeApercu = signal(0);
+
   constructor() {
     this.genererOuCharger();
+
+    // Comme l'auto : pendant la relecture, charge le PDF des conditions particulières marqué « PROJET »,
+    // généré à la volée par le serveur (rien n'est enregistré). Après la signature, il est libéré.
+    effect((onCleanup) => {
+      this.tentativeApercu();
+      const reference = this.devis.reference();
+      if (!this.relecture() || !reference) {
+        untracked(() => this.libererAdressePdf());
+        return;
+      }
+      untracked(() => {
+        this.chargementApercu.set(true);
+        this.erreurApercu.set(false);
+      });
+      const abonnement = this.contrats.telechargerProjet(reference).subscribe((resultat) => {
+        this.chargementApercu.set(false);
+        if (resultat.statut === 'telecharge') {
+          this.libererAdressePdf();
+          this.adresseContratPdf.set(URL.createObjectURL(resultat.contenu));
+        } else {
+          this.erreurApercu.set(true);
+        }
+      });
+      onCleanup(() => abonnement.unsubscribe());
+    });
+
+    inject(DestroyRef).onDestroy(() => this.libererAdressePdf());
+  }
+
+  /** Relance le chargement du projet de contrat après un échec. */
+  protected reessayerApercu(): void {
+    this.tentativeApercu.update((n) => n + 1);
+  }
+
+  /** Icône de téléchargement de la visionneuse : enregistre le projet sous un nom clair. */
+  protected telechargerContratPdf(): void {
+    const url = this.adresseContratPdf();
+    if (!url) return;
+    const lien = document.createElement('a');
+    lien.href = url;
+    lien.download = NOM_PROJET_PDF;
+    lien.click();
+  }
+
+  private libererAdressePdf(): void {
+    const url = this.adresseContratPdf();
+    if (url) URL.revokeObjectURL(url);
+    this.adresseContratPdf.set(null);
   }
 
   protected saisirCode(valeur: string): void {

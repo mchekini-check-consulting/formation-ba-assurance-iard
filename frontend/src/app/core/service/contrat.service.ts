@@ -60,10 +60,24 @@ export type ResultatSignature =
   | { statut: 'session-expiree' }
   | { statut: 'erreur-technique' };
 
+/** Projet de contrat habitation (avant signature), comme le projet de contrat auto. */
+export type ResultatProjetContrat = { statut: 'telecharge'; contenu: Blob } | { statut: 'erreur' };
+
 @Injectable({ providedIn: 'root' })
 export class ContratService {
   private readonly http = inject(HttpClient);
   private readonly url = `${apiBase('assurance-iard-api')}/devis/contrat`;
+
+  /**
+   * Télécharge en blob le PDF du projet de contrat habitation (avant signature). Le PDF porte le bandeau
+   * « PROJET – Document non signé » et un filigrane diagonal. Rien n'est enregistré côté backend.
+   */
+  telechargerProjet(referenceDevis: string): Observable<ResultatProjetContrat> {
+    return this.http.get(`${this.url}/${referenceDevis}/projet-pdf`, { responseType: 'blob' }).pipe(
+      map((contenu): ResultatProjetContrat => ({ statut: 'telecharge', contenu })),
+      catchError(() => of<ResultatProjetContrat>({ statut: 'erreur' })),
+    );
+  }
 
   /** US-04, AC1 / US-18 : les contrats habitation et auto du client connecté ; null s'ils n'ont pas pu être chargés. */
   lister(): Observable<ContratResume[] | null> {

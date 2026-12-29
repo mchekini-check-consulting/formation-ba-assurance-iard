@@ -25,7 +25,6 @@ import { DevisAutoVehicule } from './feature/devis-auto-vehicule/devis-auto-vehi
 import { DevisBesoins } from './feature/devis-besoins/devis-besoins';
 import { DevisFormule } from './feature/devis-formule/devis-formule';
 import { DevisContrat } from './feature/devis-contrat/devis-contrat';
-import { DevisInformations } from './feature/devis-informations/devis-informations';
 import { DevisLogement } from './feature/devis-logement/devis-logement';
 import { DevisPaiement } from './feature/devis-paiement/devis-paiement';
 import { DoubleAuthentification } from './feature/double-authentification/double-authentification';
@@ -306,7 +305,7 @@ export const routes: Routes = [
   },
   {
     path: 'devis/informations',
-    component: DevisInformations,
+    loadComponent: () => import('./feature/devis-informations/devis-informations').then((m) => m.DevisInformations),
     canActivate: [formuleChoisieGuard, sessionGuard],
     title: "Mes informations – Assur'Easy",
   },

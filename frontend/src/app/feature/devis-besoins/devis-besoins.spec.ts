@@ -44,7 +44,7 @@ describe('DevisBesoins', () => {
     repondre(5, "L'équilibre");
   };
 
-  const encadre = (): string => page.querySelector('.encadre-reco')?.textContent ?? '';
+  const encart = (selecteur: string): string => page.querySelector(selecteur)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
   const boutonVoir = (): HTMLButtonElement => page.querySelector<HTMLButtonElement>('button[type="submit"]')!;
 
   const valider = (): void => {
@@ -74,7 +74,7 @@ describe('DevisBesoins', () => {
     });
 
     it('pose 7 questions sans aucune réponse présélectionnée', () => {
-      expect(page.querySelectorAll('.libelle')).toHaveLength(7);
+      expect(page.querySelectorAll('.ligne-question__texte')).toHaveLength(7);
       expect(page.querySelector<HTMLInputElement>('#valeur-contenu')?.value).toBe('');
       expect(page.querySelector('[aria-pressed="true"]')).toBeNull();
     });
@@ -105,25 +105,68 @@ describe('DevisBesoins', () => {
     });
   });
 
-  describe('AC2 : encadré tarif', () => {
-    it('affiche le prix le plus bas calculé par le serveur', () => {
-      expect(encadre()).toContain('dès 9,40');
+  describe('Mise en page : deux cartes et repères', () => {
+    it('range les questions dans « Vos biens » (3) et « Vos préférences » (4)', () => {
+      const cartes = Array.from(page.querySelectorAll('section.carte-charte')).filter((s) => s.querySelector('.titre-section'));
+      expect(cartes.map((c) => c.querySelector('.titre-section')?.textContent?.trim())).toEqual(['Vos biens', 'Vos préférences']);
+      expect(cartes[0].querySelectorAll('.ligne-question')).toHaveLength(3);
+      expect(cartes[1].querySelectorAll('.ligne-question')).toHaveLength(4);
     });
 
-    it('n’affiche aucun prix sans tarif', () => {
+    it('remplit la valeur du contenu avec un repère', () => {
+      const reperes = Array.from(page.querySelectorAll<HTMLButtonElement>('.repere'));
+      expect(reperes.map((b) => b.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['10 000 €', '20 000 €', '35 000 €']);
+      reperes[1].click();
+      fixture.detectChanges();
+      expect(devis.besoins().valeurContenu).toBe(20000);
+      expect(page.querySelector<HTMLInputElement>('#valeur-contenu')?.value).toBe('20000');
+      expect(reperes[1].getAttribute('aria-pressed')).toBe('true');
+      expect(reperes[0].getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('propose le retour à l’étape 1 sans flèche dans le texte', () => {
+      const lien = page.querySelector('.barre-actions a');
+      expect(lien?.textContent?.trim()).toBe('Retour à mon logement');
+      expect(lien?.querySelector('svg')).not.toBeNull();
+    });
+  });
+
+  describe('Encart « Votre tarif » (même composant que l’étape 1)', () => {
+    it('affiche le tarif calculé à l’étape 1 : formule, « dès », prix et mention', () => {
+      expect(encart('.encart-tarif__titre')).toBe('Votre tarif');
+      expect(encart('.encart-tarif__formule')).toBe('Formule Essentielle');
+      expect(encart('.encart-tarif__des')).toBe('dès');
+      expect(encart('.encart-tarif__prix')).toBe('9,40 € / mois');
+      expect(encart('.encart-tarif__aide')).toBe('Estimation mise à jour en temps réel');
+    });
+
+    it('n’affiche aucun prix sans tarif, sans rien demander au serveur', () => {
       devis.tarif.set(null);
       fixture.detectChanges();
-      expect(page.querySelector('.encadre-tarif__prix')).toBeNull();
+      expect(page.querySelector('.encart-tarif__prix')).toBeNull();
+      expect(page.querySelector('.encart-tarif__attente')).not.toBeNull();
+      repondreAToutes();
+      http.expectNone('/api/assurance-iard-api/devis/tarifs');
     });
 
     it('signale un contenu au-delà du plafond de 35 000 €', () => {
       saisirContenu('35000');
-      expect(page.querySelector('.encadre-reco__plafond')).toBeNull();
+      expect(page.querySelector('.encart-tarif__plafond')).toBeNull();
       saisirContenu('35001');
-      expect(page.querySelector('.encadre-reco__plafond')?.textContent).toContain('35 000 €');
+      expect(page.querySelector('.encart-tarif__plafond')?.textContent).toContain('35 000 €');
     });
   });
 
+  describe('Choix segmentés : même style que l’étape 1', () => {
+    it('utilise les classes communes .pills-groupe / .pill', () => {
+      expect(page.querySelectorAll('.pills-groupe')).toHaveLength(6);
+      expect(page.querySelector('.choix__option')).toBeNull();
+      repondre(0, 'Oui');
+      const choisi = page.querySelector('.pill--active');
+      expect(choisi?.textContent?.trim()).toBe('Oui');
+      expect(choisi?.getAttribute('aria-pressed')).toBe('true');
+    });
+  });
 
   describe('AC3 : bouton « Voir ma recommandation »', () => {
     it('reste inactif tant que les 7 questions n’ont pas de réponse', () => {

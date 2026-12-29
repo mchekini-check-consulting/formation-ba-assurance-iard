@@ -53,6 +53,12 @@ class DevisPdfServiceTest {
     }
 
     @Test
+    void lePdfEstEnA4AvecUnFondBlancEtLaBandeSurToutLaLargeur() {
+        net.checkconsulting.assuranceiard.api.service.document.FormatA4.verifier(
+                service.generer(donnees("12 rue des Lilas", List.of("objets-valeur"))));
+    }
+
+    @Test
     void indiqueLAbsenceDOption() throws IOException {
         assertThat(texte(service.generer(donnees("12 rue des Lilas", List.of())))).contains("Aucune option");
     }

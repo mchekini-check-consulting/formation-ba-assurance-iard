@@ -15,6 +15,7 @@ import { blocsRecapitulatif } from '../../core/model/recapitulatif';
 import { formaterPrix } from '../../core/model/recommandation';
 import { DevisService } from '../../core/service/devis.service';
 import { MandatPrepare, MandatService, ResultatSignature } from '../../core/service/mandat.service';
+import { PaiementAutoService } from '../../core/service/paiement-auto.service';
 import { DateField } from '../../shared/date-field/date-field';
 import { DevisEntete } from '../devis-entete/devis-entete';
 
@@ -24,6 +25,8 @@ function dateVersJjmmaaaa(d: Date): string {
 }
 
 const A_RENSEIGNER = 'À renseigner';
+/** Même message que l'étape 5 auto quand l'IBAN n'a pas été vérifié. */
+const MESSAGE_IBAN_A_VERIFIER = 'Vérifiez votre IBAN avant de continuer.';
 const ID_DU_CHAMP: Readonly<Record<string, string>> = {
   dateDebut: 'date-debut',
   iban: 'iban',
@@ -33,12 +36,7 @@ const ID_DU_CHAMP: Readonly<Record<string, string>> = {
 @Component({
   selector: 'iard-devis-paiement',
   imports: [DevisEntete, RouterLink, DateField],
-  styleUrls: [
-    '../devis-logement/devis-logement.scss',
-    '../devis-besoins/devis-besoins.scss',
-    '../devis-informations/devis-informations.scss',
-    './devis-paiement.scss',
-  ],
+  styleUrls: ['../devis-logement/devis-logement.scss', './devis-paiement.scss'],
   templateUrl: './devis-paiement.html',
 })
 export class DevisPaiement {
@@ -55,6 +53,11 @@ export class DevisPaiement {
   private readonly refus = signal<Readonly<Record<string, string>>>({});
 
   protected readonly jours = JOURS_PRELEVEMENT;
+  /** Cotisation mensuelle (bandeau « Votre cotisation » et total du récapitulatif), affichage seulement. */
+  protected readonly cotisation = computed(() => {
+    const prix = this.devis.prixMensuel();
+    return prix === null ? null : formaterPrix(prix);
+  });
   protected readonly saisie = this.devis.paiement;
   // RG5 : jamais conservée, la case est toujours décochée à l'arrivée sur l'écran
   protected readonly autorisation = signal(false);
@@ -62,6 +65,21 @@ export class DevisPaiement {
   protected readonly erreurPreparation = signal(false);
   protected readonly erreurEnvoi = signal(false);
   protected readonly envoi = signal(false);
+
+  // Vérification de l'IBAN : même service et mêmes messages que l'étape 5 auto
+  private readonly paiementAuto = inject(PaiementAutoService);
+  protected readonly verifEnCours = signal(false);
+  protected readonly verifOk = signal(false);
+  protected readonly verifErreur = signal<string | null>(null);
+  protected readonly bic = signal('');
+  protected readonly banque = signal('');
+
+  /** Ex. « FR76 •••• •••• •••• •••• •••• 189 », affiché une fois l'IBAN vérifié (comme l'auto). */
+  protected readonly ibanMasqueLocal = computed(() => {
+    const iban = normaliserIban(this.saisie().iban);
+    if (iban.length < 7) return iban;
+    return iban.substring(0, 4) + ' •••• •••• •••• •••• •••• ' + iban.slice(-3);
+  });
 
   private readonly dateDebut = computed(() =>
     erreurDateDebut(this.saisie().dateDebut, this.aujourdhui) ? null : dateDepuisSaisie(this.saisie().dateDebut),
@@ -80,7 +98,7 @@ export class DevisPaiement {
     return new Map<string, string | null>([
       ['date-debut', erreurDateDebut(s.dateDebut, this.aujourdhui)],
       ['titulaire', s.titulaire.trim() ? null : 'Indiquez le titulaire du compte.'],
-      ['iban', erreurIban(s.iban)],
+      ['iban', erreurIban(s.iban) ?? (this.verifOk() ? null : MESSAGE_IBAN_A_VERIFIER)],
       ['jour-prelevement', s.jour ? null : 'Choisissez votre jour de prélèvement.'],
     ]);
   });
@@ -126,6 +144,12 @@ export class DevisPaiement {
     return this.tentative() || this.quittes().has(id) ? (this.controles().get(id) ?? null) : null;
   }
 
+  /** Pendant la vérification ou après une réponse de la banque, seul ce message est affiché. */
+  protected erreurIbanAffichee(): string | null {
+    if (this.verifEnCours() || this.verifErreur()) return null;
+    return this.erreur('iban');
+  }
+
   protected quitterChamp(id: string): void {
     this.quittes.update((quittes) => new Set(quittes).add(id));
   }
@@ -144,6 +168,48 @@ export class DevisPaiement {
     const champ = e.target as HTMLInputElement;
     champ.value = formaterIban(champ.value);
     this.mettreAJour({ iban: champ.value }, 'iban');
+    this.oublierVerification();
+  }
+
+  /** Bouton « Vérifier » (et sortie du champ, comme l'auto). */
+  protected verifierIban(): void {
+    if (this.verifOk() || this.verifEnCours()) return;
+    const iban = this.saisie().iban.trim();
+    // Un IBAN vide ou à la clé fausse garde le message de l'écran, sans appel au serveur.
+    if (erreurIban(iban)) return;
+    this.verifEnCours.set(true);
+    this.verifErreur.set(null);
+    this.paiementAuto.verifierIban(normaliserIban(iban)).subscribe((res) => {
+      this.verifEnCours.set(false);
+      if (res.statut !== 'verifie') {
+        this.verifErreur.set("Impossible de vérifier l'IBAN pour l'instant, réessayez.");
+      } else if (res.verification.valide) {
+        this.verifOk.set(true);
+        this.bic.set(res.verification.bic ?? '');
+        this.banque.set(res.verification.banque ?? '');
+      } else {
+        this.verifErreur.set(res.verification.messageErreur ?? 'IBAN invalide.');
+      }
+    });
+  }
+
+  protected quitterIban(): void {
+    this.quitterChamp('iban');
+    this.verifierIban();
+  }
+
+  /** Lien « Modifier » : on vide l'IBAN pour en saisir un autre. */
+  protected modifierIban(): void {
+    this.mettreAJour({ iban: '' }, 'iban');
+    this.oublierVerification();
+    setTimeout(() => this.placerCurseur('iban'), 0);
+  }
+
+  private oublierVerification(): void {
+    this.verifOk.set(false);
+    this.verifErreur.set(null);
+    this.bic.set('');
+    this.banque.set('');
   }
 
   protected choisirJour(jour: JourPrelevement): void {

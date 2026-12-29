@@ -1,71 +1,171 @@
-.aide {
-  margin: 0;
-  font-size: 13px;
-  color: var(--texte-doux);
-}
+@use '../habitation';
 
-.montant {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 220px;
+/*
+ * Étape 2 « Mes besoins » habitation : même mise en page que l'étape 1 habitation.
+ * Réutilise les styles communs : titres de section (_habitation.scss), choix segmentés
+ * (.pills-groupe / .pill de styles.scss), encart « Votre tarif » (composant iard-encart-tarif),
+ * lignes de questions et montant € comme l'étape 2 auto.
+ * Tout est limité à .etape-besoins : devis-logement.scss (partagé) n'est pas modifié.
+ */
+.etape-besoins {
+  padding-top: 20px;
 
-  &__unite {
-    font-weight: 600;
-  }
-}
-
-.choix {
-  flex-wrap: wrap;
-
-  &__option {
-    flex: 1 1 8rem;
-  }
-}
-
-.carte--pourquoi {
-  gap: 8px;
-  border-left: 4px solid var(--rouge);
-
-  p {
-    margin: 0;
-    font-size: 14px;
-    line-height: 1.55;
-    color: var(--texte-doux);
-  }
-}
-
-.actions--deux {
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.encadre-reco {
-  width: 300px;
-
-  &__nom {
-    margin: 0;
-    font-size: 22px;
-    font-weight: 700;
+  /* Même largeur que l'étape 1 habitation (le .conteneur partagé est limité à 1100px) */
+  .conteneur {
+    max-width: 1600px;
+    padding: 0 28px;
   }
 
-  &__pourquoi {
-    margin: 8px 0 0;
-    font-size: 14px;
-    font-weight: 700;
+  /* Formulaire à gauche, encart collé au bord droit : mêmes réglages que l'étape 1 habitation */
+  .mise-en-page {
+    gap: 20px;
   }
 
-  &__raisons {
-    margin: 0;
-    padding-left: 18px;
+  .formulaire {
+    flex: 1;
+  }
+
+  /* Titres de sections et pastilles : mêmes règles que l'étape 1 habitation (fichier partagé) */
+  @include habitation.titres-section;
+
+  /* ─── Lignes de questions (comme l'étape 2 auto) ─── */
+  .lignes-questions {
+    display: flex;
+    flex-direction: column;
+
+    /* Ligne fine aussi entre l'en-tête de la carte et la première question */
+    .ligne-question:first-child {
+      border-top: 1px solid var(--bordure-claire);
+    }
+  }
+
+  .ligne-question__texte-bloc {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .ligne-question__aide {
+    display: block;
+    margin-top: 2px;
     font-size: 13px;
-    line-height: 1.5;
-    color: var(--texte-doux);
+    line-height: 1.45;
+    color: var(--texte-secondaire);
   }
 
-  &__plafond {
-    margin: 4px 0 0;
+  /* Choix segmentés : classes communes .pills-groupe / .pill de styles.scss, comme l'étape 1 ;
+     le rail garde sa largeur naturelle, aligné à droite de la question */
+  .ligne-question__choix {
+    justify-self: end;
+  }
+
+  /* Valeur du contenu : la saisie et les repères passent sous la question */
+  .ligne-question--montant {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ligne-question__montant {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+  }
+
+  /* Montant : « € » à l'intérieur du champ, à droite (comme l'auto) */
+  .montant {
+    position: relative;
+    width: 220px;
+    max-width: 100%;
+
+    &__saisie {
+      width: 100%;
+      padding-right: 36px;
+    }
+
+    &__unite {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-weight: 600;
+      color: var(--texte-secondaire);
+      pointer-events: none;
+    }
+  }
+
+  /* Repères : petits boutons secondaires arrondis à côté du champ */
+  .reperes__libelle {
+    font-size: 13px;
+    color: var(--texte-secondaire);
+  }
+
+  .repere {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid #d2d2d7;
+    background: #fff;
+    color: var(--texte);
+    font-family: var(--police-texte);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 150ms ease, color 150ms ease;
+
+    &:hover,
+    &[aria-pressed='true'] {
+      border-color: var(--rouge-action);
+      color: var(--rouge-action);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--rouge-action);
+      outline-offset: 2px;
+    }
+  }
+
+  /* ─── Devoir de conseil (comme l'étape 2 auto) ─── */
+  .carte--devoir-conseil {
+    padding: 18px 22px;
+    display: flex;
+    flex-direction: row;
+    gap: 12px;
+    align-items: flex-start;
+
+    &__titre {
+      margin: 4px 0 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--texte);
+    }
+
+    p {
+      margin: 4px 0 0;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--texte-secondaire);
+    }
+  }
+
+  .pastille-icone--info {
+    flex: none;
+    width: 32px;
+    height: 32px;
+  }
+
+  /* ─── Boutons du bas ─── */
+  .barre-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 4px;
+  }
+
+  /* Message existant affiché sous le tarif : contenu au-delà du plafond de 35 000 € */
+  .encart-tarif__plafond {
+    margin: 14px 0 0;
     padding: 8px 10px;
     border-radius: 8px;
     background: var(--rose);
@@ -75,15 +175,43 @@
   }
 }
 
-@media (max-width: 768px) {
-  .encadre-reco {
-    width: 100%;
+/* Pied de page aligné sur le contenu (comme l'étape 1 habitation) */
+.pied-de-page-bordeaux {
+  background: var(--beige);
 
-    &__nom,
-    &__pourquoi,
-    &__raisons,
-    &__plafond {
-      flex-basis: 100%;
+  .pied-de-page-bordeaux__carte {
+    max-width: 1544px;
+  }
+}
+
+@media (max-width: 768px) {
+  .etape-besoins {
+    .conteneur {
+      padding: 0 16px;
     }
+
+    .ligne-question {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ligne-question__choix {
+      justify-self: start;
+    }
+
+    .barre-actions {
+      flex-direction: column-reverse;
+      align-items: stretch;
+
+      .btn,
+      .btn-charte-secondaire {
+        width: 100%;
+      }
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .etape-besoins .montant {
+    width: 100%;
   }
 }

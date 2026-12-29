@@ -1,4 +1,4 @@
-<div class="apercu-pdf">
+<div class="apercu-pdf" [class.apercu-pdf--largeur]="ajusterLargeur()">
   <div class="apercu-pdf__cadre">
     @if (urlAffichage(); as url) {
       <div class="apercu-pdf__inner">
@@ -30,7 +30,15 @@
             </svg>
           </button>
         </div>
-        <iframe class="apercu-pdf__pdf" [src]="url" [title]="titre()"></iframe>
+        @if (dessinPages()) {
+          <div #pagesApercu class="apercu-pdf__pages" role="document" [attr.aria-label]="titre()" tabindex="0">
+            @for (numero of pages(); track numero) {
+              <canvas class="apercu-pdf__page" aria-hidden="true"></canvas>
+            }
+          </div>
+        } @else {
+          <iframe class="apercu-pdf__pdf" [src]="url" [title]="titre()"></iframe>
+        }
       </div>
     } @else {
       <p class="apercu-pdf__message">{{ messageVide() }}</p>
@@ -63,7 +71,15 @@
             </svg>
           </button>
         </div>
-        @if (urlAffichage(); as url) {
+        @if (dessinPages()) {
+          <div class="apercu-pdf__modale-defilement" role="document" [attr.aria-label]="titre()" tabindex="0">
+            <div #pagesModale class="apercu-pdf__modale-colonne">
+              @for (numero of pages(); track numero) {
+                <canvas class="apercu-pdf__page" aria-hidden="true"></canvas>
+              }
+            </div>
+          </div>
+        } @else if (urlAffichage(); as url) {
           <iframe class="apercu-pdf__modale-pdf" [src]="url" [title]="titre()"></iframe>
         }
       </div>

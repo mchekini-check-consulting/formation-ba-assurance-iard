@@ -159,3 +159,58 @@
     display: block;
   }
 }
+
+/* Habitation (ajusterLargeur) : pages dessinées par pdf.js, centrées sur toute la largeur, marge de 12px */
+.apercu-pdf--largeur {
+  .apercu-pdf__pdf {
+    width: 100%;
+    margin: 0 auto;
+  }
+}
+
+.apercu-pdf__pages,
+.apercu-pdf__modale-colonne {
+  box-sizing: border-box;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.apercu-pdf__pages {
+  height: 300px;
+  overflow-y: auto;
+  background: #e9e7e4;
+
+  &:focus-visible {
+    outline: 2px solid var(--rouge-action);
+    outline-offset: -2px;
+  }
+}
+
+/* La modale est déplacée dans <body> : ces règles ne dépendent pas de .apercu-pdf--largeur. */
+.apercu-pdf__modale-defilement {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: #e9e7e4;
+
+  &:focus-visible {
+    outline: 2px solid var(--rouge-action);
+    outline-offset: -2px;
+  }
+}
+
+.apercu-pdf__modale-colonne {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.apercu-pdf__page {
+  display: block;
+  margin: 0 auto;
+  flex: none;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}

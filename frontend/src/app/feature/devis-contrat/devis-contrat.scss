@@ -1,85 +1,32 @@
-// Header
-.entete {
-  background: white;
-  border-bottom: 1px solid var(--bordure-claire);
-  padding: 0 24px;
+@use '../habitation';
 
-  &__ligne {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    max-width: 1200px;
-    margin: 0 auto;
-    height: 56px;
-  }
+/*
+ * Étape 6 « Mon contrat » habitation (maquette Hab6Contrat-v2) : 1600px, carte du contrat à gauche,
+ * colonne ~380px sticky à droite (signature + cartes d'information). Bandeau : <iard-devis-entete>.
+ * L'écran de confirmation après signature (US-17) garde ses styles, en fin de fichier.
+ */
 
-  &__connexion {
-    font-size: 14px;
-    color: var(--texte-secondaire);
-  }
-}
-
-.logo {
+/* Le fond va jusqu'en bas de l'écran, pied de page en bas (pas de bande blanche dessous) */
+:host {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  text-decoration: none;
-  color: inherit;
-
-  &__pastille {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    background: var(--rouge);
-    color: white;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 700;
-  }
-
-  &__nom {
-    font-size: 18px;
-    font-weight: 600;
-  }
+  flex-direction: column;
+  min-height: 100vh;
 }
 
-// Layout
 .fond-gris {
-  min-height: calc(100vh - 56px);
-  background: var(--fond-gris, #f5f5f5);
+  flex: 1 0 auto;
+  min-height: 60vh;
 }
 
-.page-entete {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 32px 24px 16px;
-
-  h1 {
-    font-size: 24px;
-    margin: 0;
-  }
-
-  &__sous-titre {
-    margin: 6px 0 0;
-    font-size: 14px;
-    color: var(--texte-secondaire);
-  }
+.pied-de-page-bordeaux {
+  flex: none;
 }
 
-.page-corps {
-  display: grid;
-  grid-template-columns: 1fr 320px;
-  gap: 24px;
-  align-items: start;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 24px 48px;
+.etape-contrat {
+  padding-top: 20px;
+  padding-bottom: 8px;
 
-  @media (max-width: 768px) {
-    grid-template-columns: 1fr;
-  }
+  @include habitation.titres-section;
 }
 
 .conteneur-chargement,
@@ -95,181 +42,280 @@
   color: var(--texte-secondaire);
 }
 
-// Contract card
-.contrat-carte {
+.carte--erreur {
+  border-left: 4px solid var(--rouge);
+  padding-left: 16px;
+}
+
+/* ─── Deux colonnes : contrat à gauche, colonne ~380px sticky à droite ─── */
+.page-corps {
+  max-width: 1600px;
+  padding: 0 28px;
   display: flex;
-  flex-direction: column;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+/* ─── Carte du contrat ─── */
+.contrat-carte {
+  flex: 1;
+  min-width: 0;
   gap: 0;
   padding: 0;
   overflow: hidden;
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
 .contrat__entete {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 20px 24px;
-  border-bottom: 2px solid var(--bordure-claire);
+  align-items: center;
+  gap: 14px;
+  padding: 24px 28px;
+  border-bottom: 1px solid var(--bordure-claire);
+
+  .pastille-icone {
+    flex: none;
+    width: 46px;
+    height: 46px;
+  }
+}
+
+.contrat__identite {
+  flex: 1;
+  min-width: 0;
 }
 
 .contrat__type {
-  font-weight: 600;
-  font-size: 15px;
   margin: 0;
+  font-family: var(--police-titre);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--texte);
 }
 
 .contrat__sous-type {
+  margin: 4px 0 0;
   font-size: 13px;
   color: var(--texte-secondaire);
-  margin: 4px 0 0;
 }
 
-// Status badge
+/* Badge de statut : « En attente de signature » fond #FDF1E3, texte #9A4D00 */
 .badge {
-  display: inline-block;
-  padding: 4px 12px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 12px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
 
   &--attente {
-    background: #fff3cd;
-    color: #856404;
+    background: #fdf1e3;
+    color: #9a4d00;
   }
 
   &--signe {
-    background: #d1e7dd;
-    color: #0a3622;
+    background: #e3f2e8;
+    color: #1b5e33;
   }
 }
 
-// Sections
+/* Sections séparées par une ligne fine */
 .section {
-  padding: 20px 24px;
+  padding: 20px 28px;
   border-bottom: 1px solid var(--bordure-claire);
 
   &:last-child {
     border-bottom: 0;
+  }
+
+  &__entete {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  &__pastille {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--rose-pastille);
+    color: var(--rouge);
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
   &__titre {
-    font-size: 14px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--texte-secondaire);
-    margin: 0 0 16px;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--texte);
   }
 }
 
-// Label-value grid
+/* Informations en grille de 2 colonnes : libellé gris, valeur dessous, ligne fine entre les lignes */
 .lignes {
   margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 32px;
 }
 
 .ligne {
-  display: grid;
-  grid-template-columns: 180px 1fr;
-  gap: 8px;
   padding: 10px 0;
-  border-bottom: 1px solid var(--bordure-claire);
-  align-items: baseline;
+  border-top: 1px solid #f1ecea;
+  min-width: 0;
 
-  &:last-child {
-    padding-bottom: 0;
-    border-bottom: 0;
+  &--large {
+    grid-column: 1 / -1;
   }
 
   &__libelle {
-    font-size: 13px;
+    font-size: 12.5px;
     color: var(--texte-secondaire);
   }
 
   &__valeur {
-    font-size: 14px;
+    margin: 2px 0 0;
+    font-size: 14.5px;
     font-weight: 500;
+    color: var(--texte);
+    overflow-wrap: anywhere;
 
     &.iban {
       font-family: monospace;
-      font-size: 13px;
+      font-size: 13.5px;
       letter-spacing: 0.05em;
     }
   }
 
   &--hamon &__valeur {
     color: var(--rouge);
-    font-size: 13px;
+    font-size: 13.5px;
     font-weight: 400;
-  }
-}
-
-.note {
-  font-size: 12px;
-  color: var(--texte-secondaire);
-  font-weight: 400;
-}
-
-.renonciation {
-  margin: 16px 0 0;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--texte-secondaire);
-}
-
-.carte--erreur {
-  border-left: 4px solid var(--rouge);
-  padding-left: 16px;
-}
-
-// Signature panel
-.panneau-signature {
-  position: sticky;
-  top: 24px;
-  background: white;
-  border-radius: 8px;
-  padding: 24px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-
-  &__titre {
-    font-size: 18px;
-    font-weight: 600;
-    margin: 0;
-  }
-
-  &__sms {
-    font-size: 14px;
-    color: var(--texte-secondaire);
-    margin: 0;
     line-height: 1.5;
   }
 }
 
+.avec-picto {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.note {
+  font-size: 12.5px;
+  color: var(--texte-secondaire);
+  font-weight: 400;
+}
+
+/* Droit de renonciation : accordéon */
+.section--renonciation {
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+.lien-details {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--police-texte);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--texte);
+  text-align: left;
+  cursor: pointer;
+
+  &__texte {
+    flex: 1;
+  }
+
+  &__chevron {
+    flex: none;
+    color: var(--rouge-action);
+    transition: transform 0.15s;
+
+    &--ouvert {
+      transform: rotate(180deg);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--rouge-action);
+    outline-offset: 4px;
+    border-radius: 6px;
+  }
+}
+
+.renonciation {
+  margin: 12px 0 0 40px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--texte-secondaire);
+}
+
+/* ─── Colonne de droite ─── */
+.colonne-signature {
+  flex: 0 0 380px;
+  max-width: 100%;
+  position: sticky;
+  top: 200px;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  /* Trop haute pour l'écran : elle défile avec la page (directive iardColonneCollante) */
+  &.colonne-libre {
+    position: static;
+  }
+}
+
+.panneau-signature {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  &__titre {
+    margin: 0;
+  }
+
+  &__email {
+    margin: 0;
+    font-size: 14px;
+    color: var(--texte-secondaire);
+    line-height: 1.5;
+  }
+}
+
+/* Case dans un encadré clair, en --rouge-action */
 .checkbox-label {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   align-items: flex-start;
-  cursor: pointer;
+  padding: 14px 16px;
+  background: #fbf7f6;
+  border: 1px solid #ece6e5;
+  border-radius: 14px;
   font-size: 14px;
   line-height: 1.5;
+  cursor: pointer;
 
-  input[type="checkbox"] {
-    margin-top: 2px;
-    flex-shrink: 0;
-    width: 16px;
-    height: 16px;
+  input[type='checkbox'] {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
     cursor: pointer;
-    accent-color: var(--rouge);
+    accent-color: var(--rouge-action);
   }
 }
 
@@ -285,20 +331,20 @@
   }
 
   &__input {
+    width: 100%;
+    box-sizing: border-box;
     padding: 10px 14px;
     border: 1px solid var(--bordure-claire);
-    border-radius: 6px;
+    border-radius: 12px;
     font-size: 20px;
     font-family: monospace;
     letter-spacing: 0.3em;
     text-align: center;
-    width: 100%;
-    box-sizing: border-box;
 
     &:focus {
       outline: none;
-      border-color: var(--rouge);
-      box-shadow: 0 0 0 2px rgba(var(--rouge-rgb, 220, 53, 69), 0.15);
+      border-color: var(--rouge-action);
+      box-shadow: 0 0 0 3px rgba(168, 43, 39, 0.12);
     }
 
     &--erreur {
@@ -307,60 +353,36 @@
   }
 
   &__erreur {
+    margin: 0;
     font-size: 13px;
     color: var(--rouge);
-    margin: 0;
   }
 }
 
 .btn-pleine-largeur {
   width: 100%;
-  justify-content: center;
-}
+  border: 0;
 
-.renonciation-entete {
-  margin-top: 16px;
-}
-
-.lien-details {
-  background: none;
-  border: none;
-  padding: 0;
-  font-size: 13px;
-  color: var(--rouge);
-  cursor: pointer;
-  text-decoration: underline;
-  text-align: left;
-
-  &:hover {
-    text-decoration: none;
+  &:disabled {
+    background: #d9a6a3;
+    cursor: not-allowed;
   }
 }
 
 .lien-renvoyer {
-  background: none;
-  border: none;
+  align-self: center;
   padding: 0;
-  font-size: 13px;
-  color: var(--rouge);
-  cursor: pointer;
+  border: 0;
+  background: none;
+  font-size: 13.5px;
+  color: var(--rouge-action);
   text-decoration: underline;
-  text-align: center;
+  text-underline-offset: 3px;
+  cursor: pointer;
 
   &:hover {
     text-decoration: none;
   }
-}
-
-.note-prototype {
-  font-size: 12px;
-  color: var(--texte-secondaire);
-  background: #f8f9fa;
-  border: 1px dashed var(--bordure-claire);
-  border-radius: 4px;
-  padding: 8px 12px;
-  margin: 0;
-  text-align: center;
 }
 
 .signature-ok {
@@ -368,7 +390,7 @@
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  padding: 16px;
+  padding: 8px 0;
   text-align: center;
 
   &__icone {
@@ -377,87 +399,445 @@
     justify-content: center;
     width: 48px;
     height: 48px;
-    background: #d1e7dd;
-    color: #0a3622;
     border-radius: 50%;
+    background: #e3f2e8;
+    color: #1b5e33;
     font-size: 24px;
   }
 
   &__texte {
-    font-weight: 600;
-    color: #0a3622;
     margin: 0;
+    font-weight: 600;
+    color: #1b5e33;
   }
 }
 
-/* ── US-17 : confirmation après signature ── */
-
-.confirmation {
+/* Petites cartes d'information : pastille + titre en gras + texte gris */
+/* Visualiser mon contrat : même carte que l'auto */
+.carte-visualiser-contrat {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  padding: 32px 16px;
-  max-width: 640px;
-  margin: 0 auto;
-  text-align: center;
+  gap: 14px;
+}
 
-  &__icone {
-    width: 64px;
+.bouton-plein-ecran {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.carte-info {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 20px;
+
+  .pastille-icone {
+    flex: none;
+  }
+
+  &__titre {
+    margin: 0;
+    font-family: var(--police-texte);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--texte);
+  }
+
+  &__texte {
+    margin: 4px 0 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--texte-secondaire);
+  }
+}
+
+/* Pied de page aligné sur le contenu (comme les étapes 1 à 5 habitation) */
+.pied-de-page-bordeaux {
+  background: var(--beige);
+
+  .pied-de-page-bordeaux__carte {
+    max-width: 1544px;
+  }
+}
+
+@media (max-width: 900px) {
+  .page-corps {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .colonne-signature {
+    position: static;
+    flex: none;
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+    order: -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .page-corps {
+    padding: 0 16px;
+  }
+
+  .contrat__entete {
+    flex-wrap: wrap;
+    padding: 20px 18px;
+  }
+
+  .section {
+    padding: 18px;
+  }
+
+  .lignes {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── US-17 : confirmation après signature (maquette Hab7Confirmation-v2) ── */
+
+/* Petite barre du haut (logo + « Connecté : e-mail »), sans barre d'étapes */
+.entete {
+  background: #fff;
+  border-bottom: 1px solid var(--bordure-claire);
+  padding: 0 28px;
+
+  &__ligne {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 1544px;
+    margin: 0 auto;
     height: 64px;
+  }
+
+  &__connexion {
+    font-size: 14px;
+    color: var(--texte-secondaire);
+  }
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: inherit;
+
+  &__nom {
+    font-size: 20px;
+    font-weight: 600;
+  }
+}
+
+.confirmation {
+  max-width: 1600px;
+  padding: 28px 28px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+
+  @include habitation.titres-section;
+
+  /* Carte du haut */
+  &__haut {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px 28px;
+    padding: 32px;
+  }
+
+  /* Grand cercle vert clair, coche verte (pas de rouge) */
+  &__icone {
+    flex: none;
+    width: 88px;
+    height: 88px;
     border-radius: 50%;
-    background: #22a84a;
-    color: #fff;
-    font-size: 2rem;
+    background: #e3f2e8;
+    color: #1f7a47;
     display: flex;
     align-items: center;
     justify-content: center;
   }
 
+  &__corps {
+    flex: 1 1 420px;
+    min-width: 0;
+  }
+
   &__titre {
     margin: 0;
-    font-size: 1.5rem;
+    font-family: var(--police-titre);
+    font-size: 44px;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--texte);
   }
 
   &__texte {
-    margin: 0;
-    line-height: 1.6;
+    margin: 10px 0 0;
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--texte-secondaire);
+
+    strong {
+      color: var(--texte);
+      font-weight: 700;
+    }
   }
 
   &__actions {
+    flex: none;
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
     gap: 12px;
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+  }
+
+  /* 3 colonnes */
+  &__grille {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+  }
+
+  &__pile {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .sous-titre-section a {
+    color: var(--rouge-action);
+    text-underline-offset: 3px;
   }
 }
 
-.encadre {
-  width: 100%;
-  background: white;
-  border: 1px solid var(--bordure-claire);
-  border-radius: 8px;
-  padding: 20px 24px;
-  text-align: left;
+/* Vos documents : une ligne par document, trait fin entre les lignes */
+.encadre__liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
 
-  h2 {
-    margin: 0 0 8px;
-    font-size: 16px;
+.document {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--bordure-claire);
+  font-size: 14.5px;
+  color: var(--texte);
+
+  &__pastille {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--rose-pastille);
+    color: var(--rouge);
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
-  p {
-    margin: 0 0 8px;
-    font-size: 14px;
+  &__corps {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Bouton de téléchargement présenté comme la ligne de la maquette */
+  &__lien {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: left;
+    color: inherit;
+    cursor: pointer;
+
+    &:hover .document__nom {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--rouge-action);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+  }
+
+  &__message {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--rouge-action);
+  }
+
+  &__bientot {
+    flex: none;
+    font-size: 13px;
+    color: #6e6e73;
+  }
+
+  &__nom {
+    flex: 1;
+    min-width: 0;
+    font-weight: 500;
+  }
+
+  &__telecharger {
+    flex: none;
+    color: var(--rouge-action);
+  }
+}
+
+/* Et maintenant ? : frise des prochaines dates */
+.frise {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+
+  &__etape {
+    position: relative;
+    display: flex;
+    gap: 12px;
+    padding-bottom: 16px;
+
+    /* Trait vertical qui relie les pastilles */
+    &:not(:last-child)::before {
+      content: '';
+      position: absolute;
+      left: 15px;
+      top: 32px;
+      bottom: 0;
+      width: 2px;
+      background: #f1ecea;
+    }
+
+    &:last-child {
+      padding-bottom: 0;
+    }
+  }
+
+  &__pastille {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--rose-pastille);
+    color: var(--rouge);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__date {
+    margin: 5px 0 0;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--texte);
+  }
+
+  &__texte {
+    margin: 2px 0 0;
+    font-size: 13.5px;
     line-height: 1.5;
+    color: var(--texte-secondaire);
   }
+}
 
-  &__liste {
-    margin: 0;
-    padding-left: 20px;
+/* Vous pouvez encore changer d'avis */
+.encadre__texte {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--texte-secondaire);
+
+  strong {
+    color: var(--texte);
+  }
+}
+
+.lien-renoncer {
+  align-self: flex-start;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--rouge-action);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Dans votre espace */
+.espace {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     font-size: 14px;
+    color: var(--texte);
   }
 
-  &--renonciation {
-    background: #fff8e6;
+  svg {
+    flex: none;
+    color: var(--rouge);
+  }
+}
+
+@media (max-width: 1100px) {
+  .confirmation__actions {
+    width: 100%;
+  }
+}
+
+@media (max-width: 900px) {
+  .confirmation__grille {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .confirmation {
+    padding: 20px 16px 8px;
+
+    &__haut {
+      padding: 22px 18px;
+    }
+
+    &__titre {
+      font-size: 32px;
+    }
+  }
+
+  .confirmation__actions a {
+    width: 100%;
+    justify-content: center;
   }
 }

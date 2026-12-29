@@ -13,8 +13,9 @@ describe('DevisLogement', () => {
   let router: Router;
 
   const bouton = (texte: string): HTMLButtonElement => {
+    // Une carte « Vous êtes » est reconnue par son titre (elle contient aussi une phrase d'explication)
     const trouve = Array.from(page.querySelectorAll<HTMLButtonElement>('button')).find(
-      (b) => b.textContent?.trim() === texte,
+      (b) => (b.querySelector('.carte-statut__titre') ?? b).textContent?.trim() === texte,
     );
     if (!trouve) throw new Error(`Bouton introuvable : ${texte}`);
     return trouve;
@@ -41,20 +42,34 @@ describe('DevisLogement', () => {
     return champ;
   };
 
+  /** Bouton d'un choix segmenté, cherché par son texte dans le groupe (identifié par son id). */
+  const reponse = (groupe: string, libelle: string): HTMLButtonElement => {
+    const trouve = Array.from(page.querySelectorAll<HTMLButtonElement>(`${groupe} button`)).find(
+      (b) => b.textContent?.trim() === libelle,
+    );
+    if (!trouve) throw new Error(`Réponse introuvable : ${groupe} ${libelle}`);
+    return trouve;
+  };
+
+  const choisir = (groupe: string, libelle: string): void => {
+    reponse(groupe, libelle).click();
+    fixture.detectChanges();
+  };
+
   const remplirFormulaire = (): void => {
     cliquer('Locataire');
     cliquer('Bail individuel');
-    selectionner('#residence', 'principale');
-    selectionner('#type-logement', 'appartement');
-    selectionner('#nombre-pieces', '3');
+    choisir('#residence', 'Résidence principale');
+    choisir('#type-logement', 'Appartement');
+    choisir('#nombre-pieces', '3');
     saisir('#surface', '50');
     saisir('#adresse', '12 rue de la Paix');
     saisir('#code-postal', '75001');
     saisir('#ville', 'Paris');
     selectionner('#etage', 'intermediaire');
-    selectionner('#sinistres', '0');
-    selectionner('#resilie-contrat', 'non');
-    selectionner('#antecedent-assurance', 'non-assure');
+    choisir('#sinistres', 'Aucun');
+    choisir('#resilie-contrat', 'Non');
+    choisir('#antecedent-assurance', 'Non, je ne suis pas assuré(e)');
   };
 
   beforeEach(async () => {
@@ -84,8 +99,9 @@ describe('DevisLogement', () => {
     page = fixture.nativeElement as HTMLElement;
 
     expect(page.querySelector<HTMLInputElement>('#surface')?.value).toBe('50');
-    expect(page.querySelector<HTMLSelectElement>('#resilie-contrat')?.value).toBe('non');
-    expect(page.querySelector<HTMLSelectElement>('#antecedent-assurance')?.value).toBe('non-assure');
+    expect(reponse('#resilie-contrat', 'Non').getAttribute('aria-pressed')).toBe('true');
+    expect(reponse('#antecedent-assurance', 'Non, je ne suis pas assuré(e)').getAttribute('aria-pressed')).toBe('true');
+    expect(reponse('#nombre-pieces', '3').getAttribute('aria-pressed')).toBe('true');
     expect(bouton('Bail individuel').getAttribute('aria-pressed')).toBe('true');
 
     vi.mocked(router.navigate).mockClear();
@@ -118,19 +134,19 @@ describe('DevisLogement', () => {
   describe('AC2 — questions conditionnelles', () => {
     it("affiche l'etage uniquement si appartement selectionne", () => {
       expect(page.querySelector('#etage')).toBeNull();
-      selectionner('#type-logement', 'appartement');
+      choisir('#type-logement', 'Appartement');
       expect(page.querySelector('#etage')).not.toBeNull();
     });
 
     it("masque l'etage si on bascule vers maison", () => {
-      selectionner('#type-logement', 'appartement');
-      selectionner('#type-logement', 'maison');
+      choisir('#type-logement', 'Appartement');
+      choisir('#type-logement', 'Maison');
       expect(page.querySelector('#etage')).toBeNull();
     });
 
     it('affiche les dependances uniquement si maison selectionnee', () => {
       expect(page.textContent).not.toContain('pendances');
-      selectionner('#type-logement', 'maison');
+      choisir('#type-logement', 'Maison');
       expect(page.textContent).toContain('pendances');
     });
 
@@ -143,22 +159,22 @@ describe('DevisLogement', () => {
 
     it("affiche l'assureur actuel si assure depuis plus d'un an", () => {
       expect(page.querySelector('#assureur-actuel')).toBeNull();
-      selectionner('#resilie-contrat', 'non');
-      selectionner('#antecedent-assurance', 'assure-plus-un-an');
+      choisir('#resilie-contrat', 'Non');
+      choisir('#antecedent-assurance', "Oui, depuis plus d'un an");
       expect(page.querySelector('#assureur-actuel')).not.toBeNull();
     });
 
     it("masque l'assureur actuel si on change l'antecedent", () => {
-      selectionner('#resilie-contrat', 'non');
-      selectionner('#antecedent-assurance', 'assure-plus-un-an');
-      selectionner('#antecedent-assurance', 'non-assure');
+      choisir('#resilie-contrat', 'Non');
+      choisir('#antecedent-assurance', "Oui, depuis plus d'un an");
+      choisir('#antecedent-assurance', 'Non, je ne suis pas assuré(e)');
       expect(page.querySelector('#assureur-actuel')).toBeNull();
     });
 
     it("affiche l'info loi Hamon quand assure depuis plus d'un an (RG3)", () => {
       expect(page.querySelector('.info-hamon')).toBeNull();
-      selectionner('#resilie-contrat', 'non');
-      selectionner('#antecedent-assurance', 'assure-plus-un-an');
+      choisir('#resilie-contrat', 'Non');
+      choisir('#antecedent-assurance', "Oui, depuis plus d'un an");
       expect(page.querySelector('.info-hamon')).not.toBeNull();
       expect(page.querySelector('.info-hamon')?.textContent).toContain('Hamon');
     });
@@ -168,14 +184,14 @@ describe('DevisLogement', () => {
     });
 
     it('permet de choisir les dependances pour une maison', () => {
-      selectionner('#type-logement', 'maison');
+      choisir('#type-logement', 'Maison');
       selectionner('#dependances', 'piscine');
       expect(page.querySelector<HTMLSelectElement>('#dependances')?.value).toBe('piscine');
     });
 
     it("enregistre le nom de l'assureur actuel", () => {
-      selectionner('#resilie-contrat', 'non');
-      selectionner('#antecedent-assurance', 'assure-plus-un-an');
+      choisir('#resilie-contrat', 'Non');
+      choisir('#antecedent-assurance', "Oui, depuis plus d'un an");
       const champ = saisir('#assureur-actuel', 'Maif');
       expect(champ.value).toBe('Maif');
     });
@@ -206,9 +222,9 @@ describe('DevisLogement', () => {
     beforeEach(() => {
       cliquer('Locataire');
       cliquer('Bail individuel');
-      selectionner('#residence', 'principale');
-      selectionner('#type-logement', 'appartement');
-      selectionner('#nombre-pieces', '2');
+      choisir('#residence', 'Résidence principale');
+      choisir('#type-logement', 'Appartement');
+      choisir('#nombre-pieces', '2');
       saisir('#surface', '40');
       saisir('#adresse', '12 rue Rivoli');
       saisir('#code-postal', '75001');
@@ -217,18 +233,18 @@ describe('DevisLogement', () => {
     });
 
     it('affiche alerte bloquante si resiliation non-paiement', () => {
-      selectionner('#resilie-contrat', 'non-paiement');
+      choisir('#resilie-contrat', 'Oui, pour non-paiement');
       expect(page.querySelector('.alerte--bloquant')).not.toBeNull();
     });
 
     it('remplace le bouton Continuer par Etre rappele', () => {
-      selectionner('#resilie-contrat', 'non-paiement');
+      choisir('#resilie-contrat', 'Oui, pour non-paiement');
       expect(page.querySelector('button[type="submit"]')).toBeNull();
       expect(bouton('Être rappelé par un conseiller')).not.toBeNull();
     });
 
     it("ne navigue pas vers l'etape 2 en cas de blocage", () => {
-      selectionner('#resilie-contrat', 'non-paiement');
+      choisir('#resilie-contrat', 'Oui, pour non-paiement');
       bouton('Être rappelé par un conseiller').click();
       fixture.detectChanges();
       expect(router.navigate).not.toHaveBeenCalledWith(['/devis/besoins']);
@@ -243,10 +259,60 @@ describe('DevisLogement', () => {
       expect(erreurs.length).toBeGreaterThan(0);
     });
 
+    it('borde de rouge le groupe de reponses manquant et place le curseur sur sa premiere reponse', () => {
+      cliquer('Locataire');
+      cliquer('Bail individuel');
+      bouton('Continuer vers mes besoins').click();
+      fixture.detectChanges();
+      expect(page.querySelector('#residence')?.classList).toContain('pills-groupe--erreur');
+      expect(page.querySelector('#residence')?.getAttribute('aria-describedby')).toBe('erreur-residence');
+      expect(document.activeElement).toBe(reponse('#residence', 'Résidence principale'));
+
+      choisir('#residence', 'Résidence secondaire');
+      expect(page.querySelector('#residence')?.classList).not.toContain('pills-groupe--erreur');
+      expect(reponse('#residence', 'Résidence secondaire').getAttribute('aria-pressed')).toBe('true');
+      expect(page.querySelector('#type-logement')?.classList).toContain('pills-groupe--erreur');
+    });
+
+    it('presente « Vous etes » en 3 cartes radio avec leur explication', () => {
+      const groupe = page.querySelector('[role="radiogroup"]');
+      expect(groupe?.getAttribute('aria-label')).toBe('Vous êtes');
+      const cartes = page.querySelectorAll<HTMLButtonElement>('[role="radiogroup"] [role="radio"]');
+      expect(cartes).toHaveLength(3);
+      expect(cartes[0].textContent).toContain('Je loue le logement dans lequel je vis.');
+      expect(cartes[1].textContent).toContain("Le logement m'appartient et j'y vis.");
+      expect(cartes[2].textContent).toContain("Le logement m'appartient mais je n'y vis pas.");
+      expect(cartes[0].getAttribute('aria-checked')).toBe('false');
+
+      cliquer('Locataire');
+      expect(bouton('Locataire').getAttribute('aria-checked')).toBe('true');
+      expect(bouton('Locataire').classList).toContain('carte-statut--active');
+      cliquer('Propriétaire, j\'y habite');
+      expect(bouton('Locataire').getAttribute('aria-checked')).toBe('false');
+      expect(bouton('Propriétaire, j\'y habite').getAttribute('aria-checked')).toBe('true');
+    });
+
+    it('borde les cartes « Vous etes » en cas d’oubli et place le curseur sur la premiere', () => {
+      bouton('Continuer vers mes besoins').click();
+      fixture.detectChanges();
+      expect(page.querySelector('[role="radiogroup"]')?.classList).toContain('cartes-statut--erreur');
+      expect(page.textContent).toContain('Indiquez votre situation.');
+      expect(document.activeElement).toBe(bouton('Locataire'));
+    });
+
+    it('propose les vraies reponses de l’application en boutons segmentes', () => {
+      expect(reponse('#nombre-pieces', '5+')).toBeTruthy();
+      expect(page.querySelectorAll('#nombre-pieces button')).toHaveLength(5);
+      expect(page.querySelectorAll('#resilie-contrat button')).toHaveLength(3);
+      expect(page.querySelectorAll('#antecedent-assurance button')).toHaveLength(3);
+      expect(page.querySelectorAll('#sinistres button')).toHaveLength(4);
+      expect(page.querySelector('#residence select, #sinistres select')).toBeNull();
+    });
+
     it('signale un code postal invalide', () => {
       cliquer('Locataire');
-      selectionner('#residence', 'principale');
-      selectionner('#type-logement', 'appartement');
+      choisir('#residence', 'Résidence principale');
+      choisir('#type-logement', 'Appartement');
       const cp = saisir('#code-postal', '123');
       bouton('Continuer vers mes besoins').click();
       fixture.detectChanges();
@@ -256,8 +322,8 @@ describe('DevisLogement', () => {
 
     it('signale une surface invalide', () => {
       cliquer('Locataire');
-      selectionner('#residence', 'principale');
-      selectionner('#type-logement', 'appartement');
+      choisir('#residence', 'Résidence principale');
+      choisir('#type-logement', 'Appartement');
       const s = saisir('#surface', '5');
       bouton('Continuer vers mes besoins').click();
       fixture.detectChanges();
@@ -268,16 +334,16 @@ describe('DevisLogement', () => {
     it('signale dependances non renseignees pour une maison', () => {
       cliquer('Locataire');
       cliquer('Bail individuel');
-      selectionner('#residence', 'principale');
-      selectionner('#type-logement', 'maison');
-      selectionner('#nombre-pieces', '3');
+      choisir('#residence', 'Résidence principale');
+      choisir('#type-logement', 'Maison');
+      choisir('#nombre-pieces', '3');
       saisir('#surface', '50');
       saisir('#adresse', '12 rue de la Paix');
       saisir('#code-postal', '75001');
       saisir('#ville', 'Paris');
-      selectionner('#sinistres', '0');
-      selectionner('#resilie-contrat', 'non');
-      selectionner('#antecedent-assurance', 'non-assure');
+      choisir('#sinistres', 'Aucun');
+      choisir('#resilie-contrat', 'Non');
+      choisir('#antecedent-assurance', 'Non, je ne suis pas assuré(e)');
       bouton('Continuer vers mes besoins').click();
       fixture.detectChanges();
       expect(page.textContent).toContain('pendances');
@@ -297,17 +363,17 @@ describe('DevisLogement', () => {
     it('replace le curseur sur assureur actuel si non renseigne (traverse focusPremierChampErreur)', () => {
       cliquer('Locataire');
       cliquer('Bail individuel');
-      selectionner('#residence', 'principale');
-      selectionner('#type-logement', 'appartement');
-      selectionner('#nombre-pieces', '3');
+      choisir('#residence', 'Résidence principale');
+      choisir('#type-logement', 'Appartement');
+      choisir('#nombre-pieces', '3');
       saisir('#surface', '50');
       saisir('#adresse', '12 rue de la Paix');
       saisir('#code-postal', '75001');
       saisir('#ville', 'Paris');
       selectionner('#etage', 'intermediaire');
-      selectionner('#sinistres', '0');
-      selectionner('#resilie-contrat', 'non');
-      selectionner('#antecedent-assurance', 'assure-plus-un-an');
+      choisir('#sinistres', 'Aucun');
+      choisir('#resilie-contrat', 'Non');
+      choisir('#antecedent-assurance', "Oui, depuis plus d'un an");
       bouton('Continuer vers mes besoins').click();
       fixture.detectChanges();
       expect(page.querySelector('#erreur-assureur')).not.toBeNull();
@@ -316,20 +382,124 @@ describe('DevisLogement', () => {
 
     it('signale absence de sinistres si non renseignes', () => {
       cliquer('Locataire');
-      selectionner('#residence', 'principale');
-      selectionner('#type-logement', 'appartement');
-      selectionner('#nombre-pieces', '3');
+      choisir('#residence', 'Résidence principale');
+      choisir('#type-logement', 'Appartement');
+      choisir('#nombre-pieces', '3');
       saisir('#surface', '50');
       saisir('#adresse', '12 rue de la Paix');
       saisir('#code-postal', '75001');
       saisir('#ville', 'Paris');
       selectionner('#etage', 'intermediaire');
-      selectionner('#resilie-contrat', 'non');
-      selectionner('#antecedent-assurance', 'non-assure');
+      choisir('#resilie-contrat', 'Non');
+      choisir('#antecedent-assurance', 'Non, je ne suis pas assuré(e)');
       bouton('Continuer vers mes besoins').click();
       fixture.detectChanges();
       expect(page.querySelector('#erreur-sinistres')).not.toBeNull();
       expect(router.navigate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Encart « Votre tarif » (même bloc que le parcours auto)', () => {
+    const texte = (selecteur: string): string => page.querySelector(selecteur)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+
+    it('montre le titre, la formule et la phrase d’attente tant qu’aucun tarif n’est calculé', () => {
+      expect(texte('.encart-tarif__titre')).toBe('Votre tarif');
+      expect(texte('.encart-tarif__formule')).toBe('Formule Essentielle');
+      expect(page.querySelector('.encart-tarif__prix')).toBeNull();
+      expect(texte('.encart-tarif__attente')).toBe('Votre tarif est calculé dès que le formulaire est complet.');
+    });
+
+    const URL = '/api/assurance-iard-api/devis/tarifs';
+    const attendre = (ms: number): Promise<void> => new Promise((fin) => setTimeout(fin, ms));
+    const recreer = (): void => {
+      fixture = TestBed.createComponent(DevisLogement);
+      fixture.detectChanges();
+      page = fixture.nativeElement as HTMLElement;
+    };
+
+    it('affiche « dès » et le prix mensuel quand le tarif est déjà connu (retour depuis l’étape 2)', () => {
+      TestBed.inject(DevisService).tarif.set(tarifEstime());
+      recreer();
+      expect(texte('.encart-tarif__des')).toBe('dès');
+      expect(texte('.encart-tarif__prix')).toBe('9,40 € / mois');
+      expect(texte('.encart-tarif__aide')).toBe('Estimation mise à jour en temps réel');
+      expect(page.querySelector('.encart-tarif__attente')).toBeNull();
+    });
+
+    it('calcule le prix pendant la saisie dès que les réponses sont complètes, comme en auto', async () => {
+      const http = TestBed.inject(HttpTestingController);
+      remplirFormulaire();
+      // Pendant le calcul : un tiret à la place du prix
+      expect(texte('.encart-tarif__prix-attente')).toBe('—');
+      await attendre(350);
+      const requete = http.expectOne(URL);
+      expect(requete.request.body.logement.nombrePieces).toBe('3');
+      requete.flush(tarifEstime());
+      fixture.detectChanges();
+      expect(texte('.encart-tarif__prix')).toBe('9,40 € / mois');
+      // Affichage seul : le tarif du devis et la navigation restent ceux du bouton « Continuer »
+      expect(TestBed.inject(DevisService).tarif()).toBeNull();
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('recalcule une seule fois après une modification et garde le dernier prix si le calcul échoue', async () => {
+      const http = TestBed.inject(HttpTestingController);
+      remplirFormulaire();
+      await attendre(350);
+      http.expectOne(URL).flush(tarifEstime());
+      choisir('#nombre-pieces', '4');
+      saisir('#surface', '60');
+      await attendre(350);
+      const requete = http.expectOne(URL);
+      expect(requete.request.body.logement.surface).toBe('60');
+      requete.flush(null, { status: 503, statusText: 'Indisponible' });
+      fixture.detectChanges();
+      expect(texte('.encart-tarif__prix')).toBe('9,40 € / mois');
+    });
+
+    it('ne demande aucun prix tant qu’une réponse manque, ni pour un contrat bloqué', async () => {
+      const http = TestBed.inject(HttpTestingController);
+      saisir('#surface', '60');
+      await attendre(350);
+      http.expectNone(URL);
+      remplirFormulaire();
+      choisir('#resilie-contrat', 'Oui, pour non-paiement');
+      await attendre(350);
+      http.expectNone(URL);
+      expect(page.querySelector('.encart-tarif__attente')).not.toBeNull();
+    });
+
+    it('garde la phrase d’attente si le moteur refuse le logement', () => {
+      TestBed.inject(DevisService).tarif.set({ idTarif: 'x', tarifable: false, motif: 'Refus' });
+      recreer();
+      expect(page.querySelector('.encart-tarif__prix')).toBeNull();
+      expect(page.querySelector('.encart-tarif__attente')).not.toBeNull();
+    });
+
+    it('n’affiche plus compteur, barre, récapitulatif, garanties ni encadré d’aide', () => {
+      remplirFormulaire();
+      for (const ancien of ['.encadre-tarif', '.recap', '.garanties', '.encadre-aide', '.colonne-tarif']) {
+        expect(page.querySelector(ancien)).toBeNull();
+      }
+    });
+
+    it('affiche le libellé 5+ avec un nom complet pour les lecteurs d’écran', () => {
+      expect(reponse('#nombre-pieces', '5+').getAttribute('aria-label')).toBe('5 pièces ou plus');
+    });
+
+    it('envoie 5 pour « 5+ » et montre « 5+ » pour un ancien devis de 6 à 10 pièces sans changer sa valeur', () => {
+      const devis = TestBed.inject(DevisService);
+      choisir('#nombre-pieces', '5+');
+      expect(reponse('#nombre-pieces', '5+').getAttribute('aria-pressed')).toBe('true');
+
+      devis.mettreAJour({ nombrePieces: '8' });
+      fixture = TestBed.createComponent(DevisLogement);
+      fixture.detectChanges();
+      page = fixture.nativeElement as HTMLElement;
+      expect(reponse('#nombre-pieces', '5+').getAttribute('aria-pressed')).toBe('true');
+      expect(reponse('#nombre-pieces', '4').getAttribute('aria-pressed')).toBe('false');
+      expect(page.querySelector('#nombre-pieces')?.classList).not.toContain('pills-groupe--erreur');
+      expect(devis.logement().nombrePieces).toBe('8');
     });
   });
 
@@ -341,10 +511,10 @@ describe('DevisLogement', () => {
       fixture.detectChanges();
     };
 
-    it('n’affiche aucun prix pendant la saisie', () => {
+    it('n’affiche aucun prix pendant une saisie incomplète', () => {
       saisir('#surface', '60');
-      expect(page.querySelector('.encadre-tarif__prix')).toBeNull();
-      expect(page.querySelector('.encadre-tarif__guide')).not.toBeNull();
+      expect(page.querySelector('.encart-tarif__prix')).toBeNull();
+      expect(page.querySelector('.encart-tarif__attente')).not.toBeNull();
     });
 
     it('envoie le logement, garde le tarif et passe aux besoins', () => {
@@ -380,7 +550,7 @@ describe('DevisLogement', () => {
     });
 
     it('demande le type de dépendance pour une maison', () => {
-      selectionner('#type-logement', 'maison');
+      choisir('#type-logement', 'Maison');
       selectionner('#dependances', 'jardin');
       expect(page.querySelector<HTMLSelectElement>('#dependances')?.value).toBe('jardin');
     });

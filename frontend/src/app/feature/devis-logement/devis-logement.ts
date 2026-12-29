@@ -1,7 +1,8 @@
-import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
 import {
   Antecedent,
+  DevisLogement as ReponsesLogement,
   Etage,
   StatutLogement,
   TypeDependances,
@@ -11,12 +12,24 @@ import {
   colocatairesValides,
   surfaceValide,
 } from '../../core/model/devis';
+
+import { PrixFormule, Tarif } from '../../core/model/tarif';
 import { DevisService } from '../../core/service/devis.service';
 import { TarifService } from '../../core/service/tarif.service';
+import { DevisEntete } from '../devis-entete/devis-entete';
+import { EncartTarif } from '../encart-tarif/encart-tarif';
+
+/** Réponse d'un choix unique affiché en boutons segmentés. */
+interface Choix {
+  valeur: string;
+  libelle: string;
+  /** Nom lu par les lecteurs d'écran quand le libellé visible est abrégé. */
+  ariaLabel?: string;
+}
 
 @Component({
   selector: 'iard-devis-logement',
-  imports: [RouterLink],
+  imports: [DevisEntete, EncartTarif],
   styleUrl: './devis-logement.scss',
   templateUrl: './devis-logement.html',
 })
@@ -28,19 +41,42 @@ export class DevisLogement {
   private readonly premierBoutonStatut = viewChild<ElementRef<HTMLButtonElement>>('premierBoutonStatut');
   private readonly premierBoutonColocation = viewChild<ElementRef<HTMLButtonElement>>('premierBoutonColocation');
   private readonly champDependances = viewChild<ElementRef<HTMLSelectElement>>('champDependances');
-  private readonly champResidence = viewChild<ElementRef<HTMLSelectElement>>('champResidence');
-  private readonly champType = viewChild<ElementRef<HTMLSelectElement>>('champType');
-  private readonly champNombrePiecesSelect = viewChild<ElementRef<HTMLSelectElement>>('champNombrePiecesSelect');
+  private readonly champResidence = viewChild<ElementRef<HTMLButtonElement>>('champResidence');
+  private readonly champType = viewChild<ElementRef<HTMLButtonElement>>('champType');
+  private readonly champNombrePiecesSelect = viewChild<ElementRef<HTMLButtonElement>>('champNombrePiecesSelect');
   private readonly champSurface = viewChild<ElementRef<HTMLInputElement>>('champSurface');
   private readonly champAdresse = viewChild<ElementRef<HTMLInputElement>>('champAdresse');
   private readonly champCodePostal = viewChild<ElementRef<HTMLInputElement>>('champCodePostal');
   private readonly champVille = viewChild<ElementRef<HTMLInputElement>>('champVille');
   private readonly champEtage = viewChild<ElementRef<HTMLSelectElement>>('champEtage');
   private readonly champColocataires = viewChild<ElementRef<HTMLInputElement>>('champColocataires');
-  private readonly champSinistresSelect = viewChild<ElementRef<HTMLSelectElement>>('champSinistresSelect');
-  private readonly champResilientContrat = viewChild<ElementRef<HTMLSelectElement>>('champResilientContrat');
-  private readonly champAssuranceAntecedent = viewChild<ElementRef<HTMLSelectElement>>('champAssuranceAntecedent');
+  private readonly champSinistresSelect = viewChild<ElementRef<HTMLButtonElement>>('champSinistresSelect');
+  private readonly champResilientContrat = viewChild<ElementRef<HTMLButtonElement>>('champResilientContrat');
+  private readonly champAssuranceAntecedent = viewChild<ElementRef<HTMLButtonElement>>('champAssuranceAntecedent');
   private readonly champAssureurActuel = viewChild<ElementRef<HTMLInputElement>>('champAssureurActuel');
+
+  // Réponses des choix uniques. Pièces : « 5+ » envoie '5' ; le tarif est le même au-delà
+  // (le backend plafonne déjà le nombre de pièces à 5 avant d'appeler le moteur tarifaire).
+  protected readonly pieces: Choix[] = [
+    ...['1', '2', '3', '4'].map((n) => ({ valeur: n, libelle: n })),
+    { valeur: '5', libelle: '5+', ariaLabel: '5 pièces ou plus' },
+  ];
+  protected readonly sinistres: Choix[] = [
+    { valeur: '0', libelle: 'Aucun' },
+    { valeur: '1', libelle: '1' },
+    { valeur: '2', libelle: '2' },
+    { valeur: '3+', libelle: '3 ou plus' },
+  ];
+  protected readonly resiliations: Choix[] = [
+    { valeur: 'non', libelle: 'Non' },
+    { valeur: 'non-paiement', libelle: 'Oui, pour non-paiement' },
+    { valeur: 'autre', libelle: 'Oui, pour une autre raison' },
+  ];
+  protected readonly situationsAssure: Choix[] = [
+    { valeur: 'non-assure', libelle: 'Non, je ne suis pas assuré(e)' },
+    { valeur: 'assure-moins-un-an', libelle: "Oui, depuis moins d'un an" },
+    { valeur: 'assure-plus-un-an', libelle: "Oui, depuis plus d'un an" },
+  ];
 
   private readonly tentative = signal(false);
   private readonly groupeLocataire = signal(false);
@@ -67,7 +103,7 @@ export class DevisLogement {
   protected readonly assuranceAntecedent = signal(this.saisie.assuranceAntecedent);
   protected readonly assureurActuel = signal(this.saisie.assureurActuel);
 
-  // antecedent dérivé des deux selects de la carte antécédents
+  // antecedent dérivé des deux questions de la carte antécédents
   protected readonly antecedent = computed<Antecedent | null>(() => {
     const r = this.resilieContrat();
     if (r === 'non-paiement') return 'resiliation-non-paiement';
@@ -142,6 +178,70 @@ export class DevisLogement {
     () => this.tentative() && this.estAssurePlusUnAn() && !this.assureurActuel().trim(),
   );
 
+  // ─── Encart « Votre tarif » (même bloc que l'auto) : prix mis à jour pendant la saisie ───
+  // Comme en auto : dès que toutes les réponses obligatoires sont données, le tarif est demandé
+  // au backend 300 ms après la dernière modification. Ce tarif sert seulement à l'affichage :
+  // celui gardé pour la suite du devis reste celui calculé au clic sur « Continuer » (AC6).
+  protected readonly calculEnCours = signal(false);
+  private readonly tarifEnDirect = signal<Tarif | null>(this.devisService.tarif());
+  private calculTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** Toutes les réponses obligatoires sont données et valides (mêmes règles que l'AC5). */
+  private readonly reponsesCompletes = computed(
+    () =>
+      !!this.statut() &&
+      !this.estNonOccupant() &&
+      !this.estBloque() &&
+      !!this.residence() &&
+      !!this.typeLogement() &&
+      !!this.nombrePieces().trim() &&
+      surfaceValide(this.surface()) &&
+      !!this.adresse().trim() &&
+      codePostalValide(this.codePostal()) &&
+      !!this.ville().trim() &&
+      (!this.estAppartement() || !!this.etage().trim()) &&
+      (!this.estMaison() || this.dependances() !== null) &&
+      (!this.estColocation() || colocatairesValides(this.nombreColocataires())) &&
+      !!this.nombreSinistres() &&
+      !!this.resilieContrat() &&
+      !!this.assuranceAntecedent() &&
+      (!this.estAssurePlusUnAn() || !!this.assureurActuel().trim()),
+  );
+
+  /** Réponses de l'écran, dans la forme enregistrée dans le devis. */
+  private readonly reponses = computed<Partial<ReponsesLogement>>(() => ({
+    statut: this.statut(),
+    residence: this.residence(),
+    typeLogement: this.typeLogement(),
+    adresse: this.adresse(),
+    codePostal: this.codePostal(),
+    ville: this.ville(),
+    surface: this.surface(),
+    nombrePieces: this.nombrePieces(),
+    antecedent: this.antecedent(),
+    resilieContrat: this.resilieContrat(),
+    assuranceAntecedent: this.assuranceAntecedent(),
+    etage: this.etage(),
+    dependances: this.dependances(),
+    nombreColocataires: this.nombreColocataires(),
+    assureurActuel: this.assureurActuel(),
+    nombreSinistres: this.nombreSinistres(),
+  }));
+
+  protected readonly prixDes = computed<PrixFormule | null>(() => {
+    const tarif = this.tarifEnDirect();
+    return tarif?.tarifable && tarif.prix?.length ? tarif.prix[0] : null;
+  });
+
+  /**
+   * Bouton de pièces à montrer sélectionné : un devis existant de 6 à 10 pièces s'affiche « 5+ »,
+   * sans que la valeur enregistrée soit modifiée tant que la personne ne clique pas.
+   */
+  protected readonly piecesAffichees = computed(() => {
+    const valeur = this.nombrePieces();
+    return Number(valeur) >= 5 ? '5' : valeur;
+  });
+
   private readonly formulaireValide = computed(
     () =>
       !this.erreurStatut() &&
@@ -161,6 +261,31 @@ export class DevisLogement {
       !this.erreurAssureurActuel(),
   );
 
+  constructor() {
+    // Comme en auto (étape 1.4) : recalcul 300 ms après la dernière réponse ; si le calcul échoue,
+    // le dernier prix connu reste affiché.
+    effect(() => {
+      const logement = this.reponsesCompletes() ? { ...this.devisService.logement(), ...this.reponses() } : null;
+      untracked(() => {
+        if (this.calculTimer) clearTimeout(this.calculTimer);
+        if (!logement) {
+          this.calculEnCours.set(false);
+          return;
+        }
+        this.calculEnCours.set(true);
+        this.calculTimer = setTimeout(() => {
+          this.tarifService.estimer({ logement }).subscribe((tarif) => {
+            this.calculEnCours.set(false);
+            if (tarif !== null) this.tarifEnDirect.set(tarif);
+          });
+        }, 300);
+      });
+    });
+    inject(DestroyRef).onDestroy(() => {
+      if (this.calculTimer) clearTimeout(this.calculTimer);
+    });
+  }
+
   protected choisirGroupeLocataire(): void {
     this.groupeLocataire.set(true);
     this.statut.set(null);
@@ -169,20 +294,6 @@ export class DevisLogement {
   protected choisirStatut(s: StatutLogement): void {
     if (s !== 'locataire' && s !== 'colocation') this.groupeLocataire.set(false);
     this.statut.set(s);
-  }
-
-  protected choisirResidenceDepuisSelect(e: Event): void {
-    const val = (e.target as HTMLSelectElement).value as TypeResidence | '';
-    this.residence.set(val || null);
-  }
-
-  protected choisirTypeDepuisSelect(e: Event): void {
-    const val = (e.target as HTMLSelectElement).value as TypeLogement | '';
-    this.typeLogement.set(val || null);
-  }
-
-  protected choisirNombrePiecesDepuisSelect(e: Event): void {
-    this.nombrePieces.set((e.target as HTMLSelectElement).value);
   }
 
   protected saisirSurface(e: Event): void {
@@ -222,18 +333,6 @@ export class DevisLogement {
     this.nombreColocataires.set(val);
   }
 
-  protected choisirSinistresDepuisSelect(e: Event): void {
-    this.nombreSinistres.set((e.target as HTMLSelectElement).value);
-  }
-
-  protected choisirResilientContratDepuisSelect(e: Event): void {
-    this.resilieContrat.set((e.target as HTMLSelectElement).value);
-  }
-
-  protected choisirAssuranceAntecedentDepuisSelect(e: Event): void {
-    this.assuranceAntecedent.set((e.target as HTMLSelectElement).value);
-  }
-
   protected saisirAssureurActuel(e: Event): void {
     this.assureurActuel.set((e.target as HTMLInputElement).value);
   }
@@ -246,24 +345,7 @@ export class DevisLogement {
       this.focusPremierChampErreur();
       return;
     }
-    this.devisService.mettreAJour({
-      statut: this.statut(),
-      residence: this.residence(),
-      typeLogement: this.typeLogement(),
-      adresse: this.adresse(),
-      codePostal: this.codePostal(),
-      ville: this.ville(),
-      surface: this.surface(),
-      nombrePieces: this.nombrePieces(),
-      antecedent: this.antecedent(),
-      resilieContrat: this.resilieContrat(),
-      assuranceAntecedent: this.assuranceAntecedent(),
-      etage: this.etage(),
-      dependances: this.dependances(),
-      nombreColocataires: this.nombreColocataires(),
-      assureurActuel: this.assureurActuel(),
-      nombreSinistres: this.nombreSinistres(),
-    });
+    this.devisService.mettreAJour(this.reponses());
     this.envoi.set(true);
     this.erreurCalcul.set(false);
     this.motifRefus.set(null);

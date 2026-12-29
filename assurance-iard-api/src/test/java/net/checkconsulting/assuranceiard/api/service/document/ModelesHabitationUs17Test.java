@@ -82,6 +82,7 @@ class ModelesHabitationUs17Test {
     @Test
     void rg2LAttestationDonneLAssureLeLogementLesGarantiesEtLaValidite() {
         ContenuDocument contenu = attestation.rediger(document(1L, null));
+        FormatA4.verifier(contenu); // page A4, fond blanc, bande pleine largeur
 
         assertThat(contenu.titre()).isEqualTo("Attestation d'assurance habitation");
         assertThat(contenu.numero()).isEqualTo("AE-2026-000001");
@@ -107,7 +108,9 @@ class ModelesHabitationUs17Test {
         when(ligne.getDate("date_premier_prelevement")).thenReturn(Date.valueOf(LocalDate.of(2026, 4, 5)));
         ligneJdbc(ligne);
 
-        String texte = texte(mandat.rediger(document(1L, null)));
+        ContenuDocument contenu = mandat.rediger(document(1L, null));
+        FormatA4.verifier(contenu); // page A4, fond blanc, bande pleine largeur
+        String texte = texte(contenu);
 
         assertThat(texte).contains("AE-RUM-1", "Alice Martin", "FR76 •••• •••• •••• •••• 4821", "le 5 du mois",
                 "05/04/2026", "01/03/2026", MandatService.ICS);
@@ -144,6 +147,7 @@ class ModelesHabitationUs17Test {
         ligneJdbc(ligne);
 
         ContenuDocument contenu = ficheConseil.rediger(document(1L, null));
+        FormatA4.verifier(contenu); // page A4, fond blanc, bande pleine largeur
 
         assertThat(contenu.titre()).isEqualTo("Fiche conseil – Assurance habitation");
         assertThat(texte(contenu)).contains("Valeur du contenu : 20000 €", "Objets de valeur : Oui",

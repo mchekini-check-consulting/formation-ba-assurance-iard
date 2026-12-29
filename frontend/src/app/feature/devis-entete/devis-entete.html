@@ -10,21 +10,55 @@
       <a class="lien-quitter" routerLink="/">Quitter le devis</a>
     </nav>
   </div>
+</header>
 
-  <nav class="progression" aria-label="Avancement du devis">
-    <div class="conteneur">
+<!-- Bandeau d'avancement : même design et même comportement que le parcours auto -->
+<section class="bandeau" [class.bandeau--compact]="compact()" aria-label="Avancement du devis">
+  <div class="bandeau__conteneur">
+    <svg class="bandeau__bouclier" aria-hidden="true" width="210" height="210" viewBox="0 0 24 24"
+         fill="none" stroke="currentColor" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>
+      <path d="m9 12 2 2 4-4"></path>
+    </svg>
+
+    @if (titre()) {
+      <div class="bandeau__ligne-tete">
+      <div class="bandeau__tete">
+        <nav class="bandeau__ariane" aria-label="Fil d'Ariane">
+          <a routerLink="/" class="bandeau__ariane-lien">Accueil</a>
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+          <span class="bandeau__ariane-courant">{{ etapes[etape() - 1] }}</span>
+        </nav>
+        <h1 id="titre-etape" class="bandeau__titre serif">{{ titre() }}</h1>
+        <div class="bandeau__mention">
+          <ng-content select="[iardMention]"></ng-content>
+        </div>
+      </div>
+      <!-- Encadré « Votre cotisation » (optionnel, fourni par l'étape) : caché en mode compact -->
+      <div class="bandeau__cotisation-zone">
+        <ng-content select="[iardCotisation]"></ng-content>
+      </div>
+      </div>
+    }
+
+    <nav class="progression" aria-label="Avancement du devis">
       <ol class="progression__liste">
         @for (nom of etapes; track nom; let numero = $index) {
           <li
             class="progression__etape"
             [class.progression__etape--active]="numero + 1 === etape()"
+            [class.progression__etape--faite]="numero + 1 < etape()"
             [attr.aria-current]="numero + 1 === etape() ? 'step' : null"
           >
-            <span class="progression__libelle">Étape {{ numero + 1 }}</span>
-            <span class="progression__nom">{{ nom }}</span>
+            <span class="progression__barre" aria-hidden="true"></span>
+            <span class="progression__ligne">
+              <span class="progression__puce" aria-hidden="true">{{ numero + 1 }}</span>
+              <span class="progression__libelle">Étape {{ numero + 1 }}</span>
+              <span class="progression__nom">{{ nom }}</span>
+            </span>
           </li>
         }
       </ol>
-    </div>
-  </nav>
-</header>
+    </nav>
+  </div>
+</section>

@@ -129,4 +129,110 @@ describe('DateField', () => {
       .querySelectorAll<HTMLSelectElement>('.date-field__select')[0];
     expect(selectMois.value).toBe('1'); // Février = index 1
   });
+
+  describe('mois affiché à l’ouverture et liste des années', () => {
+    type Fixture = ReturnType<typeof TestBed.createComponent<DateField>>;
+
+    const ouvrir = (bornes: { value?: string; min?: string; max?: string; format?: 'iso' }): Fixture => {
+      const fixture = TestBed.createComponent(DateField);
+      if (bornes.format) fixture.componentRef.setInput('format', bornes.format);
+      if (bornes.value) fixture.componentRef.setInput('value', bornes.value);
+      if (bornes.min) fixture.componentRef.setInput('min', bornes.min);
+      if (bornes.max) fixture.componentRef.setInput('max', bornes.max);
+      fixture.detectChanges();
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.date-field__bouton')!.click();
+      fixture.detectChanges();
+      return fixture;
+    };
+
+    const selects = (fixture: Fixture): HTMLSelectElement[] =>
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLSelectElement>('.date-field__select'));
+    const moisAffiche = (fixture: Fixture): string => {
+      const [mois, annee] = selects(fixture);
+      return `${mois.selectedOptions[0]?.textContent?.trim()} ${annee.selectedOptions[0]?.textContent?.trim()}`;
+    };
+    const annees = (fixture: Fixture): number[] => Array.from(selects(fixture)[1].options).map((o) => +o.value);
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 11, 31, 10, 0)); // 31 décembre 2026
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    it('champ vide sans borne : mois en cours (et non plus « Janvier 1906 »)', () => {
+      const fixture = ouvrir({});
+      expect(moisAffiche(fixture)).toBe('Décembre 2026');
+    });
+
+    it('date déjà saisie : le mois de cette date', () => {
+      const fixture = ouvrir({ value: '15/03/1990', max: '31/12/2026' });
+      expect(moisAffiche(fixture)).toBe('Mars 1990');
+    });
+
+    it('date à venir (début du contrat) : le mois de la première date autorisée, demain', () => {
+      const fixture = ouvrir({ min: '01/01/2027', max: '31/03/2027' });
+      expect(moisAffiche(fixture)).toBe('Janvier 2027');
+      expect(annees(fixture)).toEqual([2027]);
+    });
+
+    it('même règle au format ISO (étape 5 auto)', () => {
+      const fixture = ouvrir({ format: 'iso', min: '2027-01-01', max: '2027-03-31' });
+      expect(moisAffiche(fixture)).toBe('Janvier 2027');
+    });
+
+    it('date de naissance avec âge minimum : mois en cours, année du max', () => {
+      const fixture = ouvrir({ max: '31/12/2008' });
+      expect(moisAffiche(fixture)).toBe('Décembre 2008');
+      expect(annees(fixture).at(-1)).toBe(2008);
+      expect(annees(fixture)[0]).toBe(1906);
+    });
+
+    it('date passée (naissance, permis, achat) : mois en cours, années jusqu’au max seulement', () => {
+      const fixture = ouvrir({ max: '31/12/2026' });
+      expect(moisAffiche(fixture)).toBe('Décembre 2026');
+      expect(annees(fixture).at(-1)).toBe(2026);
+    });
+
+    it('les années vont du min au max du champ', () => {
+      const fixture = ouvrir({ min: '30/12/2026', max: '29/03/2027' });
+      expect(annees(fixture)).toEqual([2026, 2027]);
+      expect(moisAffiche(fixture)).toBe('Décembre 2026');
+    });
+
+    it('les jours hors de la plage restent grisés et aujourd’hui reste repéré', () => {
+      const fixture = ouvrir({ min: '30/12/2026', max: '29/03/2027' });
+      const racine = fixture.nativeElement as HTMLElement;
+      const jour = (n: string): HTMLButtonElement =>
+        Array.from(racine.querySelectorAll<HTMLButtonElement>('.date-field__cellule:not(.date-field__cellule--hors-mois)'))
+          .find((c) => c.textContent?.trim() === n)!;
+
+      expect(jour('29').disabled).toBe(true);
+      expect(jour('30').disabled).toBe(false);
+      expect(jour('31').classList.contains('date-field__cellule--aujourdhui')).toBe(true);
+    });
+
+    it('les listes et les flèches changent le mois affiché, y compris d’une année à l’autre', () => {
+      const fixture = ouvrir({});
+      const [mois, annee] = selects(fixture);
+      mois.value = '5';
+      mois.dispatchEvent(new Event('change'));
+      annee.value = '2020';
+      annee.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      expect(moisAffiche(fixture)).toBe('Juin 2020');
+
+      const [precedent, suivant] = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.date-field__nav'),
+      );
+      mois.value = '0';
+      mois.dispatchEvent(new Event('change'));
+      precedent.click();
+      fixture.detectChanges();
+      expect(moisAffiche(fixture)).toBe('Décembre 2019');
+      suivant.click();
+      fixture.detectChanges();
+      expect(moisAffiche(fixture)).toBe('Janvier 2020');
+    });
+  });
 });

@@ -67,6 +67,7 @@ class ModeleMemoVehiculeAssureTest {
         when(contrats.lire(1L)).thenReturn(Optional.of(contratAuto("AB-123-CD")));
 
         ContenuDocument contenu = modele.rediger(doc);
+        FormatA4.verifier(contenu); // page A4, fond blanc, bande pleine largeur
 
         assertThat(contenu.titre()).isEqualTo("Mémo véhicule assuré");
         assertThat(contenu.numero()).isEqualTo("AUTO-2024-00001");

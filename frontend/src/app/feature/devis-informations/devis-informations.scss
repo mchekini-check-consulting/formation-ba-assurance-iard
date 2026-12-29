@@ -1,112 +1,494 @@
+@use '../habitation';
+
 $vert: #1b7a3d;
 
-.formulaire--centre {
-  max-width: 760px;
-  margin: 0 auto;
-}
+/*
+ * Étape 4 « Mes informations » habitation : même largeur que les étapes 1 à 3 habitation,
+ * mêmes blocs que l'étape 4 auto (encadré « Votre cotisation », « Mon devis »,
+ * « Visualiser mon devis »). Choix segmentés : .pills-groupe / .pill de styles.scss.
+ * Tout est limité à .etape-informations : devis-logement.scss (partagé) n'est pas modifié.
+ */
 
-/* Le curseur ne doit pas se retrouver caché sous l'en-tête fixe (AC5) */
-.saisie,
-.choix__option,
-.depot {
-  scroll-margin-top: 150px;
-}
-
-.zone {
+/* ─── ENCADRÉ « VOTRE COTISATION » dans le bandeau (projeté dans <iard-devis-entete>) ─── */
+.bandeau__cotisation {
+  flex: none;
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-
-  &__titre {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 600;
-  }
-}
-
-.depot {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
-  padding: 16px;
-  border: 1.5px dashed var(--gris);
-  border-radius: 12px;
-  background: #fff;
+  gap: 14px;
+  padding: 12px 18px 12px 12px;
+  background: #fdf2f0;
+  border: 1px solid #f1d3cf;
+  border-radius: 14px;
 
-  &:focus-within {
-    outline: 2px solid var(--rouge);
-    outline-offset: 2px;
-  }
-
-  &--accepte {
-    justify-content: space-between;
-    border-style: solid;
-    border-color: $vert;
-  }
-
-  &--erreur {
-    border-color: var(--erreur);
-  }
-
-  /* Caché à l'œil, mais toujours atteignable au clavier et par le curseur */
-  &__champ {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-    overflow: hidden;
-  }
-
-  &__bouton {
-    min-height: 44px;
-    text-align: center;
-  }
-
-  &__fichier {
-    flex: 1 1 12rem;
-    min-width: 0;
+  &-pastille {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #fff;
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin: 0;
-    font-size: 14px;
-    font-weight: 500;
-  }
-
-  &__coche {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: $vert;
-    color: #fff;
-    font-size: 14px;
-    font-weight: 700;
+    color: #a82b27;
   }
 
-  &__nom {
+  &-corps {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
-    overflow-wrap: anywhere;
   }
 
-  &__remplacer {
-    padding: 4px 0;
-    border: 0;
-    background: none;
-    color: var(--rouge);
-    font: inherit;
-    font-size: 14px;
-    text-decoration: underline;
-    cursor: pointer;
+  &-titre {
+    margin: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #7e1f1b;
+  }
+
+  &-montant {
+    margin: 2px 0 0;
+    font-size: 24px;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #a82b27;
+    font-variant-numeric: tabular-nums;
+
+    span {
+      font-size: 13px;
+      font-weight: 500;
+      color: #7e1f1b;
+    }
+  }
+
+  &-mention {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: #7e1f1b;
   }
 }
 
-.mention-legale {
-  font-size: 13px;
-  color: var(--texte-doux);
+.etape-informations {
+  padding-top: 20px;
+
+  .conteneur {
+    max-width: 1600px;
+    padding: 0 28px;
+  }
+
+  /* Titres de section et pastilles : mêmes règles que les étapes 1 à 3 habitation */
+  @include habitation.titres-section;
+
+  /* Le curseur ne doit pas se retrouver caché sous l'en-tête fixe (AC5) */
+  .saisie,
+  .pill,
+  .depot {
+    scroll-margin-top: 220px;
+  }
+
+  /* ─── Deux colonnes : formulaire à gauche, colonne ~380px sticky à droite ─── */
+  .grille-devis {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+  }
+
+  .colonne-principale {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .carte-charte .champ-grille {
+    grid-template-columns: repeat(auto-fit, minmax(max(280px, calc(50% - 12px)), 1fr));
+    gap: 22px 24px;
+    /* Libellés et champs alignés à la même hauteur d'une colonne à l'autre */
+    align-items: start;
+  }
+
+  /* Aides des champs (date de naissance, téléphone) : sous le champ, même style que les autres aides */
+  .champ > .aide {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: #6e6e73;
+  }
+
+  /* Civilité : rail segmenté à la largeur de son contenu */
+  .civilite {
+    align-self: flex-start;
+  }
+
+  /* ─── Justificatifs ─── */
+  .zone {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    & + & {
+      padding-top: 18px;
+      border-top: 1px solid var(--bordure-claire);
+    }
+
+    &__entete {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    &__titre {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--texte);
+    }
+
+    &__sous-titre {
+      margin: 0;
+      font-size: 13px;
+      color: #6e6e73;
+    }
+  }
+
+  /* Zone de dépôt : pointillés #D9C9C6, fond #FDF8F7, coins 14px, pastille d'envoi au centre */
+  .depot {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 22px 16px;
+    border: 1.5px dashed #d9c9c6;
+    border-radius: 14px;
+    background: #fdf8f7;
+    text-align: center;
+
+    &:focus-within {
+      outline: 2px solid var(--rouge-action);
+      outline-offset: 2px;
+    }
+
+    &--accepte {
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      text-align: left;
+      border-style: solid;
+      border-color: $vert;
+      background: #fff;
+    }
+
+    &--erreur {
+      border-color: var(--erreur);
+    }
+
+    /* Caché à l'œil, mais toujours atteignable au clavier et par le curseur */
+    &__champ {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      overflow: hidden;
+    }
+
+    &__pastille {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--rose-pastille);
+      color: var(--rouge);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Bouton secondaire : contour --rouge-action */
+    &__bouton {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 20px;
+      border: 1px solid var(--rouge-action);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--rouge-action);
+      font-family: var(--police-texte);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+
+      &:hover {
+        background: var(--selection-fond);
+      }
+    }
+
+    &__aide {
+      margin: 0;
+      font-size: 13px;
+      color: var(--texte-secondaire);
+    }
+
+    &__fichier {
+      flex: 1 1 12rem;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    &__coche {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: $vert;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    &__nom {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    &__remplacer {
+      padding: 4px 0;
+      border: 0;
+      background: none;
+      color: var(--rouge-action);
+      font: inherit;
+      font-size: 14px;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+  }
+
+  .mention-legale {
+    margin: 0;
+    font-size: 13px;
+    color: var(--texte-secondaire);
+  }
+
+  /* ─── Boutons du bas ─── */
+  .barre-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 4px;
+  }
+
+  .btn-suivant {
+    border: 0;
+
+    &:disabled {
+      background: #d9a6a3;
+      cursor: not-allowed;
+    }
+  }
+
+  /* ─── Mon devis (comme l'étape 4 auto), colonne ~380px sticky ─── */
+  .encart-devis {
+    flex: 0 0 380px;
+    max-width: 100%;
+    position: sticky;
+    top: 200px;
+    align-self: flex-start;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    /* Trop haute pour l'écran : elle défile avec la page (directive iardColonneCollante) */
+    &.colonne-libre {
+      position: static;
+    }
+
+    &__conteneur {
+      padding: 26px 28px;
+      gap: 0;
+    }
+
+    &__titre {
+      margin: 0;
+      font-family: var(--police-titre);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--texte);
+    }
+
+    &__logement {
+      margin-top: 12px;
+
+      &-nom {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--texte);
+      }
+
+      &-detail {
+        margin: 2px 0 0;
+        font-size: 13px;
+        color: var(--texte-secondaire);
+      }
+    }
+
+    &__ligne {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 14px;
+      color: var(--texte);
+      gap: 8px;
+      margin-top: 10px;
+
+      &--formule {
+        font-weight: 600;
+      }
+
+      &--option,
+      &--franchise {
+        color: var(--texte-secondaire);
+        margin-top: 6px;
+      }
+    }
+
+    .ligne-prix {
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .separateur-fin {
+      margin: 14px 0;
+    }
+
+    &__total {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    &__total-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--texte);
+    }
+
+    /* Prix total en grand rouge #A82B27 */
+    &__prix {
+      text-align: right;
+
+      strong {
+        display: block;
+        font-size: 34px;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        color: #a82b27;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+
+      span {
+        font-size: 13px;
+        color: var(--texte-secondaire);
+      }
+    }
+  }
+
+  /* ─── Visualiser mon devis (comme l'étape 4 auto) ─── */
+  .carte-visualiser-devis {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    .alerte {
+      margin: 0;
+      background: #fff;
+      border: 1px solid #a82b27;
+      color: inherit;
+    }
+
+    .erreur {
+      margin: 0;
+    }
+  }
+
+  .visionneuse-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    &__bouton {
+      width: 100%;
+
+      &--telecharger {
+        white-space: nowrap;
+        font-size: 14px;
+        padding: 0 16px;
+      }
+    }
+  }
+}
+
+/* Pied de page aligné sur le contenu (comme les étapes 1 à 3 habitation) */
+.pied-de-page-bordeaux {
+  background: var(--beige);
+
+  .pied-de-page-bordeaux__carte {
+    max-width: 1544px;
+  }
+}
+
+@media (max-width: 900px) {
+  .etape-informations {
+    .grille-devis {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    /* Sur petit écran, la colonne passe au-dessus du formulaire et ne colle plus */
+    .encart-devis {
+      position: static;
+      flex: none;
+      width: 100%;
+      max-height: none;
+      overflow: visible;
+      order: -1;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .bandeau__cotisation {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .etape-informations {
+    .conteneur {
+      padding: 0 16px;
+    }
+
+    .barre-actions {
+      flex-direction: column-reverse;
+      align-items: stretch;
+
+      .btn-charte-primaire,
+      .btn-charte-secondaire {
+        width: 100%;
+      }
+    }
+  }
 }

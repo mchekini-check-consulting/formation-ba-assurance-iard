@@ -40,7 +40,12 @@ const STATUTS: Record<StatutLogement, string> = {
   'proprietaire-non-occupant': 'Propriétaire non occupant',
 };
 
-const NOMBRE_PIECES_MAX = '10';
+/** À partir de 5 pièces, l'écran propose « 5+ » (un ancien devis peut contenir 6 à 10). */
+const NOMBRE_PIECES_MAX = 5;
+
+function libellePieces(nombrePieces: string): string {
+  return Number(nombrePieces) >= NOMBRE_PIECES_MAX ? `${NOMBRE_PIECES_MAX} ou plus` : nombrePieces;
+}
 
 function ouiNon(valeur: boolean | null): string {
   return valeur ? 'Oui' : 'Non';
@@ -61,7 +66,7 @@ function blocLogement(l: DevisLogement): BlocRecapitulatif {
     { libelle: 'Logement', valeur: l.typeLogement === 'maison' ? 'Maison' : 'Appartement' },
     { libelle: 'Adresse', valeur: `${l.adresse}, ${l.codePostal} ${l.ville}` },
     { libelle: 'Surface', valeur: `${l.surface} m²` },
-    { libelle: 'Pièces', valeur: l.nombrePieces === NOMBRE_PIECES_MAX ? '10 ou plus' : l.nombrePieces },
+    { libelle: 'Pièces', valeur: libellePieces(l.nombrePieces) },
   ];
   return { titre: 'Mon logement', etape: '/devis/logement', lignes };
 }

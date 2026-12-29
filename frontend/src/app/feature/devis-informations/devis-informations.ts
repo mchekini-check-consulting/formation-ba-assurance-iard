@@ -1,5 +1,9 @@
-import { Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { formaterDate } from '../../core/model/devis-enregistre';
+import { FORMULES, LIBELLES_OPTIONS, formaterPrix } from '../../core/model/recommandation';
+import { DevisEnregistreService } from '../../core/service/devis-enregistre.service';
+import { ApercuPdf } from '../../shared/apercu-pdf/apercu-pdf';
 import {
   Civilite,
   CleZone,
@@ -21,6 +25,7 @@ import { DevisService } from '../../core/service/devis.service';
 import { InformationsService, ResultatInformations } from '../../core/service/informations.service';
 import { DateField } from '../../shared/date-field/date-field';
 import { DevisEntete } from '../devis-entete/devis-entete';
+import { ColonneCollante } from '../../shared/colonne-collante/colonne-collante';
 
 function aujourdhuiJjmmaaaa(): string {
   const d = new Date();
@@ -33,6 +38,7 @@ const ZONES = [
     cle: 'pieceIdentite',
     id: 'identite',
     titre: "Pièce d'identité",
+    sousTitre: 'Recto et verso dans le même fichier.',
     types: TYPES_PIECE_IDENTITE,
     manquant: "Déposez votre pièce d'identité.",
   },
@@ -40,10 +46,25 @@ const ZONES = [
     cle: 'domicile',
     id: 'domicile',
     titre: 'Justificatif de domicile',
+    sousTitre: 'De moins de 3 mois, à l’adresse assurée.',
     types: TYPES_JUSTIFICATIF_DOMICILE,
     manquant: 'Déposez votre justificatif de domicile.',
   },
 ] as const;
+
+const NOM_PDF = 'devis-habitation-assureasy.pdf';
+
+const RESIDENCES: Readonly<Record<string, string>> = {
+  principale: 'Résidence principale',
+  secondaire: 'Résidence secondaire',
+};
+
+const STATUTS: Readonly<Record<string, string>> = {
+  locataire: 'locataire',
+  colocation: 'colocataire',
+  'proprietaire-occupant': 'propriétaire occupant',
+  'proprietaire-non-occupant': 'propriétaire non occupant',
+};
 
 const ZONE_DU_CHAMP: Readonly<Record<string, (typeof ZONES)[number]>> = {
   pieceIdentite: ZONES[0],
@@ -52,12 +73,8 @@ const ZONE_DU_CHAMP: Readonly<Record<string, (typeof ZONES)[number]>> = {
 
 @Component({
   selector: 'iard-devis-informations',
-  imports: [DevisEntete, RouterLink, DateField],
-  styleUrls: [
-    '../devis-logement/devis-logement.scss',
-    '../devis-besoins/devis-besoins.scss',
-    './devis-informations.scss',
-  ],
+  imports: [DevisEntete, RouterLink, DateField, ApercuPdf, ColonneCollante],
+  styleUrls: ['../devis-logement/devis-logement.scss', './devis-informations.scss'],
   templateUrl: './devis-informations.html',
 })
 export class DevisInformations {
@@ -98,10 +115,113 @@ export class DevisInformations {
     ]);
   });
 
+  // ─── Colonne « Mon devis » et encadré « Votre cotisation » (affichage seulement) ───
+  private readonly devisEnregistres = inject(DevisEnregistreService);
+  protected readonly formaterPrix = formaterPrix;
+
+  /** Logement, formule, options, franchise et total du tarif retenu à l'étape 3. */
+  protected readonly encartDevis = computed(() => {
+    const detail = this.devis.tarif()?.detail;
+    if (!detail) return null;
+    return {
+      formule: `Formule ${FORMULES[detail.formule].nom}`,
+      options: detail.options.map((o) => LIBELLES_OPTIONS[o.option]),
+      franchise: this.devis.franchiseChoisie(),
+      totalMensuel: detail.totalMensuel,
+    };
+  });
+
+  /** Ex. « Appartement · 3 pièces · 65 m² » puis « Résidence principale, propriétaire occupant ». */
+  protected readonly logementEncart = computed(() => {
+    const l = this.devis.logement();
+    const parties: string[] = [];
+    if (l.typeLogement) parties.push(l.typeLogement === 'maison' ? 'Maison' : 'Appartement');
+    if (Number(l.nombrePieces) >= 5) parties.push('5 pièces ou plus');
+    else if (l.nombrePieces) parties.push(`${l.nombrePieces} pièce${Number(l.nombrePieces) > 1 ? 's' : ''}`);
+    if (l.surface) parties.push(`${l.surface} m²`);
+    const occupation = [RESIDENCES[l.residence ?? ''], STATUTS[l.statut ?? '']].filter(Boolean).join(', ');
+    return { description: parties.join(' · '), occupation };
+  });
+
+  /** PDF du devis habitation (service existant) chargé en blob pour la visionneuse partagée. */
+  private pdfDevis: Blob | null = null;
+  protected readonly adresseApercuDevis = signal<string | null>(null);
+  protected readonly envoiDevis = signal(false);
+  protected readonly finValidite = signal<string | null>(null);
+  protected readonly erreurDevis = signal<string | null>(null);
+
   constructor() {
     this.informations.lire().subscribe((identite) => {
       if (identite) this.preRemplir(identite);
     });
+
+    effect((onCleanup) => {
+      const demande = this.devis.demandeDevis();
+      if (!demande) {
+        this.libererApercuDevis();
+        return;
+      }
+      const sub = this.devisEnregistres.telechargerPdf(demande).subscribe((fichier) => {
+        this.libererApercuDevis();
+        if (fichier) {
+          this.pdfDevis = fichier;
+          this.adresseApercuDevis.set(URL.createObjectURL(fichier));
+        }
+      });
+      onCleanup(() => sub.unsubscribe());
+    });
+
+    inject(DestroyRef).onDestroy(() => this.libererApercuDevis());
+  }
+
+  protected telechargerDevis(): void {
+    this.erreurDevis.set(null);
+    if (this.pdfDevis) {
+      this.enregistrerFichier(this.pdfDevis);
+      return;
+    }
+    const demande = this.devis.demandeDevis();
+    if (!demande) return;
+    this.devisEnregistres.telechargerPdf(demande).subscribe((fichier) => {
+      if (fichier) {
+        this.enregistrerFichier(fichier);
+      } else {
+        this.erreurDevis.set("Le PDF n'a pas pu être généré. Réessayez dans quelques instants.");
+      }
+    });
+  }
+
+  protected enregistrerDevis(): void {
+    const demande = this.devis.demandeDevis();
+    if (!demande || this.envoiDevis()) return;
+    this.envoiDevis.set(true);
+    this.erreurDevis.set(null);
+    this.devisEnregistres.enregistrer(demande).subscribe((resultat) => {
+      this.envoiDevis.set(false);
+      if (resultat.statut === 'enregistre') {
+        this.finValidite.set(formaterDate(resultat.dateFinValidite));
+      } else if (resultat.statut === 'session-expiree') {
+        void this.router.navigate(['/connexion'], { queryParams: { retour: '/devis/informations' } });
+      } else {
+        this.erreurDevis.set("Votre devis n'a pas pu être enregistré. Réessayez dans quelques instants.");
+      }
+    });
+  }
+
+  private libererApercuDevis(): void {
+    const url = this.adresseApercuDevis();
+    if (url) URL.revokeObjectURL(url);
+    this.adresseApercuDevis.set(null);
+    this.pdfDevis = null;
+  }
+
+  private enregistrerFichier(fichier: Blob): void {
+    const adresse = URL.createObjectURL(fichier);
+    const lien = document.createElement('a');
+    lien.href = adresse;
+    lien.download = NOM_PDF;
+    lien.click();
+    URL.revokeObjectURL(adresse);
   }
 
   protected erreur(id: string): string | null {

@@ -87,6 +87,7 @@ class ModeleDevisAutoTest {
         doc.setReference("7");
 
         ContenuDocument contenu = modele.rediger(doc);
+        FormatA4.verifier(contenu); // page A4, fond blanc, bande pleine largeur
 
         assertThat(contenu.titre()).contains("Devis assurance automobile");
         assertThat(contenu.numero()).isEqualTo("DEVIS-AUTO-7");

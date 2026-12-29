@@ -19,13 +19,16 @@ public final class ChartePdf {
 
     public static final Color ROUGE = new Color(0xA8, 0x2B, 0x27);
     public static final Color TEXTE = new Color(0x22, 0x22, 0x22);
-    public static final float MARGE = 50;
+    private static final float POINTS_PAR_MM = 72f / 25.4f;
+    /** Marges gauche et droite (et haut / bas du texte) : 18 mm, comme les conditions générales. */
+    public static final float MARGE = 18 * POINTS_PAR_MM;
     public static final float HAUTEUR_BANDEAU = 80;
     public static final float TAILLE_TITRE = 18;
     public static final float TAILLE_SECTION = 13;
     public static final float TAILLE_TEXTE = 11;
-    public static final float INTERLIGNE = 16;
-    public static final float ESPACE_SECTION = 12;
+    /** Interligne 1,4 du texte courant. */
+    public static final float INTERLIGNE = TAILLE_TEXTE * 1.4f;
+    public static final float ESPACE_SECTION = 14;
 
     private static final float DIVISEUR_CORPS = 1000;
     private static final char TRAIT_CONDITIONNEL = '­';
@@ -41,9 +44,16 @@ public final class ChartePdf {
         return grasse;
     }
 
-    /** Bandeau rouge « Assur'Easy » en haut de la page. */
+    /**
+     * Fond blanc sur toute la page, puis bandeau rouge « Assur'Easy » sur toute sa largeur, en haut.
+     * Sans fond peint, la page est transparente : certains lecteurs (mode sombre, visionneuses) l'affichent
+     * alors en gris foncé autour du texte, au lieu d'une page blanche comme les conditions générales.
+     */
     public void bandeau(PDPageContentStream contenu, PDPage page) throws IOException {
         float hauteur = page.getMediaBox().getHeight();
+        contenu.setNonStrokingColor(Color.WHITE);
+        contenu.addRect(0, 0, page.getMediaBox().getWidth(), hauteur);
+        contenu.fill();
         contenu.setNonStrokingColor(ROUGE);
         contenu.addRect(0, hauteur - HAUTEUR_BANDEAU, page.getMediaBox().getWidth(), HAUTEUR_BANDEAU);
         contenu.fill();

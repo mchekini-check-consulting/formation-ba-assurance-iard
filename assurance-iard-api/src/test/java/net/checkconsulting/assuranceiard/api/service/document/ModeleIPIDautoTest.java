@@ -56,6 +56,7 @@ class ModeleIPIDautoTest {
         doc.setReference("TIERS");
 
         ContenuDocument contenu = modele.rediger(doc);
+        FormatA4.verifier(contenu); // page A4, fond blanc, bande pleine largeur
 
         assertThat(contenu.titre()).contains("Tiers");
         assertThat(contenu.numero()).isEqualTo("IPID-AUTO-TIERS");

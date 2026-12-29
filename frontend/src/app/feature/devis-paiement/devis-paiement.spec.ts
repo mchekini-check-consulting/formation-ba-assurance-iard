@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { formaterDate, premierPrelevement } from '../../core/model/premier-prelevement';
+import { formaterPrix } from '../../core/model/recommandation';
 import { DevisService } from '../../core/service/devis.service';
 import { DevisPaiement } from './devis-paiement';
 
@@ -11,6 +12,14 @@ const URL_API = '/api/assurance-iard-api/devis/mandats';
 const IBAN_TEST = 'FR7630006000011234567890189';
 const IBAN_FAUX = 'FR7630006000011234567890188';
 const MANDAT = { creancier: "Assur'Easy", ics: 'FR00ZZZ000000', rum: 'AE-2026-ABCDEFGH' };
+const URL_VERIFICATION = '/api/assurance-iard-api/v1/devis/auto/iban/verifier';
+const IBAN_VERIFIE = {
+  valide: true,
+  ibanMasque: 'FR76 •••• 0189',
+  bic: 'TESTBICX',
+  banque: 'Banque de test',
+  messageErreur: null,
+};
 
 const dansJours = (jours: number): Date => {
   const maintenant = new Date();
@@ -64,9 +73,17 @@ describe('DevisPaiement', () => {
     fixture.detectChanges();
   };
 
+  /** Bouton « Vérifier » : le serveur (même service que l'auto) confirme l'IBAN. */
+  const verifierIban = (reponse: object = IBAN_VERIFIE): void => {
+    bouton('Vérifier').click();
+    http.expectOne(URL_VERIFICATION).flush(reponse);
+    fixture.detectChanges();
+  };
+
   const remplir = (): void => {
     saisir('date-debut', formaterDate(dansJours(30)));
     saisir('iban', IBAN_TEST);
+    verifierIban();
     choisirJour(10);
     autoriser();
   };
@@ -121,7 +138,7 @@ describe('DevisPaiement', () => {
     });
 
     it('RG3 : propose le 5, le 10 ou le 15, sans présélection', () => {
-      expect(Array.from(page.querySelectorAll('.choix__option')).map((b) => b.textContent?.trim())).toEqual([
+      expect(Array.from(page.querySelectorAll('.jours .pill')).map((b) => b.textContent?.trim())).toEqual([
         'Le 5',
         'Le 10',
         'Le 15',
@@ -320,6 +337,80 @@ describe('DevisPaiement', () => {
     });
   });
 
+  describe('Vérification de l’IBAN (comme l’étape 5 auto)', () => {
+    beforeEach(() => creerEcran());
+
+    it('vérifie l’IBAN, l’affiche masqué avec la banque et le lien « Modifier »', () => {
+      saisir('iban', IBAN_TEST);
+      bouton('Vérifier').click();
+      const requete = http.expectOne(URL_VERIFICATION);
+      expect(requete.request.body).toEqual({ iban: IBAN_TEST });
+      fixture.detectChanges();
+      expect(page.querySelector('.verif-statut')?.textContent).toContain('Vérification');
+      requete.flush(IBAN_VERIFIE);
+      fixture.detectChanges();
+
+      expect(champ('iban').value).toBe('FR76 •••• •••• •••• •••• •••• 189');
+      expect(champ('iban').readOnly).toBe(true);
+      expect(page.querySelector('.verif-ok')?.textContent).toContain('TESTBICX · Banque de test');
+      expect(bouton('Vérifier')).toBeUndefined();
+      expect(bouton('Modifier')).toBeDefined();
+    });
+
+    it('vérifie aussi quand le client quitte le champ, mais pas un IBAN à la clé fausse', () => {
+      saisir('iban', IBAN_FAUX);
+      quitter('iban');
+      http.expectNone(URL_VERIFICATION);
+
+      saisir('iban', IBAN_TEST);
+      quitter('iban');
+      http.expectOne(URL_VERIFICATION).flush(IBAN_VERIFIE);
+      fixture.detectChanges();
+      expect(page.querySelector('.verif-ok')).not.toBeNull();
+    });
+
+    it('affiche le refus de la banque, ou un message si la vérification est impossible', () => {
+      saisir('iban', IBAN_TEST);
+      verifierIban({ valide: false, ibanMasque: null, bic: null, banque: null, messageErreur: 'IBAN hors zone SEPA.' });
+      expect(erreurs()).toEqual(['IBAN hors zone SEPA.']);
+
+      verifierIban({ valide: false, ibanMasque: null, bic: null, banque: null, messageErreur: null });
+      expect(erreurs()).toEqual(['IBAN invalide.']);
+
+      bouton('Vérifier').click();
+      http.expectOne(URL_VERIFICATION).flush(null, { status: 500, statusText: 'Erreur' });
+      fixture.detectChanges();
+      expect(erreurs()).toEqual(["Impossible de vérifier l'IBAN pour l'instant, réessayez."]);
+    });
+
+    it('bloque « Générer mon contrat » tant que l’IBAN n’est pas vérifié', () => {
+      saisir('date-debut', formaterDate(dansJours(30)));
+      saisir('iban', IBAN_TEST);
+      choisirJour(10);
+      autoriser();
+
+      generer();
+
+      expect(erreurs()).toEqual(['Vérifiez votre IBAN avant de continuer.']);
+      expect(document.activeElement).toBe(champ('iban'));
+      http.expectNone(`${URL_API}/signature`);
+    });
+
+    it('« Modifier » vide l’IBAN, remet le bouton « Vérifier » et y place le curseur', async () => {
+      saisir('iban', IBAN_TEST);
+      verifierIban();
+
+      bouton('Modifier').click();
+      fixture.detectChanges();
+      await new Promise((fin) => setTimeout(fin));
+
+      expect(champ('iban').value).toBe('');
+      expect(champ('iban').readOnly).toBe(false);
+      expect(bouton('Vérifier')).toBeDefined();
+      expect(document.activeElement).toBe(champ('iban'));
+    });
+  });
+
   describe('AC5 : récapitulatif', () => {
     it('présente les 5 blocs', () => {
       creerEcran();
@@ -441,8 +532,11 @@ describe('DevisPaiement', () => {
       expect(document.activeElement).toBe(champ('iban'));
       expect(router.navigate).not.toHaveBeenCalled();
 
+      // Comme l'auto : le nouvel IBAN doit être vérifié à son tour avant de générer le contrat.
+      bouton('Modifier').click();
+      fixture.detectChanges();
       saisir('iban', 'DE89370400440532013000');
-      expect(erreurs()).toEqual([]);
+      expect(erreurs()).toEqual(['Vérifiez votre IBAN avant de continuer.']);
     });
 
     it('affiche un message général pour un refus sans champ connu', () => {
@@ -486,5 +580,63 @@ describe('DevisPaiement', () => {
     expect(page.querySelector('[aria-current="step"]')?.textContent).toContain('Paiement');
     const lien = Array.from(page.querySelectorAll('a')).find((a) => a.textContent?.includes('Retour'));
     expect(lien?.getAttribute('href')).toBe('/devis/informations');
+    expect(lien?.textContent).not.toContain('←');
+  });
+
+  describe('mise en page de la maquette', () => {
+    beforeEach(() => creerEcran());
+
+    const cotisation = (): string => formaterPrix(devis.prixMensuel()!);
+
+    it('affiche « Votre cotisation » dans le bandeau', () => {
+      const encadre = page.querySelector('.bandeau__cotisation')?.textContent ?? '';
+
+      expect(encadre).toContain('Votre cotisation');
+      expect(encadre).toContain(cotisation());
+      expect(encadre).toContain('/ mois');
+      expect(encadre).toContain('options comprises');
+    });
+
+    it('place « Mon prélèvement » et le mandat côte à côte, puis le récapitulatif', () => {
+      const titres = Array.from(page.querySelectorAll('.grille-haut .titre-section')).map((t) => t.textContent);
+
+      expect(titres).toEqual(['Mon prélèvement', 'Mandat de prélèvement SEPA']);
+      expect(page.querySelector('.grille-haut + .recapitulatif #titre-recapitulatif')?.textContent).toBe('Mon récapitulatif');
+    });
+
+    it('affiche les sous-titres et l’aide de l’IBAN', () => {
+      expect(page.textContent).toContain('À accepter pour générer votre contrat.');
+      expect(page.textContent).toContain('Vérifiez vos réponses avant de générer le contrat.');
+      expect(champ('aide-iban').textContent).toBe('27 caractères pour un compte en France, commençant par FR76');
+      expect(champ('iban').getAttribute('aria-describedby')).toBe('aide-iban');
+    });
+
+    it('relie l’aide de l’IBAN à son erreur', () => {
+      saisir('iban', 'FR76');
+      champ('iban').dispatchEvent(new Event('blur'));
+      fixture.detectChanges();
+
+      expect(champ('iban').getAttribute('aria-describedby')).toBe('aide-iban erreur-iban');
+    });
+
+    it('présente le mandat en grille et la renonciation sous l’autorisation', () => {
+      const valeurs = Array.from(page.querySelectorAll('.mandat-grille dd')).map((d) => d.textContent);
+
+      expect(valeurs).toEqual([MANDAT.creancier, MANDAT.ics, MANDAT.rum, 'Récurrent']);
+      expect(page.querySelector('.autorisation + .renonciation')?.textContent).toContain('Droit de renonciation');
+    });
+
+    it('met l’échéancier dans « Mon prélèvement » et le total mensuel en tête du récapitulatif', () => {
+      expect(page.querySelector('.info-ligne--encadree')?.textContent).toContain('au moins 14 jours avant le premier prélèvement');
+      expect(page.querySelector('.recapitulatif__total')?.textContent).toContain(cotisation());
+    });
+  });
+
+  it('n’affiche pas de cotisation tant que le tarif n’est pas connu', () => {
+    devis.tarif.set(null);
+    creerEcran();
+
+    expect(page.querySelector('.bandeau__cotisation')).toBeNull();
+    expect(page.querySelector('.recapitulatif__total')).toBeNull();
   });
 });

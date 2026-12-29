@@ -20,10 +20,14 @@ import net.checkconsulting.assuranceiard.api.securite.Acces;
 import net.checkconsulting.assuranceiard.api.securite.TypeRessource;
 import net.checkconsulting.assuranceiard.api.service.ContratService;
 import net.checkconsulting.assuranceiard.api.service.EspaceClientService;
+import net.checkconsulting.assuranceiard.api.service.ProjetContratHabitationService;
 import net.checkconsulting.assuranceiard.api.service.PropositionCgService;
 import net.checkconsulting.assuranceiard.api.service.document.RegenerationContratService;
 import net.checkconsulting.assuranceiard.api.service.facture.FactureService;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -40,6 +44,7 @@ public class ContratResource {
     private final RegenerationContratService regenerationService;
     private final FactureService factureService;
     private final PropositionCgService propositionCgService;
+    private final ProjetContratHabitationService projetContratHabitationService;
 
     @PostMapping("/devis/contrat")
     @Acces(rubrique = Rubrique.SOUSCRIPTION, droit = Droit.CREER,
@@ -107,6 +112,26 @@ public class ContratResource {
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @PathVariable UUID referenceDevis) {
         return contratService.obtenir(authorization, referenceDevis);
+    }
+
+    /**
+     * Projet de contrat habitation avant signature (comme {@code /devis/auto/{id}/contrat/projet-pdf}) :
+     * PDF des conditions particulières avec le bandeau « PROJET – Document non signé » et un filigrane
+     * diagonal « PROJET ». Il n'est pas persisté : la V1 officielle reste créée à la signature.
+     */
+    @GetMapping("/devis/contrat/{referenceDevis}/projet-pdf")
+    @Acces(rubrique = Rubrique.CONTRATS, droit = Droit.CONSULTER,
+            ressource = TypeRessource.CONTRAT, identifiant = "referenceDevis")
+    @LogMetier(action = "Génération du projet de contrat habitation : devis n°{referenceDevis}")
+    public ResponseEntity<byte[]> projetContratPdf(
+            @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+            @PathVariable UUID referenceDevis) {
+        byte[] pdf = projetContratHabitationService.genererProjet(referenceDevis, authorization);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.inline().filename("projet-contrat-habitation.pdf").build().toString())
+                .body(pdf);
     }
 
     @PostMapping("/devis/contrat/{referenceDevis}/signature/code")
